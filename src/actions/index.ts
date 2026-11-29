@@ -30,6 +30,7 @@ import { editEquipmentAction } from "./bagadAsso/editEquipmentAction"
 import { getEquipmentAvailabilityAction } from "./bagadAsso/getEquipmentAvailabilityAction"
 import { hardDeleteBagadAssoTicketAction } from "./bagadAsso/hardDeleteTicketAction"
 import { listCalendarAction } from "./bagadAsso/listCalendarAction"
+import { listEquipmentCategoriesAction } from "./bagadAsso/listEquipmentCategoriesAction"
 import { listEquipmentsAction } from "./bagadAsso/listEquipmentsAction"
 import { listSuggestionsAction } from "./bagadAsso/listSuggestionsAction"
 import { listTicketsAction } from "./bagadAsso/listTicketsAction"
@@ -271,6 +272,9 @@ export const server = {
         listCalendarAction: jsonAction(listCalendarAction),
         listTicketsAction: jsonAction(listTicketsAction),
         listEquipmentsAction: jsonAction(listEquipmentsAction),
+        listEquipmentCategoriesAction: jsonAction(
+            listEquipmentCategoriesAction
+        ),
         submitSuggestionAction: jsonAction(submitSuggestionAction),
         archiveSuggestionAction: jsonAction(archiveSuggestionAction),
         unarchiveSuggestionAction: jsonAction(unarchiveSuggestionAction),

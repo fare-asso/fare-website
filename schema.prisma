@@ -161,6 +161,7 @@ model CommuniqueDePresse {
 model BagadAssoEquipment {
   id        Int                        @id @default(autoincrement())
   name      String
+  category  String?
   imagePath String?
   deposit   Float                      @default(0)
   quantity  Int                        @default(1)

@@ -61,6 +61,7 @@ export async function addEquipmentAction(
         prisma.bagadAssoEquipment.create({
             data: {
                 name: data.name,
+                category: data.category.trim() || null,
                 deposit: data.deposit,
                 quantity: data.quantity,
                 imagePath

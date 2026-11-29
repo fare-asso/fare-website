@@ -55,6 +55,7 @@ export function validEquipmentInput(
 ): TAddEquipment {
     return {
         name: "Barnum",
+        category: "Sonorisation",
         quantity: 2,
         deposit: 50,
         ...overrides
@@ -67,6 +68,7 @@ export function validEditEquipmentInput(
     return {
         id: 1,
         name: "Barnum",
+        category: "Sonorisation",
         quantity: 2,
         deposit: 50,
         removeImage: false,
@@ -80,6 +82,7 @@ export function bagadAssoEquipmentRecord(
     return {
         id: 1,
         name: "Barnum",
+        category: null,
         imagePath: "old.png",
         deletedAt: null,
         deposit: 50,

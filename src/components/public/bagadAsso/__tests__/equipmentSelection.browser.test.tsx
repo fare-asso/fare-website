@@ -36,6 +36,55 @@ beforeEach(() => {
 })
 
 describe("<EquipmentSelection />", () => {
+    it('groups the catalog by category, with uncategorized items under "Autres"', async () => {
+        const screen = await render(
+            <EquipmentSelection
+                equipmentList={[
+                    bagadAssoEquipmentRecord({
+                        name: "Barnum",
+                        category: "Mobilier"
+                    }),
+                    bagadAssoEquipmentRecord({
+                        id: 2,
+                        name: "Table de mixage",
+                        category: "Sonorisation"
+                    }),
+                    bagadAssoEquipmentRecord({
+                        id: 3,
+                        name: "Tabourets",
+                        category: null
+                    })
+                ]}
+                name="equipment-input"
+                onChange={h.onChange}
+                availability={{ status: "ready", availability: {} }}
+            />
+        )
+        // Categories sort alphabetically, "Autres" last; each item renders
+        // under its group's heading.
+        const headings = screen.getByRole("heading").elements()
+        expect(headings.map((heading) => heading.textContent)).toEqual([
+            "Mobilier",
+            "Barnum",
+            "Sonorisation",
+            "Table de mixage",
+            "Autres",
+            "Tabourets"
+        ])
+        await expectNoA11yViolations()
+    })
+
+    it("renders a flat list without group headings when everything is uncategorized", async () => {
+        const screen = await render(
+            selectionWith({ status: "ready", availability: {} })
+        )
+        const headings = screen.getByRole("heading").elements()
+        expect(headings.map((heading) => heading.textContent)).toEqual([
+            "Barnum",
+            "Tabourets"
+        ])
+    })
+
     it("gates quantities and shows total stock before dates are chosen", async () => {
         const screen = await render(selectionWith({ status: "no-dates" }))
         await expect

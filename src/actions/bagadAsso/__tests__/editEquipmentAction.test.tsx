@@ -71,6 +71,24 @@ describe("editEquipmentAction", () => {
         expect(h.update).not.toHaveBeenCalled()
     })
 
+    it("rejects a missing or empty category", async () => {
+        const missing = await editEquipmentAction(
+            validEditEquipmentInput({ category: undefined })
+        )
+        expect(missing).toEqual({
+            success: false,
+            error: "Un ou plusieurs champs sont invalides."
+        })
+        const empty = await editEquipmentAction(
+            validEditEquipmentInput({ category: "" })
+        )
+        expect(empty).toEqual({
+            success: false,
+            error: "Un ou plusieurs champs sont invalides."
+        })
+        expect(h.update).not.toHaveBeenCalled()
+    })
+
     it("errors when the equipment does not exist", async () => {
         h.findUnique.mockResolvedValue(null)
         expect(await editEquipmentAction(validEditEquipmentInput())).toEqual({
@@ -115,10 +133,22 @@ describe("editEquipmentAction", () => {
             where: { id: 1, deletedAt: null },
             data: {
                 name: "Barnum",
+                category: "Sonorisation",
                 deposit: 50,
                 quantity: 2,
                 imagePath: "old.png"
             }
+        })
+    })
+
+    it("trims the category label before saving it", async () => {
+        const res = await editEquipmentAction(
+            validEditEquipmentInput({ category: "  Mobilier  " })
+        )
+        expect(res).toEqual({ success: true })
+        expect(h.update).toHaveBeenCalledWith({
+            where: { id: 1, deletedAt: null },
+            data: expect.objectContaining({ category: "Mobilier" })
         })
     })
 

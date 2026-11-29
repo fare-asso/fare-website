@@ -101,6 +101,7 @@ describe("unarchiveBagadAssoTicketAction", () => {
                         equipment: {
                             id: 1,
                             name: "Barnum",
+                            category: null,
                             imagePath: "old.png",
                             deletedAt: null,
                             deposit: 50,

@@ -5,13 +5,19 @@ import { renderWithClient as render } from "@/test/browser"
 
 const h = vi.hoisted(() => ({
     action: vi.fn(),
+    categories: vi.fn(),
     pickedImage: new File([new Uint8Array([1, 2, 3])], "tent.png", {
         type: "image/png"
     })
 }))
 
 vi.mock("astro:actions", () => ({
-    actions: { bagadAsso: { addEquipmentAction: h.action } },
+    actions: {
+        bagadAsso: {
+            addEquipmentAction: h.action,
+            listEquipmentCategoriesAction: h.categories
+        }
+    },
     isInputError: () => false
 }))
 vi.mock("@/components/ui/filepond", () => ({
@@ -35,6 +41,10 @@ async function openDialog(): Promise<Awaited<ReturnType<typeof render>>> {
 
 beforeEach(() => {
     h.action.mockResolvedValue({ data: { success: true }, error: undefined })
+    h.categories.mockResolvedValue({
+        data: { success: true, value: ["Mobilier", "Sonorisation"] },
+        error: undefined
+    })
 })
 
 describe("<AddEquipmentButton />", () => {
@@ -50,6 +60,7 @@ describe("<AddEquipmentButton />", () => {
     it("opens the dialog with its fields", async () => {
         const screen = await openDialog()
         await expect.element(screen.getByLabelText("Nom")).toBeVisible()
+        await expect.element(screen.getByLabelText("Catégorie")).toBeVisible()
         await expect.element(screen.getByLabelText("Quantité")).toBeVisible()
         await expect
             .element(screen.getByLabelText("Caution (par objet)"))
@@ -60,11 +71,27 @@ describe("<AddEquipmentButton />", () => {
         const screen = await openDialog()
         await screen.getByRole("button", { name: /^\s*Ajouter\s*$/ }).click()
         expect(h.action).not.toHaveBeenCalled()
+        await expect
+            .element(screen.getByText("La catégorie est requise."))
+            .toBeVisible()
     })
 
-    it("submits the parsed payload on a valid form", async () => {
+    it("suggests existing categories and fills the field on pick", async () => {
+        const screen = await openDialog()
+        await screen.getByLabelText("Catégorie").click()
+        await expect
+            .element(screen.getByRole("option", { name: "Sonorisation" }))
+            .toBeVisible()
+        await screen.getByRole("option", { name: "Sonorisation" }).click()
+        await expect
+            .element(screen.getByLabelText("Catégorie"))
+            .toHaveValue("Sonorisation")
+    })
+
+    it("submits a free-typed category as entered", async () => {
         const screen = await openDialog()
         await screen.getByLabelText("Nom").fill("Barnum 3×6m")
+        await screen.getByLabelText("Catégorie").fill("Déco")
         await screen.getByRole("button", { name: "choose image" }).click()
         await screen.getByRole("button", { name: /^\s*Ajouter\s*$/ }).click()
 
@@ -74,6 +101,7 @@ describe("<AddEquipmentButton />", () => {
         )
         expect(submitted).toMatchObject({
             name: "Barnum 3×6m",
+            category: "Déco",
             quantity: 1,
             deposit: 0
         })
@@ -90,6 +118,7 @@ describe("<AddEquipmentButton />", () => {
         })
         const screen = await openDialog()
         await screen.getByLabelText("Nom").fill("Barnum")
+        await screen.getByLabelText("Catégorie").fill("Sonorisation")
         await screen.getByRole("button", { name: "choose image" }).click()
         await screen.getByRole("button", { name: /^\s*Ajouter\s*$/ }).click()
 

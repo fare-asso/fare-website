@@ -14,6 +14,7 @@ const imageSchemaOptions = {
 
 export const AddEquipmentSchema = type({
     name: "string >= 1",
+    category: "string >= 1",
     quantity: "number.integer >= 0",
     deposit: "number >= 0",
     "image?": fileSchema({ ...imageSchemaOptions, optional: true })

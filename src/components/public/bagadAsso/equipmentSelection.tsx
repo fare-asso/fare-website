@@ -6,6 +6,9 @@ import type { BagadAssoEquipment } from "@/generated/prisma/client"
 
 import EquipmentCard from "./equipmentCard"
 
+/** Heading for equipment without a category on the public form. */
+const OTHERS_CATEGORY = "Autres"
+
 /**
  * Availability of the equipment list for the currently selected dates:
  * - `no-dates`: the form has no valid date range yet, quantities are gated.
@@ -125,6 +128,22 @@ export default function EquipmentSelection({
         notifyChange(selectedEquipmentJson)
     }, [selectedEquipmentJson])
 
+    // Group the catalog by category; items without one fall under "Autres".
+    const groups = Object.entries(
+        Object.groupBy(equipmentList, ({ category }) => category?.trim() ?? "")
+    )
+        .map(([category, items]) => ({
+            category: category || OTHERS_CATEGORY,
+            items: items ?? []
+        }))
+        .sort((a, b) => {
+            if (a.category === OTHERS_CATEGORY) return 1
+            if (b.category === OTHERS_CATEGORY) return -1
+            return a.category.localeCompare(b.category, "fr")
+        })
+    // A single group needs no heading.
+    const showHeadings = groups.length > 1
+
     return (
         <div>
             {availability.status === "no-dates" && (
@@ -157,19 +176,30 @@ export default function EquipmentSelection({
                     </AlertDescription>
                 </Alert>
             )}
-            <ul className="divide-border divide-y">
-                {equipmentList.map((equipment) => (
-                    <EquipmentCard
-                        key={equipment.id}
-                        equipment={equipment}
-                        quantity={effectiveSelection[equipment.id] ?? 0}
-                        max={maxFor(equipment)}
-                        disabled={controlsDisabled}
-                        availabilityLabel={availabilityLabelFor(equipment)}
-                        onQuantityChange={handleQuantityChange}
-                    />
-                ))}
-            </ul>
+            {groups.map(({ category, items }) => (
+                <section key={category} className="mb-6 last:mb-0">
+                    {showHeadings && (
+                        <h3 className="text-muted-foreground mb-2 text-sm font-semibold">
+                            {category}
+                        </h3>
+                    )}
+                    <ul className="divide-border divide-y">
+                        {items.map((equipment) => (
+                            <EquipmentCard
+                                key={equipment.id}
+                                equipment={equipment}
+                                quantity={effectiveSelection[equipment.id] ?? 0}
+                                max={maxFor(equipment)}
+                                disabled={controlsDisabled}
+                                availabilityLabel={availabilityLabelFor(
+                                    equipment
+                                )}
+                                onQuantityChange={handleQuantityChange}
+                            />
+                        ))}
+                    </ul>
+                </section>
+            ))}
             <input type="hidden" name={name} value={selectedEquipmentJson} />
 
             <output className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t pt-4">

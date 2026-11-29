@@ -67,11 +67,11 @@ export default defineConfig({
             rules: { "unicorn/filename-case": "off" }
         },
         {
-            // locationPicker is a hand-rolled ARIA 1.2 combobox: the
-            // combobox/listbox/option roles are required by the pattern and
+            // locationPicker and combobox are hand-rolled ARIA 1.2 comboboxes:
+            // the combobox/listbox/option roles are required by the pattern and
             // have no plain-tag equivalent, so prefer-tag-over-role is a
             // false positive here.
-            files: ["**/location/locationPicker.tsx"],
+            files: ["**/location/locationPicker.tsx", "**/ui/combobox.tsx"],
             rules: { "jsx-a11y/prefer-tag-over-role": "off" }
         }
     ],

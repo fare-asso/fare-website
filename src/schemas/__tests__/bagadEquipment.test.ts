@@ -5,11 +5,32 @@ import { imageFile } from "@/test/factories/files"
 
 import { AddEquipmentSchema, EditEquipmentSchema } from "../bagadEquipment"
 
-const base = { name: "Barnum", quantity: 2, deposit: 50 }
+const base = {
+    name: "Barnum",
+    category: "Sonorisation",
+    quantity: 2,
+    deposit: 50
+}
 
 describe("AddEquipmentSchema", () => {
     it("accepts a valid payload without an image", () => {
         expect(AddEquipmentSchema(base) instanceof type.errors).toBe(false)
+    })
+
+    it("requires a non-empty category", () => {
+        expect(
+            AddEquipmentSchema({ ...base, category: "" }) instanceof type.errors
+        ).toBe(true)
+        expect(
+            AddEquipmentSchema({ ...base, category: undefined }) instanceof
+                type.errors
+        ).toBe(true)
+    })
+
+    it("rejects a non-string category", () => {
+        expect(
+            AddEquipmentSchema({ ...base, category: 42 }) instanceof type.errors
+        ).toBe(true)
     })
 
     it("accepts a valid image", () => {
