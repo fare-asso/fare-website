@@ -27,8 +27,10 @@ import {
 import { deleteEquipmentAction } from "./bagadAsso/deleteEquipmentAction"
 import { deleteBagadAssoTicketAction } from "./bagadAsso/deleteTicketAction"
 import { editEquipmentAction } from "./bagadAsso/editEquipmentAction"
+import { getEquipmentAvailabilityAction } from "./bagadAsso/getEquipmentAvailabilityAction"
 import { hardDeleteBagadAssoTicketAction } from "./bagadAsso/hardDeleteTicketAction"
 import { listCalendarAction } from "./bagadAsso/listCalendarAction"
+import { listEquipmentCategoriesAction } from "./bagadAsso/listEquipmentCategoriesAction"
 import { listEquipmentsAction } from "./bagadAsso/listEquipmentsAction"
 import { listSuggestionsAction } from "./bagadAsso/listSuggestionsAction"
 import { listTicketsAction } from "./bagadAsso/listTicketsAction"
@@ -246,6 +248,9 @@ export const server = {
         editEquipmentAction: filePayloadAction(editEquipmentAction),
         deleteEquipmentAction: jsonAction(deleteEquipmentAction),
         submitBagadAssoFormAction: jsonAction(submitBagadAssoFormAction),
+        getEquipmentAvailabilityAction: jsonAction(
+            getEquipmentAvailabilityAction
+        ),
         deleteBagadAssoTicketAction: jsonAction(deleteBagadAssoTicketAction),
         unarchiveBagadAssoTicketAction: jsonAction(
             unarchiveBagadAssoTicketAction
@@ -267,6 +272,9 @@ export const server = {
         listCalendarAction: jsonAction(listCalendarAction),
         listTicketsAction: jsonAction(listTicketsAction),
         listEquipmentsAction: jsonAction(listEquipmentsAction),
+        listEquipmentCategoriesAction: jsonAction(
+            listEquipmentCategoriesAction
+        ),
         submitSuggestionAction: jsonAction(submitSuggestionAction),
         archiveSuggestionAction: jsonAction(archiveSuggestionAction),
         unarchiveSuggestionAction: jsonAction(unarchiveSuggestionAction),

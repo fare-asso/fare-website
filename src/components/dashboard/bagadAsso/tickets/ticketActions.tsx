@@ -129,7 +129,17 @@ export default function TicketActions() {
                     : "Une erreur est survenue. Veuillez réessayer."
             )
         } else {
-            toast.success("Le ticket a été désarchivé.")
+            const warnings = data.value.warnings
+            if (warnings.length > 0) {
+                toast.warning(
+                    "Le ticket a été désarchivé, mais le stock est dépassé",
+                    {
+                        description: warnings.join(" · ")
+                    }
+                )
+            } else {
+                toast.success("Le ticket a été désarchivé.")
+            }
             dispatch({ type: "setArchived", deleted: null })
         }
         setIsLoading(false)

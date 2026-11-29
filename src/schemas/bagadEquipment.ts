@@ -12,8 +12,18 @@ const imageSchemaOptions = {
     sizeErrorMessage: "L'image ne doit pas dépasser 25 Mo."
 }
 
+/**
+ * Free-text label, stored trimmed: the schema morphs the value and rejects
+ * anything empty once trimmed, so a whitespace-only category can never
+ * reach the database.
+ */
+const NonEmptyTrimmed = type("string.trim").narrow(
+    (trimmed) => trimmed.length > 0
+)
+
 export const AddEquipmentSchema = type({
     name: "string >= 1",
+    category: NonEmptyTrimmed,
     quantity: "number.integer >= 0",
     deposit: "number >= 0",
     "image?": fileSchema({ ...imageSchemaOptions, optional: true })

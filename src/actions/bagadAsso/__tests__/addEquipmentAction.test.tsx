@@ -64,6 +64,31 @@ describe("addEquipmentAction", () => {
         expect(h.create).not.toHaveBeenCalled()
     })
 
+    it("rejects a missing or empty category", async () => {
+        const missing = await addEquipmentAction(
+            validEquipmentInput({ category: undefined })
+        )
+        expect(missing).toEqual({
+            success: false,
+            error: "Un ou plusieurs champs sont invalides."
+        })
+        const empty = await addEquipmentAction(
+            validEquipmentInput({ category: "" })
+        )
+        expect(empty).toEqual({
+            success: false,
+            error: "Un ou plusieurs champs sont invalides."
+        })
+        const spaces = await addEquipmentAction(
+            validEquipmentInput({ category: "   " })
+        )
+        expect(spaces).toEqual({
+            success: false,
+            error: "Un ou plusieurs champs sont invalides."
+        })
+        expect(h.create).not.toHaveBeenCalled()
+    })
+
     it("rejects an unsupported image type", async () => {
         const res = await addEquipmentAction(
             validEquipmentInput({
@@ -110,7 +135,23 @@ describe("addEquipmentAction", () => {
         expect(res).toEqual({ success: true })
         expect(h.upload).not.toHaveBeenCalled()
         expect(h.create).toHaveBeenCalledWith({
-            data: { name: "Barnum", deposit: 50, quantity: 2, imagePath: null }
+            data: {
+                name: "Barnum",
+                category: "Sonorisation",
+                deposit: 50,
+                quantity: 2,
+                imagePath: null
+            }
+        })
+    })
+
+    it("trims the category label before saving it", async () => {
+        const res = await addEquipmentAction(
+            validEquipmentInput({ category: "  Sonorisation  " })
+        )
+        expect(res).toEqual({ success: true })
+        expect(h.create).toHaveBeenCalledWith({
+            data: expect.objectContaining({ category: "Sonorisation" })
         })
     })
 

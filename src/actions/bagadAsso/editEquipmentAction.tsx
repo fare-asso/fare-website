@@ -84,6 +84,7 @@ export async function editEquipmentAction(
             where: { id: data.id, deletedAt: null },
             data: {
                 name: data.name,
+                category: data.category,
                 deposit: data.deposit,
                 quantity: data.quantity,
                 imagePath

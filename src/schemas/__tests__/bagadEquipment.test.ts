@@ -5,11 +5,45 @@ import { imageFile } from "@/test/factories/files"
 
 import { AddEquipmentSchema, EditEquipmentSchema } from "../bagadEquipment"
 
-const base = { name: "Barnum", quantity: 2, deposit: 50 }
+const base = {
+    name: "Barnum",
+    category: "Sonorisation",
+    quantity: 2,
+    deposit: 50
+}
 
 describe("AddEquipmentSchema", () => {
     it("accepts a valid payload without an image", () => {
         expect(AddEquipmentSchema(base) instanceof type.errors).toBe(false)
+    })
+
+    it("requires a non-empty category", () => {
+        expect(
+            AddEquipmentSchema({ ...base, category: "" }) instanceof type.errors
+        ).toBe(true)
+        expect(
+            AddEquipmentSchema({ ...base, category: undefined }) instanceof
+                type.errors
+        ).toBe(true)
+        expect(
+            AddEquipmentSchema({ ...base, category: "   " }) instanceof
+                type.errors
+        ).toBe(true)
+    })
+
+    it("trims the category before it reaches the database", () => {
+        const out = AddEquipmentSchema({
+            ...base,
+            category: "  Sonorisation  "
+        })
+        if (out instanceof type.errors) throw new Error("expected valid")
+        expect(out.category).toBe("Sonorisation")
+    })
+
+    it("rejects a non-string category", () => {
+        expect(
+            AddEquipmentSchema({ ...base, category: 42 }) instanceof type.errors
+        ).toBe(true)
     })
 
     it("accepts a valid image", () => {
@@ -97,5 +131,18 @@ describe("EditEquipmentSchema", () => {
         expect(
             EditEquipmentSchema({ ...base, id: 1 }) instanceof type.errors
         ).toBe(true)
+    })
+
+    it("rejects a whitespace-only category and trims valid ones", () => {
+        expect(
+            EditEquipmentSchema({ ...editBase, category: "   " }) instanceof
+                type.errors
+        ).toBe(true)
+        const out = EditEquipmentSchema({
+            ...editBase,
+            category: " Sonorisation "
+        })
+        if (out instanceof type.errors) throw new Error("expected valid")
+        expect(out.category).toBe("Sonorisation")
     })
 })

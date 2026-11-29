@@ -1,6 +1,11 @@
 import { type } from "arktype"
 import type { ActionAPIContext } from "astro:actions"
 
+import {
+    computeAvailability,
+    fetchConflictingAllocations,
+    lockEquipmentAvailability
+} from "@/helpers/bagadAsso/availability"
 import { ticketEquipmentInclude } from "@/helpers/bagadAsso/ticketEquipment"
 import prisma from "@/helpers/db"
 import { hasPermission } from "@/helpers/permissions"
@@ -64,16 +69,46 @@ export async function updateTicketEquipmentQuantityAction(
     if (line.equipment.deletedAt) {
         return { success: false, error: "Ce matériel a été supprimé" }
     }
-    if (data.quantity > line.equipment.quantity) {
-        return {
-            success: false,
-            error: "La quantité demandée dépasse le stock disponible"
-        }
-    }
 
     const saved = await tryCatch(() =>
         prisma.$transaction(
             async (tx): Promise<ActionResult<{ quantity: number }>> => {
+                // Serialize with public submissions claiming the same stock.
+                await lockEquipmentAvailability(tx)
+
+                const stock = await tx.bagadAssoEquipment.findMany({
+                    where: { id: data.equipmentId, deletedAt: null },
+                    select: { id: true, quantity: true }
+                })
+                if (stock.length === 0) {
+                    return {
+                        success: false,
+                        error: "Ce matériel a été supprimé"
+                    }
+                }
+                const allocations = await fetchConflictingAllocations(tx, {
+                    period: ticket,
+                    equipmentIds: [data.equipmentId]
+                })
+                const availability = computeAvailability({
+                    stock,
+                    allocations,
+                    period: ticket,
+                    excludeTicketId: ticket.id
+                })
+                const available = availability.get(data.equipmentId) ?? 0
+                // Only increases are capped: lowering an allocation always
+                // frees stock, even from an over-allocated state.
+                if (
+                    data.quantity > line.allocatedQuantity &&
+                    data.quantity > available
+                ) {
+                    return {
+                        success: false,
+                        error: "La quantité demandée dépasse le stock disponible sur la période de l'évènement"
+                    }
+                }
+
                 // Serialize allocation edits and contract finalization on the parent row.
                 const claim = await tx.bagadAssoTicket.updateMany({
                     where: {

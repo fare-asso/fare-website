@@ -5,6 +5,7 @@ import { createRequestLogger, initLogger, toLoggerConfig } from "evlog"
 import prisma from "@/helpers/db"
 import { hasPermission } from "@/helpers/permissions"
 import { createClient } from "@/helpers/supabase/astro"
+import { clientIp, consumeRateLimit } from "@/lib/rateLimit"
 import { tryCatch } from "@/lib/utils"
 
 import config from "../evlog.config.ts"
@@ -38,10 +39,44 @@ const permissionProtectedRoutes: {
     }
 ]
 
+/** Static assets are served without any DB work — don't count them. */
+const ASSET_PATH = /\/_astro\/|\.[a-z0-9]+$/i
+
+/**
+ * Generous fixed-window rate limit per client IP, blunting floods on the
+ * public surface (pages, public actions, API routes). Returns a 429 response
+ * once a client exceeds its window, `null` when the request may proceed.
+ */
+function enforceRateLimit(context: APIContext): Response | null {
+    if (ASSET_PATH.test(context.url.pathname)) return null
+    const kind =
+        context.request.method === "GET" || context.request.method === "HEAD"
+            ? "read"
+            : "write"
+    // clientAddress throws on adapters that cannot provide it — never let
+    // the limiter take the request down with it.
+    const address = tryCatch(() => context.clientAddress)
+    const result = consumeRateLimit(
+        clientIp(context.request, address.success ? address.value : undefined),
+        kind
+    )
+    if (result.ok) return null
+    return new Response(
+        "Trop de requêtes. Veuillez patienter quelques secondes avant de réessayer.",
+        {
+            status: 429,
+            headers: { "Retry-After": String(result.retryAfterSec) }
+        }
+    )
+}
+
 async function handleRequest(
     context: APIContext,
     next: MiddlewareNext
 ): Promise<Response> {
+    const limited = enforceRateLimit(context)
+    if (limited) return limited
+
     if (!context.url.pathname.startsWith("/dashboard")) {
         context.locals.user = null
         return next()

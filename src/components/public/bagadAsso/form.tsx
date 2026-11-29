@@ -1,9 +1,14 @@
-import { useForm } from "@tanstack/react-form"
+import { useForm, useStore } from "@tanstack/react-form"
+import {
+    QueryClient,
+    QueryClientProvider,
+    useQuery
+} from "@tanstack/react-query"
 import { actions } from "astro:actions"
 import { format } from "date-fns"
 import { fr } from "date-fns/locale"
 import { CalendarIcon } from "lucide-react"
-import { useCallback, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 
 import type { FormState } from "@/actions/bagadAsso/submitBagadAssoFormAction"
 import { Captcha } from "@/components/captcha"
@@ -47,7 +52,9 @@ import { toUtcMidnight } from "@/helpers/eventDate"
 import { useInitialNow } from "@/hooks/useInitialNow"
 import { cn } from "@/lib/utils"
 
-import EquipmentSelection from "./equipmentSelection"
+import EquipmentSelection, {
+    type EquipmentAvailabilityState
+} from "./equipmentSelection"
 import {
     BagadAssoClientFormSchema,
     type BagadAssoFormData,
@@ -74,8 +81,29 @@ function CaptchaValidation({
 }
 
 export default function BagadAssoForm({ equipmentList }: BagadAssoFormProps) {
+    // A per-island client keeps the public form's availability cache
+    // isolated from the rest of the page.
+    const [queryClient] = useState(
+        () =>
+            new QueryClient({
+                defaultOptions: {
+                    queries: { retry: 1, refetchOnWindowFocus: false }
+                }
+            })
+    )
+    return (
+        <QueryClientProvider client={queryClient}>
+            <BagadAssoFormContent equipmentList={equipmentList} />
+        </QueryClientProvider>
+    )
+}
+
+function BagadAssoFormContent({ equipmentList }: BagadAssoFormProps) {
     const [formState, setFormState] = useState<FormState | undefined>(undefined)
     const [pending, setPending] = useState(false)
+    // Bumped after every failed submit: the key remounts <Captcha /> with a
+    // fresh puzzle, since each attempt consumes the token it was solved with.
+    const [captchaNonce, setCaptchaNonce] = useState(0)
     const now = useInitialNow()
 
     const form = useForm({
@@ -126,16 +154,85 @@ export default function BagadAssoForm({ equipmentList }: BagadAssoFormProps) {
             const { data, error } =
                 await actions.bagadAsso.submitBagadAssoFormAction(submitData)
             setPending(false)
-            setFormState(
-                error
-                    ? {
-                          success: false,
-                          error: "Une erreur est survenue. Veuillez réessayer."
-                      }
-                    : data
-            )
+            if (error || !data.success) {
+                // The attempt consumed the single-use CAPTCHA token: re-arm
+                // the widget and drop the stale token so the request cannot
+                // be resent without solving it again.
+                setCaptchaNonce((nonce) => nonce + 1)
+                form.setFieldValue("captchaToken", "")
+            }
+            if (error) {
+                setFormState({
+                    success: false,
+                    error: "Une erreur est survenue. Veuillez réessayer."
+                })
+                return
+            }
+            if (!data.success && data.availabilityConflict) {
+                // The server rejected the request because availability changed:
+                // refresh the selected range. The adjusted availability flows
+                // back into the equipment selection with a visible notice,
+                // while the rest of the form is preserved for resubmission.
+                void availabilityQuery.refetch()
+            }
+            setFormState(data)
         }
     })
+
+    const eventDate = useStore(form.store, (state) => state.values.eventDate)
+    const eventEndDate = useStore(
+        form.store,
+        (state) => state.values.eventEndDate
+    )
+    // The pickers return local-midnight dates; normalize to UTC midnights so
+    // the availability lookup matches the server's date-only comparison.
+    const period = useMemo(() => {
+        if (!(eventDate instanceof Date) || !(eventEndDate instanceof Date)) {
+            return null
+        }
+        if (eventEndDate < eventDate) return null
+        return {
+            start: toUtcMidnight(eventDate),
+            end: toUtcMidnight(eventEndDate)
+        }
+    }, [eventDate, eventEndDate])
+
+    const availabilityQuery = useQuery({
+        queryKey: [
+            "bagadAssoEquipmentAvailability",
+            period?.start.toISOString() ?? null,
+            period?.end.toISOString() ?? null
+        ],
+        enabled: period !== null,
+        staleTime: 30_000,
+        queryFn: async () => {
+            if (!period) {
+                throw new Error("Les dates de l'évènement sont requises.")
+            }
+            const { data, error } =
+                await actions.bagadAsso.getEquipmentAvailabilityAction({
+                    eventDate: period.start,
+                    eventEndDate: period.end
+                })
+            if (error || !data.success) {
+                throw new Error(
+                    "Impossible de vérifier les disponibilités. Veuillez réessayer."
+                )
+            }
+            return data.value
+        }
+    })
+
+    const availability: EquipmentAvailabilityState = useMemo(() => {
+        if (period === null) return { status: "no-dates" }
+        if (availabilityQuery.data !== undefined) {
+            return { status: "ready", availability: availabilityQuery.data }
+        }
+        if (availabilityQuery.isPending) return { status: "loading" }
+        // The lookup failed: fall back to catalog stock, clearly marked as
+        // provisional so the form stays usable. The server rechecks at submit.
+        return { status: "provisional" }
+    }, [period, availabilityQuery.data, availabilityQuery.isPending])
 
     // Stable callback for captcha - form.setFieldValue is stable
     const handleCaptchaComplete = useCallback(
@@ -852,6 +949,7 @@ export default function BagadAssoForm({ equipmentList }: BagadAssoFormProps) {
                                             <EquipmentSelection
                                                 equipmentList={equipmentList}
                                                 name="equipment-input"
+                                                availability={availability}
                                                 onChange={(value) => {
                                                     field.handleChange(value)
                                                     field.handleBlur()
@@ -942,6 +1040,7 @@ export default function BagadAssoForm({ equipmentList }: BagadAssoFormProps) {
                             <div className="pt-4">
                                 <Field>
                                     <Captcha
+                                        key={captchaNonce}
                                         onComplete={handleCaptchaComplete}
                                     />
                                     <form.Field

@@ -5,6 +5,7 @@ import { PencilIcon } from "lucide-react"
 import { useState, useTransition } from "react"
 
 import { Button } from "@/components/ui/button"
+import Combobox from "@/components/ui/combobox"
 import { DialogTrigger } from "@/components/ui/dialog"
 import { DialogForm } from "@/components/ui/dialog-form"
 import {
@@ -23,6 +24,8 @@ import {
     type TEditEquipment
 } from "@/schemas/bagadEquipment"
 
+import { useEquipmentCategories } from "./useEquipmentCategories"
+
 const MAX_FILE_SIZE = 25 * 1024 * 1024
 
 export default function EditEquipmentDialog({
@@ -36,11 +39,13 @@ export default function EditEquipmentDialog({
     const [isPending, submit] = useTransition()
     const [submitError, setSubmitError] = useState<string | null>(null)
     const queryClient = useQueryClient()
+    const categories = useEquipmentCategories()
 
     const form = useForm({
         defaultValues: {
             id: equipment.id,
             name: equipment.name,
+            category: equipment.category ?? "",
             quantity: equipment.quantity,
             deposit: equipment.deposit,
             image: undefined,
@@ -66,6 +71,9 @@ export default function EditEquipmentDialog({
                     setOpen(false)
                     await queryClient.invalidateQueries({
                         queryKey: ["bagadEquipments"]
+                    })
+                    await queryClient.invalidateQueries({
+                        queryKey: ["bagadEquipmentCategories"]
                     })
                 } else {
                     setSubmitError(data.error)
@@ -110,6 +118,40 @@ export default function EditEquipmentDialog({
                         error="Le nom est requis."
                     />
                 )}
+            />
+
+            <form.Field
+                name="category"
+                children={(field) => {
+                    const isInvalid =
+                        field.state.meta.isTouched && !field.state.meta.isValid
+                    return (
+                        <Field data-invalid={isInvalid}>
+                            <FieldLabel htmlFor={field.name}>
+                                Catégorie
+                            </FieldLabel>
+                            <FieldDescription>
+                                Regroupe le matériel sur le formulaire public.
+                                Choisissez une catégorie existante ou
+                                saisissez-en une nouvelle.
+                            </FieldDescription>
+                            <Combobox
+                                id={field.name}
+                                value={field.state.value ?? ""}
+                                onChange={(value) => field.handleChange(value)}
+                                onBlur={field.handleBlur}
+                                suggestions={categories}
+                                placeholder="ex. Sonorisation"
+                                aria-invalid={isInvalid}
+                            />
+                            {isInvalid && (
+                                <FieldError
+                                    errors={["La catégorie est requise."]}
+                                />
+                            )}
+                        </Field>
+                    )
+                }}
             />
 
             <div className="grid grid-cols-1 gap-7 @sm/field-group:grid-cols-2 @sm/field-group:gap-4">
