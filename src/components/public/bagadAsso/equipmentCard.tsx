@@ -4,6 +4,13 @@ import { StorageUtils } from "@/helpers/supabase/storageUtils"
 
 type EquipmentCardProps = {
     equipment: BagadAssoEquipment
+    /** Currently selected quantity for this equipment. */
+    quantity: number
+    /** Maximum selectable quantity for the selected dates. */
+    max: number
+    disabled?: boolean
+    /** French sentence describing the current availability. */
+    availabilityLabel: string
     onQuantityChange: (id: number, quantity: number) => void
 }
 
@@ -11,6 +18,10 @@ const storage = new StorageUtils()
 
 export default function EquipmentCard({
     equipment,
+    quantity,
+    max,
+    disabled = false,
+    availabilityLabel,
     onQuantityChange
 }: EquipmentCardProps) {
     return (
@@ -36,13 +47,15 @@ export default function EquipmentCard({
                 )}
             </div>
             <h3 className="mb-2 text-lg font-semibold">{equipment.name}</h3>
-            <p className="mb-1 text-sm text-gray-600">{`Quantité disponible: ${equipment.quantity}`}</p>
+            <p className="mb-1 text-sm text-gray-600">{availabilityLabel}</p>
             <p className="mb-4 text-sm text-gray-600">{`Caution par objet: ${equipment.deposit}€`}</p>
             <div className="mt-auto">
                 <NumberInput
                     name={equipment.id.toString()}
                     min={0}
-                    max={equipment.quantity}
+                    max={max}
+                    value={quantity}
+                    disabled={disabled || max === 0}
                     className="w-full"
                     aria-label={`Quantité : ${equipment.name}`}
                     onChange={(value) => onQuantityChange(equipment.id, value)}

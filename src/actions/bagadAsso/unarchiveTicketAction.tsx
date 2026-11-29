@@ -1,5 +1,13 @@
 import type { ActionAPIContext } from "astro:actions"
 
+import {
+    computeRemainingStock,
+    fetchConflictingAllocations
+} from "@/helpers/bagadAsso/availability"
+import {
+    ticketEquipmentInclude,
+    type TicketWithEquipment
+} from "@/helpers/bagadAsso/ticketEquipment"
 import prisma from "@/helpers/db"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
@@ -7,10 +15,63 @@ import type { ActionResult } from "@/lib/action"
 import { captureActionError } from "@/lib/sentry"
 import { tryCatch } from "@/lib/utils"
 
+const UNVERIFIED_STOCK_WARNING =
+    "Impossible de vérifier l'état des stocks après la restauration."
+
+/**
+ * Best-effort over-allocation report for a restored ticket: for each of its
+ * lines, by how many units the other conflicting allocations plus this
+ * ticket's own allocation exceed the physical stock. The restore itself is
+ * never blocked — public availability simply clamps to zero until stock is
+ * freed, which rejects further public requests for the affected items.
+ */
+async function computeRestoreWarnings(
+    ticket: TicketWithEquipment
+): Promise<string[]> {
+    const lines = ticket.equipments.filter(
+        (line) => line.allocatedQuantity > 0 && !line.equipment.deletedAt
+    )
+    if (lines.length === 0) return []
+
+    const checked = await tryCatch(async () => {
+        const allocations = await fetchConflictingAllocations(prisma, {
+            period: ticket,
+            equipmentIds: lines.map((line) => line.equipmentId)
+        })
+        const remainingForOthers = computeRemainingStock({
+            stock: lines.map((line) => ({
+                id: line.equipmentId,
+                quantity: line.equipment.quantity
+            })),
+            allocations,
+            period: ticket,
+            excludeTicketId: ticket.id
+        })
+        const warnings: string[] = []
+        for (const line of lines) {
+            const remaining =
+                remainingForOthers.get(line.equipmentId) ??
+                line.allocatedQuantity
+            const overBy = line.allocatedQuantity - remaining
+            if (overBy > 0) {
+                warnings.push(
+                    `« ${line.equipment.name} » : stock dépassé de ${overBy} unité(s) pour cette période`
+                )
+            }
+        }
+        return warnings
+    })
+    if (!checked.success) {
+        captureActionError(checked.error)
+        return [UNVERIFIED_STOCK_WARNING]
+    }
+    return checked.value
+}
+
 export async function unarchiveBagadAssoTicketAction(
     ticketId: number,
     context?: ActionAPIContext
-): Promise<ActionResult> {
+): Promise<ActionResult<{ warnings: string[] }>> {
     // Auth and permission verifications
     const user = await getUserWithPermissions(context)
     if (!user) {
@@ -23,6 +84,21 @@ export async function unarchiveBagadAssoTicketAction(
         }
     }
 
+    const found = await tryCatch(() =>
+        prisma.bagadAssoTicket.findUnique({
+            where: { id: ticketId },
+            include: ticketEquipmentInclude
+        })
+    )
+    if (!found.success) {
+        captureActionError(found.error)
+        return { success: false, error: "Echec de la récupération du ticket" }
+    }
+    const ticket = found.value
+    if (!ticket) return { success: false, error: "Ticket introuvable" }
+
+    // Restore without any availability cap, as designed: staff must always be
+    // able to bring a ticket back, even if stock is over-allocated afterwards.
     const result = await tryCatch(
         prisma.bagadAssoTicket.update({
             where: {
@@ -38,5 +114,8 @@ export async function unarchiveBagadAssoTicketAction(
         return { success: false, error: "Echec de la désarchivation du ticket" }
     }
 
-    return { success: true }
+    return {
+        success: true,
+        value: { warnings: await computeRestoreWarnings(ticket) }
+    }
 }

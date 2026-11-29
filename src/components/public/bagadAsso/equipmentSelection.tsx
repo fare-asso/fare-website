@@ -1,23 +1,96 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react"
 
+import LoadingRing from "@/components/dashboard/loadingRing"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import type { BagadAssoEquipment } from "@/generated/prisma/client"
 
 import EquipmentCard from "./equipmentCard"
 
+/**
+ * Availability of the equipment list for the currently selected dates:
+ * - `no-dates`: the form has no valid date range yet, quantities are gated.
+ * - `loading`: a fresh availability lookup is in flight.
+ * - `ready`: per-equipment remaining quantities for the selected range.
+ * - `provisional`: the lookup failed; catalog stock is used as a fallback.
+ */
+export type EquipmentAvailabilityState =
+    | { status: "no-dates" }
+    | { status: "loading" }
+    | { status: "ready"; availability: Record<string, number> }
+    | { status: "provisional" }
+
 export default function EquipmentSelection({
     equipmentList,
     name,
-    onChange
+    onChange,
+    availability
 }: {
     equipmentList: BagadAssoEquipment[]
     name?: string
     onChange?: (value: string) => void
+    availability: EquipmentAvailabilityState
 }) {
     const [selectedEquipment, setSelectedEquipment] = useState<{
         [key: number]: number
     }>({})
     const isInitialMount = useRef(true)
     const notifyChange = useEffectEvent((value: string) => onChange?.(value))
+
+    const controlsDisabled =
+        availability.status === "no-dates" || availability.status === "loading"
+
+    const maxFor = (equipment: BagadAssoEquipment): number =>
+        availability.status === "ready"
+            ? (availability.availability[String(equipment.id)] ?? 0)
+            : equipment.quantity
+
+    const availabilityLabelFor = (equipment: BagadAssoEquipment): string => {
+        switch (availability.status) {
+            case "no-dates":
+                return `Stock total : ${equipment.quantity}`
+            case "loading":
+                return "Vérification des disponibilités…"
+            case "provisional":
+                return `Disponible (provisoire) : ${equipment.quantity}`
+            case "ready": {
+                const max = maxFor(equipment)
+                return max === 0
+                    ? "Indisponible pour ces dates"
+                    : `Disponible pour vos dates : ${max}`
+            }
+        }
+    }
+
+    // Reduce selected quantities to the current maximum during render, so any
+    // availability change (date change, refetch after a submit conflict, …)
+    // immediately flows into what is displayed, serialized and billed — with a
+    // visible explanation of the adjustment.
+    const adjustments: string[] = []
+    const effectiveSelection: { [key: number]: number } = {}
+    for (const equipment of equipmentList) {
+        const quantity = selectedEquipment[equipment.id] ?? 0
+        if (quantity === 0) continue
+        if (controlsDisabled) {
+            // Without a fresh availability result the selection is preserved.
+            effectiveSelection[equipment.id] = quantity
+            continue
+        }
+        const max = maxFor(equipment)
+        if (quantity > max) {
+            if (max === 0) {
+                adjustments.push(
+                    `« ${equipment.name} » a été retiré de votre sélection (indisponible pour ces dates).`
+                )
+            } else {
+                effectiveSelection[equipment.id] = max
+                adjustments.push(
+                    `« ${equipment.name} » a été réduit de ${quantity} à ${max} (disponibilité insuffisante pour ces dates).`
+                )
+            }
+        } else {
+            effectiveSelection[equipment.id] = quantity
+        }
+    }
 
     const handleQuantityChange = (id: number, quantity: number) => {
         setSelectedEquipment((prev) => ({
@@ -27,14 +100,14 @@ export default function EquipmentSelection({
     }
 
     const selectedEquipmentJson = JSON.stringify(
-        Object.entries(selectedEquipment)
+        Object.entries(effectiveSelection)
             .map(([id, quantity]) => ({
                 id: Number.parseInt(id, 10),
                 quantity
             }))
             .filter((item) => item.quantity > 0)
     )
-    const totalGuarantee = Object.entries(selectedEquipment).reduce(
+    const totalGuarantee = Object.entries(effectiveSelection).reduce(
         (total, [id, quantity]) => {
             const equipment = equipmentList.find(
                 (item) => item.id === Number.parseInt(id, 10)
@@ -54,11 +127,45 @@ export default function EquipmentSelection({
 
     return (
         <div className="container mx-auto rounded-xl border border-gray-300 p-4">
+            {availability.status === "no-dates" && (
+                <p className="mb-4 text-sm text-gray-600">
+                    Sélectionnez d'abord les dates de votre évènement pour
+                    connaître les disponibilités du matériel.
+                </p>
+            )}
+            {availability.status === "loading" && (
+                <p className="mb-4 flex items-center gap-2 text-sm text-gray-600">
+                    <LoadingRing className="align-middle" />
+                    <span>Mise à jour des disponibilités…</span>
+                </p>
+            )}
+            {availability.status === "provisional" && (
+                <p className="mb-4 text-sm text-gray-600">
+                    Impossible de vérifier les disponibilités pour vos dates :
+                    le stock total est affiché à titre provisoire.
+                </p>
+            )}
+            {adjustments.length > 0 && (
+                <Alert className="mb-4">
+                    <AlertTitle>Quantités ajustées</AlertTitle>
+                    <AlertDescription>
+                        <ul className="list-disc pl-4">
+                            {adjustments.map((message) => (
+                                <li key={message}>{message}</li>
+                            ))}
+                        </ul>
+                    </AlertDescription>
+                </Alert>
+            )}
             <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-4">
                 {equipmentList.map((equipment) => (
                     <EquipmentCard
                         key={equipment.id}
                         equipment={equipment}
+                        quantity={effectiveSelection[equipment.id] ?? 0}
+                        max={maxFor(equipment)}
+                        disabled={controlsDisabled}
+                        availabilityLabel={availabilityLabelFor(equipment)}
                         onQuantityChange={handleQuantityChange}
                     />
                 ))}

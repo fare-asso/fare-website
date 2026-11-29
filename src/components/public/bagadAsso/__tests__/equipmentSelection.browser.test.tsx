@@ -1,0 +1,181 @@
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { render } from "vitest-browser-react"
+
+import { expectNoA11yViolations } from "@/test/a11y"
+import { bagadAssoEquipmentRecord } from "@/test/factories/bagadAsso"
+
+import EquipmentSelection, {
+    type EquipmentAvailabilityState
+} from "../equipmentSelection"
+
+const h = vi.hoisted(() => ({ onChange: vi.fn() }))
+
+const equipmentList = [
+    bagadAssoEquipmentRecord(),
+    bagadAssoEquipmentRecord({
+        id: 2,
+        name: "Tabourets",
+        quantity: 20,
+        deposit: 2
+    })
+]
+
+function selectionWith(availability: EquipmentAvailabilityState) {
+    return (
+        <EquipmentSelection
+            equipmentList={equipmentList}
+            name="equipment-input"
+            onChange={h.onChange}
+            availability={availability}
+        />
+    )
+}
+
+beforeEach(() => {
+    h.onChange.mockClear()
+})
+
+describe("<EquipmentSelection />", () => {
+    it("gates quantities and shows total stock before dates are chosen", async () => {
+        const screen = await render(selectionWith({ status: "no-dates" }))
+        await expect
+            .element(
+                screen.getByText(
+                    "Sélectionnez d'abord les dates de votre évènement pour connaître les disponibilités du matériel."
+                )
+            )
+            .toBeVisible()
+        await expect.element(screen.getByText("Stock total : 2")).toBeVisible()
+        await expect
+            .element(screen.getByLabelText("Quantité : Barnum"))
+            .toBeDisabled()
+        await expectNoA11yViolations()
+    })
+
+    it("disables quantities and shows an updating indicator while loading", async () => {
+        const screen = await render(selectionWith({ status: "loading" }))
+        await expect
+            .element(screen.getByText("Mise à jour des disponibilités…"))
+            .toBeVisible()
+        await expect
+            .element(
+                screen.getByText("Vérification des disponibilités…").first()
+            )
+            .toBeVisible()
+        await expect
+            .element(screen.getByLabelText("Quantité : Barnum"))
+            .toBeDisabled()
+    })
+
+    it("shows per-date availability, caps selection and disables empty items", async () => {
+        const screen = await render(
+            selectionWith({ status: "ready", availability: { "1": 2, "2": 0 } })
+        )
+        await expect
+            .element(screen.getByText("Disponible pour vos dates : 2"))
+            .toBeVisible()
+        await expect
+            .element(screen.getByText("Indisponible pour ces dates"))
+            .toBeVisible()
+        await expect
+            .element(screen.getByLabelText("Quantité : Barnum"))
+            .toBeEnabled()
+        await expect
+            .element(screen.getByLabelText("Quantité : Tabourets"))
+            .toBeDisabled()
+
+        // The number input clamps to the remaining quantity for the dates.
+        await screen.getByLabelText("Quantité : Barnum").fill("7")
+        await vi.waitFor(() =>
+            expect(h.onChange).toHaveBeenCalledWith(
+                JSON.stringify([{ id: 1, quantity: 2 }])
+            )
+        )
+        await expect
+            .element(screen.getByLabelText("Quantité : Barnum"))
+            .toHaveValue("2")
+    })
+
+    it("reduces selected quantities with a visible explanation when availability drops", async () => {
+        const screen = await render(
+            selectionWith({ status: "ready", availability: { "1": 5 } })
+        )
+        await screen.getByLabelText("Quantité : Barnum").fill("3")
+        await vi.waitFor(() =>
+            expect(h.onChange).toHaveBeenCalledWith(
+                JSON.stringify([{ id: 1, quantity: 3 }])
+            )
+        )
+
+        await screen.rerender(
+            selectionWith({ status: "ready", availability: { "1": 1 } })
+        )
+        await vi.waitFor(() =>
+            expect(h.onChange).toHaveBeenCalledWith(
+                JSON.stringify([{ id: 1, quantity: 1 }])
+            )
+        )
+        await expect
+            .element(
+                screen.getByText(
+                    "« Barnum » a été réduit de 3 à 1 (disponibilité insuffisante pour ces dates)."
+                )
+            )
+            .toBeVisible()
+        await expect
+            .element(screen.getByText("Quantités ajustées"))
+            .toBeVisible()
+        await expect
+            .element(screen.getByLabelText("Quantité : Barnum"))
+            .toHaveValue("1")
+    })
+
+    it("clears selections that reach zero and explains the removal", async () => {
+        const screen = await render(
+            selectionWith({ status: "ready", availability: { "1": 5 } })
+        )
+        await screen.getByLabelText("Quantité : Barnum").fill("2")
+        await vi.waitFor(() =>
+            expect(h.onChange).toHaveBeenCalledWith(
+                JSON.stringify([{ id: 1, quantity: 2 }])
+            )
+        )
+
+        await screen.rerender(
+            selectionWith({ status: "ready", availability: { "1": 0 } })
+        )
+        await vi.waitFor(() =>
+            expect(h.onChange).toHaveBeenCalledWith(JSON.stringify([]))
+        )
+        await expect
+            .element(
+                screen.getByText(
+                    "« Barnum » a été retiré de votre sélection (indisponible pour ces dates)."
+                )
+            )
+            .toBeVisible()
+        await expect
+            .element(screen.getByLabelText("Quantité : Barnum"))
+            .toHaveValue("0")
+    })
+
+    it("falls back to provisional catalog stock when the lookup fails", async () => {
+        const screen = await render(selectionWith({ status: "provisional" }))
+        await expect
+            .element(
+                screen.getByText(
+                    /Impossible de vérifier les disponibilités pour vos dates/
+                )
+            )
+            .toBeVisible()
+        await expect
+            .element(screen.getByText("Disponible (provisoire) : 2"))
+            .toBeVisible()
+        await expect
+            .element(screen.getByLabelText("Quantité : Barnum"))
+            .toBeEnabled()
+        await expect
+            .element(screen.getByLabelText("Quantité : Tabourets"))
+            .toBeEnabled()
+    })
+})

@@ -27,6 +27,7 @@ import {
 import { deleteEquipmentAction } from "./bagadAsso/deleteEquipmentAction"
 import { deleteBagadAssoTicketAction } from "./bagadAsso/deleteTicketAction"
 import { editEquipmentAction } from "./bagadAsso/editEquipmentAction"
+import { getEquipmentAvailabilityAction } from "./bagadAsso/getEquipmentAvailabilityAction"
 import { hardDeleteBagadAssoTicketAction } from "./bagadAsso/hardDeleteTicketAction"
 import { listCalendarAction } from "./bagadAsso/listCalendarAction"
 import { listEquipmentsAction } from "./bagadAsso/listEquipmentsAction"
@@ -246,6 +247,9 @@ export const server = {
         editEquipmentAction: filePayloadAction(editEquipmentAction),
         deleteEquipmentAction: jsonAction(deleteEquipmentAction),
         submitBagadAssoFormAction: jsonAction(submitBagadAssoFormAction),
+        getEquipmentAvailabilityAction: jsonAction(
+            getEquipmentAvailabilityAction
+        ),
         deleteBagadAssoTicketAction: jsonAction(deleteBagadAssoTicketAction),
         unarchiveBagadAssoTicketAction: jsonAction(
             unarchiveBagadAssoTicketAction

@@ -16,7 +16,9 @@ import {
 const stdenv = vi.hoisted(() => ({ isDevelopment: false }))
 const h = vi.hoisted(() => ({
     create: vi.fn(),
-    findAvailableEquipments: vi.fn(),
+    findStock: vi.fn(),
+    findAllocations: vi.fn(),
+    lock: vi.fn(),
 
     sendEmail: vi.fn(),
     render: vi.fn(
@@ -29,13 +31,23 @@ const h = vi.hoisted(() => ({
     verifyCaptcha: vi.fn(),
     captureActionError: vi.fn()
 }))
+const tx = vi.hoisted(() => ({
+    $queryRaw: h.lock,
+    bagadAssoEquipment: { findMany: h.findStock },
+    bagadAssoTicketEquipment: { findMany: h.findAllocations },
+    bagadAssoTicket: { create: h.create }
+}))
 
 vi.mock("std-env", () => stdEnvModule(stdenv))
 vi.mock("@/helpers/captcha/verify", () => captchaModule(h.verifyCaptcha))
 vi.mock("@/helpers/db", () =>
     dbModule({
         bagadAssoTicket: { create: h.create },
-        bagadAssoEquipment: { findMany: h.findAvailableEquipments }
+        bagadAssoEquipment: { findMany: h.findStock },
+        bagadAssoTicketEquipment: { findMany: h.findAllocations },
+        $transaction: vi.fn((run: (client: typeof tx) => Promise<unknown>) =>
+            run(tx)
+        )
     })
 )
 vi.mock("@/helpers/email", () => emailModule(h.sendEmail))
@@ -48,7 +60,9 @@ beforeEach(() => {
     stdenv.isDevelopment = false
     h.verifyCaptcha.mockResolvedValue(true)
     h.create.mockResolvedValue(bagadAssoTicketWithEquipmentsRecord())
-    h.findAvailableEquipments.mockResolvedValue([{ id: 1, quantity: 2 }])
+    h.findStock.mockResolvedValue([{ id: 1, quantity: 2 }])
+    h.findAllocations.mockResolvedValue([])
+    h.lock.mockResolvedValue(undefined)
     h.render.mockResolvedValue("<html></html>")
     h.sendEmail.mockResolvedValue({ success: true })
 })
@@ -89,6 +103,7 @@ describe("submitBagadAssoFormAction", () => {
             validBagadAssoForm({ captchaToken: "" })
         )
         expect(result.success).toBe(false)
+        expect(h.lock).not.toHaveBeenCalled()
         expect(h.create).not.toHaveBeenCalled()
     })
 
@@ -101,33 +116,88 @@ describe("submitBagadAssoFormAction", () => {
         expect(res).toEqual({ success: true })
     })
 
-    it("rejects unavailable or excessive equipment before creating the ticket", async () => {
-        h.findAvailableEquipments.mockResolvedValueOnce([])
-        expect(
-            await submitBagadAssoFormAction(validBagadAssoForm())
-        ).toMatchObject({
+    it("flags missing or exhausted equipment as an availability conflict without saving", async () => {
+        h.findStock.mockResolvedValueOnce([])
+        const res = await submitBagadAssoFormAction(validBagadAssoForm())
+        expect(res).toMatchObject({
             success: false,
-            error: "Le matériel sélectionné est indisponible. Veuillez réessayer."
+            availabilityConflict: true
         })
         expect(h.create).not.toHaveBeenCalled()
 
-        h.findAvailableEquipments.mockResolvedValueOnce([
-            { id: 1, quantity: 1 }
-        ])
+        h.findStock.mockResolvedValueOnce([{ id: 1, quantity: 1 }])
         expect(
             await submitBagadAssoFormAction(validBagadAssoForm())
         ).toMatchObject({
             success: false,
-            error: "Le matériel sélectionné est indisponible. Veuillez réessayer."
+            availabilityConflict: true
         })
         expect(h.create).not.toHaveBeenCalled()
     })
 
-    it("captures availability lookup failures", async () => {
-        h.findAvailableEquipments.mockRejectedValueOnce(new Error("db down"))
+    it("flags allocations conflicting with the requested period without saving", async () => {
+        h.findAllocations.mockResolvedValueOnce([
+            {
+                ticketId: 7,
+                equipmentId: 1,
+                allocatedQuantity: 1,
+                ticket: {
+                    eventDate: new Date("2026-09-01T00:00:00.000Z"),
+                    eventEndDate: new Date("2026-09-02T00:00:00.000Z"),
+                    deleted: null
+                }
+            }
+        ])
+        const res = await submitBagadAssoFormAction(validBagadAssoForm())
+        expect(res).toMatchObject({
+            success: false,
+            availabilityConflict: true
+        })
+        if (!res.success) {
+            expect(res.error).toContain("disponibilité")
+            expect(res.fieldErrors?.equipment).toBeDefined()
+        }
+        expect(h.create).not.toHaveBeenCalled()
+        expect(h.captureActionError).not.toHaveBeenCalled()
+    })
+
+    it("accepts a submission when the only overlap is an end→start handoff", async () => {
+        h.findAllocations.mockResolvedValueOnce([
+            {
+                ticketId: 7,
+                equipmentId: 1,
+                allocatedQuantity: 2,
+                ticket: {
+                    eventDate: new Date("2026-08-30T00:00:00.000Z"),
+                    eventEndDate: new Date("2026-09-01T00:00:00.000Z"),
+                    deleted: null
+                }
+            }
+        ])
+        const res = await submitBagadAssoFormAction(validBagadAssoForm())
+        expect(res).toEqual({ success: true })
+        expect(h.create).toHaveBeenCalledOnce()
+    })
+
+    it("serializes the availability check and insert under the advisory lock", async () => {
+        await submitBagadAssoFormAction(validBagadAssoForm())
+        expect(h.lock).toHaveBeenCalledOnce()
+        expect(h.lock.mock.invocationCallOrder[0]).toBeLessThan(
+            h.findStock.mock.invocationCallOrder[0]
+        )
+        expect(h.findStock.mock.invocationCallOrder[0]).toBeLessThan(
+            h.findAllocations.mock.invocationCallOrder[0]
+        )
+        expect(h.findAllocations.mock.invocationCallOrder[0]).toBeLessThan(
+            h.create.mock.invocationCallOrder[0]
+        )
+    })
+
+    it("captures availability lookup failures without saving", async () => {
+        h.findStock.mockRejectedValueOnce(new Error("db down"))
         expect(await submitBagadAssoFormAction(validBagadAssoForm())).toEqual({
             success: false,
-            error: "Le matériel sélectionné est indisponible. Veuillez réessayer."
+            error: "Impossible de vérifier la disponibilité du matériel. Veuillez réessayer."
         })
         expect(h.captureActionError).toHaveBeenCalledOnce()
         expect(h.create).not.toHaveBeenCalled()
@@ -174,10 +244,26 @@ describe("submitBagadAssoFormAction", () => {
     it("persists and notifies both the team and the association on the happy path", async () => {
         const res = await submitBagadAssoFormAction(validBagadAssoForm())
         expect(res).toEqual({ success: true })
-        expect(h.findAvailableEquipments).toHaveBeenCalledWith({
+        expect(h.findStock).toHaveBeenCalledWith({
             where: { id: { in: [1] }, deletedAt: null, quantity: { gt: 0 } },
             select: { id: true, quantity: true }
         })
+        expect(h.findAllocations).toHaveBeenCalledWith(
+            expect.objectContaining({
+                select: {
+                    ticketId: true,
+                    equipmentId: true,
+                    allocatedQuantity: true,
+                    ticket: {
+                        select: {
+                            eventDate: true,
+                            eventEndDate: true,
+                            deleted: true
+                        }
+                    }
+                }
+            })
+        )
         expect(h.create).toHaveBeenCalledWith({
             data: {
                 association: "Asso Test",
@@ -231,7 +317,7 @@ describe("submitBagadAssoFormAction", () => {
     })
 
     it("creates multiple requested lines in one nested atomic insert", async () => {
-        h.findAvailableEquipments.mockResolvedValueOnce([
+        h.findStock.mockResolvedValueOnce([
             { id: 7, quantity: 3 },
             { id: 2, quantity: 1 }
         ])
