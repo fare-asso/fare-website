@@ -25,8 +25,8 @@ export default function EquipmentCard({
     onQuantityChange
 }: EquipmentCardProps) {
     return (
-        <div className="border-grey-300 flex h-full flex-col rounded-lg border p-4">
-            <div className="mb-4 w-full">
+        <li className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-x-4 gap-y-3 py-4 sm:grid-cols-[5rem_minmax(0,1fr)_auto] sm:gap-x-5">
+            <div className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg">
                 {equipment.imagePath ? (
                     <img
                         width={300}
@@ -35,32 +35,38 @@ export default function EquipmentCard({
                             .from("equipment-pictures")
                             .getPublicUrl(equipment.imagePath)}
                         alt={equipment.name}
-                        className="aspect-square"
+                        className="h-full w-full object-contain"
                     />
                 ) : (
                     <div
                         aria-hidden="true"
-                        className="flex aspect-square h-min w-full items-center justify-center bg-gray-200"
+                        className="text-muted-foreground text-center text-xs"
                     >
                         Pas d'image
                     </div>
                 )}
             </div>
-            <h3 className="mb-2 text-lg font-semibold">{equipment.name}</h3>
-            <p className="mb-1 text-sm text-gray-600">{availabilityLabel}</p>
-            <p className="mb-4 text-sm text-gray-600">{`Caution par objet: ${equipment.deposit}€`}</p>
-            <div className="mt-auto">
+            <div className="min-w-0 space-y-1">
+                <h3 className="text-foreground text-base leading-snug font-semibold">
+                    {equipment.name}
+                </h3>
+                <p className="text-muted-foreground text-sm">
+                    {availabilityLabel}
+                </p>
+                <p className="text-muted-foreground text-sm">{`Caution par objet: ${equipment.deposit}€`}</p>
+            </div>
+            <div className="col-start-2 sm:col-start-auto">
                 <NumberInput
                     name={equipment.id.toString()}
                     min={0}
                     max={max}
                     value={quantity}
                     disabled={disabled || max === 0}
-                    className="w-full"
+                    className="w-32"
                     aria-label={`Quantité : ${equipment.name}`}
                     onChange={(value) => onQuantityChange(equipment.id, value)}
                 />
             </div>
-        </div>
+        </li>
     )
 }

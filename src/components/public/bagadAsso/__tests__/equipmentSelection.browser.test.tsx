@@ -96,6 +96,40 @@ describe("<EquipmentSelection />", () => {
             .toHaveValue("2")
     })
 
+    it("updates the selection and total deposit with the quantity controls", async () => {
+        const screen = await render(
+            selectionWith({
+                status: "ready",
+                availability: { "1": 2, "2": 20 }
+            })
+        )
+
+        await expect.element(screen.getByText("0,00 €")).toBeVisible()
+        await screen
+            .getByRole("button", { name: "Augmenter la quantité" })
+            .first()
+            .click()
+        await expect
+            .element(screen.getByLabelText("Quantité : Barnum"))
+            .toHaveValue("1")
+        await expect.element(screen.getByText("50,00 €")).toBeVisible()
+        await vi.waitFor(() =>
+            expect(h.onChange).toHaveBeenCalledWith(
+                JSON.stringify([{ id: 1, quantity: 1 }])
+            )
+        )
+
+        await screen
+            .getByRole("button", { name: "Diminuer la quantité" })
+            .first()
+            .click()
+        await expect
+            .element(screen.getByLabelText("Quantité : Barnum"))
+            .toHaveValue("0")
+        await expect.element(screen.getByText("0,00 €")).toBeVisible()
+        await expectNoA11yViolations()
+    })
+
     it("reduces selected quantities with a visible explanation when availability drops", async () => {
         const screen = await render(
             selectionWith({ status: "ready", availability: { "1": 5 } })

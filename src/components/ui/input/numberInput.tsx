@@ -2,6 +2,7 @@
 import { type ChangeEvent, useState } from "react"
 
 import { clamp } from "@/helpers/math"
+import { cn } from "@/lib/utils"
 
 type NumberInputProps = {
     name: string
@@ -60,16 +61,21 @@ export default function NumberInput({
     }
 
     return (
-        <div className={`relative flex max-w-[8rem] items-center ${className}`}>
+        <div
+            className={cn(
+                "border-input bg-background focus-within:border-ring focus-within:ring-ring/50 flex h-11 max-w-[12rem] items-stretch overflow-hidden rounded-xl border shadow-xs transition-[color,box-shadow] focus-within:ring-[3px]",
+                className
+            )}
+        >
             <button
                 type="button"
                 onClick={decrement}
                 disabled={disabled || number === min}
                 aria-label="Diminuer la quantité"
-                className="h-11 rounded-s-lg border border-gray-300 bg-gray-100 p-3 hover:bg-gray-200 disabled:pointer-events-none disabled:opacity-50 dark:border-gray-600 dark:bg-gray-700 dark:hover:bg-gray-600"
+                className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring flex aspect-square items-center justify-center transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-40"
             >
                 <svg
-                    className="h-3 w-3 text-gray-900 dark:text-white"
+                    className="size-3"
                     aria-hidden="true"
                     xmlns="http://www.w3.org/2000/svg"
                     fill="none"
@@ -92,7 +98,7 @@ export default function NumberInput({
                 max={max}
                 onChange={handleChange}
                 aria-label={ariaLabel}
-                className="block h-11 w-full rounded-none! border-x-0 border-y border-gray-300 bg-gray-50 py-2.5 text-center text-sm text-gray-900 focus:border-blue-500 focus:ring-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:focus:border-blue-500 dark:focus:ring-blue-500"
+                className="border-input disabled:text-muted-foreground min-w-0 flex-1 rounded-none border-x bg-transparent text-center text-sm font-medium outline-none disabled:cursor-not-allowed"
                 placeholder={placeholder}
                 value={number}
                 disabled={disabled}
@@ -103,10 +109,10 @@ export default function NumberInput({
                 onClick={increment}
                 disabled={disabled || number === max}
                 aria-label="Augmenter la quantité"
-                className="h-11 rounded-e-lg border border-gray-300 bg-gray-100 p-3 hover:bg-gray-200 disabled:pointer-events-none disabled:opacity-50 dark:border-gray-600 dark:bg-gray-700 dark:hover:bg-gray-600"
+                className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring flex aspect-square items-center justify-center transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-40"
             >
                 <svg
-                    className="h-3 w-3 text-gray-900 dark:text-white"
+                    className="size-3"
                     aria-hidden="true"
                     xmlns="http://www.w3.org/2000/svg"
                     fill="none"

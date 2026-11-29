@@ -126,21 +126,21 @@ export default function EquipmentSelection({
     }, [selectedEquipmentJson])
 
     return (
-        <div className="container mx-auto rounded-xl border border-gray-300 p-4">
+        <div>
             {availability.status === "no-dates" && (
-                <p className="mb-4 text-sm text-gray-600">
+                <p className="text-muted-foreground mb-2 text-sm leading-relaxed">
                     Sélectionnez d'abord les dates de votre évènement pour
                     connaître les disponibilités du matériel.
                 </p>
             )}
             {availability.status === "loading" && (
-                <p className="mb-4 flex items-center gap-2 text-sm text-gray-600">
-                    <LoadingRing className="align-middle" />
+                <p className="text-muted-foreground mb-2 flex items-center gap-2 text-sm">
+                    <LoadingRing className="shrink-0" />
                     <span>Mise à jour des disponibilités…</span>
                 </p>
             )}
             {availability.status === "provisional" && (
-                <p className="mb-4 text-sm text-gray-600">
+                <p className="text-muted-foreground mb-2 text-sm leading-relaxed">
                     Impossible de vérifier les disponibilités pour vos dates :
                     le stock total est affiché à titre provisoire.
                 </p>
@@ -157,7 +157,7 @@ export default function EquipmentSelection({
                     </AlertDescription>
                 </Alert>
             )}
-            <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-4">
+            <ul className="divide-border divide-y">
                 {equipmentList.map((equipment) => (
                     <EquipmentCard
                         key={equipment.id}
@@ -169,16 +169,17 @@ export default function EquipmentSelection({
                         onQuantityChange={handleQuantityChange}
                     />
                 ))}
-            </div>
+            </ul>
             <input type="hidden" name={name} value={selectedEquipmentJson} />
 
-            {/* Caution totale */}
-            <output className="block">
-                <span className="font-semibold">Caution totale :</span>{" "}
-                {totalGuarantee.toLocaleString("fr-FR", {
-                    style: "currency",
-                    currency: "EUR"
-                })}
+            <output className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t pt-4">
+                <span className="font-semibold">Caution totale :</span>
+                <span className="text-lg font-bold tabular-nums">
+                    {totalGuarantee.toLocaleString("fr-FR", {
+                        style: "currency",
+                        currency: "EUR"
+                    })}
+                </span>
             </output>
         </div>
     )
