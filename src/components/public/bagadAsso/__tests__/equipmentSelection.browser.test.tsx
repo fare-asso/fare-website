@@ -143,6 +143,18 @@ describe("<EquipmentSelection />", () => {
         await expect
             .element(screen.getByLabelText("Quantité : Barnum"))
             .toHaveValue("2")
+
+        // Typing above the limit when already at it (or non-numeric text)
+        // reverts the displayed value: the controlled state does not change,
+        // so React alone would leave the typed text in the DOM.
+        await screen.getByLabelText("Quantité : Barnum").fill("9")
+        await expect
+            .element(screen.getByLabelText("Quantité : Barnum"))
+            .toHaveValue("2")
+        await screen.getByLabelText("Quantité : Barnum").fill("abc")
+        await expect
+            .element(screen.getByLabelText("Quantité : Barnum"))
+            .toHaveValue("2")
     })
 
     it("updates the selection and total deposit with the quantity controls", async () => {
@@ -233,7 +245,7 @@ describe("<EquipmentSelection />", () => {
         await expect
             .element(
                 screen.getByText(
-                    "« Barnum » a été retiré de votre sélection (indisponible pour ces dates)."
+                    "« Barnum » a été réduit de 2 à 0 (indisponible pour ces dates)."
                 )
             )
             .toBeVisible()

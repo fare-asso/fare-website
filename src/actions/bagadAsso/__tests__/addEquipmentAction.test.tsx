@@ -79,6 +79,13 @@ describe("addEquipmentAction", () => {
             success: false,
             error: "Un ou plusieurs champs sont invalides."
         })
+        const spaces = await addEquipmentAction(
+            validEquipmentInput({ category: "   " })
+        )
+        expect(spaces).toEqual({
+            success: false,
+            error: "Un ou plusieurs champs sont invalides."
+        })
         expect(h.create).not.toHaveBeenCalled()
     })
 

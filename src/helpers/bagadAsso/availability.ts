@@ -13,9 +13,11 @@ export type AvailabilityAllocation = {
     ticketId: number
     equipmentId: number
     allocatedQuantity: number
+    includedInContract: boolean | null
     eventDate: Date | string
     eventEndDate: Date | string | null
     deleted: Date | string | null
+    validated: Date | string | null
 }
 
 type EquipmentStock = { id: number; quantity: number }
@@ -70,8 +72,11 @@ export function periodsConflict(a: EventPeriod, b: EventPeriod): boolean {
  * an unarchived ticket whose period conflicts with the requested one. The
  * result can be negative when active allocations exceed physical stock.
  *
- * Validation status is deliberately not part of the input: pending tickets
- * reserve equipment exactly like validated ones.
+ * Validation status is deliberately not part of the skip rules: pending
+ * tickets reserve equipment exactly like validated ones. A line excluded
+ * from a finalized contract is the one exception — the equipment will not
+ * be lent, so it no longer reserves anything (mirroring the "next booking"
+ * projection in `getNextBookingsByEquipment`).
  */
 export function computeRemainingStock(
     input: AvailabilityInput
@@ -82,6 +87,9 @@ export function computeRemainingStock(
     }
     for (const line of input.allocations) {
         if (line.deleted !== null) continue
+        if (line.validated !== null && line.includedInContract === false) {
+            continue
+        }
         if (
             input.excludeTicketId !== undefined &&
             line.ticketId === input.excludeTicketId
@@ -148,8 +156,14 @@ export async function fetchConflictingAllocations(
             ticketId: true,
             equipmentId: true,
             allocatedQuantity: true,
+            includedInContract: true,
             ticket: {
-                select: { eventDate: true, eventEndDate: true, deleted: true }
+                select: {
+                    eventDate: true,
+                    eventEndDate: true,
+                    deleted: true,
+                    validated: true
+                }
             }
         }
     })
@@ -157,9 +171,11 @@ export async function fetchConflictingAllocations(
         ticketId: row.ticketId,
         equipmentId: row.equipmentId,
         allocatedQuantity: row.allocatedQuantity,
+        includedInContract: row.includedInContract,
         eventDate: row.ticket.eventDate,
         eventEndDate: row.ticket.eventEndDate,
-        deleted: row.ticket.deleted
+        deleted: row.ticket.deleted,
+        validated: row.ticket.validated
     }))
 }
 
@@ -171,6 +187,11 @@ const AVAILABILITY_LOCK_NAME = "bagadasso:equipment-availability"
  * checks with the writes that claim equipment (public submissions and staff
  * allocation edits). Held until the surrounding transaction commits or rolls
  * back, so the read-check-write sequence is atomic against competitors.
+ *
+ * Physical stock edits (`addEquipmentAction`/`editEquipmentAction`) run
+ * outside this lock on purpose: they are trusted staff operations, and
+ * availability simply clamps to zero if stock ever falls below the active
+ * allocations.
  */
 export async function lockEquipmentAvailability(
     client: Prisma.TransactionClient

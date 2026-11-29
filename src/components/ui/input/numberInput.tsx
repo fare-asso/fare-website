@@ -55,9 +55,19 @@ export default function NumberInput({
 
     const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
         const newValue = Number(event.target.value)
-        if (!Number.isNaN(newValue)) {
-            updateNumber(newValue)
+        if (Number.isNaN(newValue)) {
+            // React only rewrites the input when the controlled value changes,
+            // so invalid text has to be reverted here.
+            event.target.value = String(number)
+            return
         }
+        const clampedValue = clamp(newValue, min, max)
+        if (clampedValue !== newValue) {
+            // Same: when the state is already at the limit, no re-render
+            // would fix the displayed text.
+            event.target.value = String(clampedValue)
+        }
+        updateNumber(clampedValue)
     }
 
     return (

@@ -81,7 +81,7 @@ describe("unarchiveBagadAssoTicketAction", () => {
             include: ticketEquipmentInclude
         })
         expect(h.update).toHaveBeenCalledWith({
-            where: { id: 9 },
+            where: { id: 9, deleted: { not: null } },
             data: { deleted: null }
         })
         expect(h.captureActionError).not.toHaveBeenCalled()
@@ -116,10 +116,12 @@ describe("unarchiveBagadAssoTicketAction", () => {
                 ticketId: 999,
                 equipmentId: 1,
                 allocatedQuantity: 1,
+                includedInContract: false,
                 ticket: {
                     eventDate: new Date("2026-09-01T00:00:00.000Z"),
                     eventEndDate: new Date("2026-09-02T00:00:00.000Z"),
-                    deleted: null
+                    deleted: null,
+                    validated: null
                 }
             }
         ])
@@ -133,7 +135,7 @@ describe("unarchiveBagadAssoTicketAction", () => {
             }
         })
         expect(h.update).toHaveBeenCalledWith({
-            where: { id: 9 },
+            where: { id: 9, deleted: { not: null } },
             data: { deleted: null }
         })
         expect(h.captureActionError).not.toHaveBeenCalled()
@@ -145,10 +147,12 @@ describe("unarchiveBagadAssoTicketAction", () => {
                 ticketId: 999,
                 equipmentId: 1,
                 allocatedQuantity: 2,
+                includedInContract: false,
                 ticket: {
                     eventDate: new Date("2026-08-30T00:00:00.000Z"),
                     eventEndDate: new Date("2026-09-01T00:00:00.000Z"),
-                    deleted: null
+                    deleted: null,
+                    validated: null
                 }
             }
         ])
@@ -168,7 +172,7 @@ describe("unarchiveBagadAssoTicketAction", () => {
             }
         })
         expect(h.update).toHaveBeenCalledWith({
-            where: { id: 9 },
+            where: { id: 9, deleted: { not: null } },
             data: { deleted: null }
         })
         expect(h.captureActionError).toHaveBeenCalledOnce()

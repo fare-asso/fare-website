@@ -99,10 +99,13 @@ export async function unarchiveBagadAssoTicketAction(
 
     // Restore without any availability cap, as designed: staff must always be
     // able to bring a ticket back, even if stock is over-allocated afterwards.
+    // The `deleted` guard keeps the find→update pair race-safe: unarchiving a
+    // ticket that was restored elsewhere fails cleanly instead of no-oping.
     const result = await tryCatch(
         prisma.bagadAssoTicket.update({
             where: {
-                id: ticketId
+                id: ticketId,
+                deleted: { not: null }
             },
             data: {
                 deleted: null

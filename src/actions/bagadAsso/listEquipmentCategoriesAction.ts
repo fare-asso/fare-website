@@ -38,11 +38,16 @@ export async function listEquipmentCategoriesAction(
         }
     }
 
-    const categories = fetched.value
-        .map((row) => row.category)
-        .filter(
-            (category): category is string =>
-                category !== null && category.trim() !== ""
+    const categories: string[] = []
+    for (const { category } of fetched.value) {
+        // Free-text labels: drop blanks and merge case variants ("Sono" vs
+        // "sono") into the first spelling so the combobox never offers
+        // near-duplicates.
+        if (category === null || category.trim() === "") continue
+        const alreadyListed = categories.some(
+            (existing) => existing.toLowerCase() === category.toLowerCase()
         )
+        if (!alreadyListed) categories.push(category)
+    }
     return { success: true, value: categories }
 }

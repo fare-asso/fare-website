@@ -214,10 +214,20 @@ describe("<BagadAssoForm />", () => {
             .element(screen.getByLabelText("Quantité : Barnum"))
             .toHaveValue("1")
 
-        // The rest of the form is preserved and the request can be resent.
+        // The rest of the form is preserved and the request can be resent —
+        // but only after re-solving the CAPTCHA: the failed attempt consumed
+        // the single-use token, so the widget re-arms and the stale token is
+        // cleared. Submitting without re-solving is blocked client-side.
         await expect
             .element(screen.getByLabelText("Nom de l'association"))
             .toHaveValue("Asso Test")
+        await expect
+            .element(screen.getByText("Veuillez valider le captcha."))
+            .toBeVisible()
+        await screen.getByRole("button", { name: "Envoyer la demande" }).click()
+        expect(h.action).toHaveBeenCalledTimes(1)
+
+        await screen.getByRole("button", { name: "solve captcha" }).click()
         await screen.getByRole("button", { name: "Envoyer la demande" }).click()
         await expect
             .element(

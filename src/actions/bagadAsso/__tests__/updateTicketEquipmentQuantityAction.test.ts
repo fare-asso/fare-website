@@ -45,10 +45,12 @@ const otherAllocation = (allocatedQuantity: number) => ({
     ticketId: 999,
     equipmentId: 1,
     allocatedQuantity,
+    includedInContract: false,
     ticket: {
         eventDate: new Date("2026-09-01T00:00:00.000Z"),
         eventEndDate: new Date("2026-09-02T00:00:00.000Z"),
-        deleted: null
+        deleted: null,
+        validated: null
     }
 })
 

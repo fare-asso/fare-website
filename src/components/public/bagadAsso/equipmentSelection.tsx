@@ -81,8 +81,10 @@ export default function EquipmentSelection({
         const max = maxFor(equipment)
         if (quantity > max) {
             if (max === 0) {
+                // Not "removed": the raw selection is kept and restored if the
+                // user switches back to dates where the item is available.
                 adjustments.push(
-                    `« ${equipment.name} » a été retiré de votre sélection (indisponible pour ces dates).`
+                    `« ${equipment.name} » a été réduit de ${quantity} à 0 (indisponible pour ces dates).`
                 )
             } else {
                 effectiveSelection[equipment.id] = max

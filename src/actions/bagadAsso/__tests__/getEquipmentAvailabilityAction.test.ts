@@ -33,10 +33,12 @@ beforeEach(() => {
             ticketId: 10,
             equipmentId: 1,
             allocatedQuantity: 2,
+            includedInContract: false,
             ticket: {
                 eventDate: new Date("2026-09-11T00:00:00.000Z"),
                 eventEndDate: new Date("2026-09-13T00:00:00.000Z"),
-                deleted: null
+                deleted: null,
+                validated: null
             }
         }
     ])
@@ -103,11 +105,13 @@ describe("getEquipmentAvailabilityAction", () => {
                 ticketId: true,
                 equipmentId: true,
                 allocatedQuantity: true,
+                includedInContract: true,
                 ticket: {
                     select: {
                         eventDate: true,
                         eventEndDate: true,
-                        deleted: true
+                        deleted: true,
+                        validated: true
                     }
                 }
             }
@@ -132,16 +136,39 @@ describe("getEquipmentAvailabilityAction", () => {
                 ticketId: 11,
                 equipmentId: 2,
                 allocatedQuantity: 9,
+                includedInContract: false,
                 ticket: {
                     eventDate: period.eventDate,
                     eventEndDate: period.eventEndDate,
-                    deleted: null
+                    deleted: null,
+                    validated: null
                 }
             }
         ])
         expect(await getEquipmentAvailabilityAction(period)).toEqual({
             success: true,
             value: { "1": 5, "2": 0 }
+        })
+    })
+
+    it("releases lines excluded from a finalized contract", async () => {
+        h.findAllocations.mockResolvedValueOnce([
+            {
+                ticketId: 12,
+                equipmentId: 1,
+                allocatedQuantity: 5,
+                includedInContract: false,
+                ticket: {
+                    eventDate: period.eventDate,
+                    eventEndDate: period.eventEndDate,
+                    deleted: null,
+                    validated: new Date("2026-09-01T00:00:00.000Z")
+                }
+            }
+        ])
+        expect(await getEquipmentAvailabilityAction(period)).toEqual({
+            success: true,
+            value: { "1": 5, "2": 3 }
         })
     })
 })

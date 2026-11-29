@@ -101,6 +101,9 @@ export default function BagadAssoForm({ equipmentList }: BagadAssoFormProps) {
 function BagadAssoFormContent({ equipmentList }: BagadAssoFormProps) {
     const [formState, setFormState] = useState<FormState | undefined>(undefined)
     const [pending, setPending] = useState(false)
+    // Bumped after every failed submit: the key remounts <Captcha /> with a
+    // fresh puzzle, since each attempt consumes the token it was solved with.
+    const [captchaNonce, setCaptchaNonce] = useState(0)
     const now = useInitialNow()
 
     const form = useForm({
@@ -151,6 +154,13 @@ function BagadAssoFormContent({ equipmentList }: BagadAssoFormProps) {
             const { data, error } =
                 await actions.bagadAsso.submitBagadAssoFormAction(submitData)
             setPending(false)
+            if (error || !data.success) {
+                // The attempt consumed the single-use CAPTCHA token: re-arm
+                // the widget and drop the stale token so the request cannot
+                // be resent without solving it again.
+                setCaptchaNonce((nonce) => nonce + 1)
+                form.setFieldValue("captchaToken", "")
+            }
             if (error) {
                 setFormState({
                     success: false,
@@ -1030,6 +1040,7 @@ function BagadAssoFormContent({ equipmentList }: BagadAssoFormProps) {
                             <div className="pt-4">
                                 <Field>
                                     <Captcha
+                                        key={captchaNonce}
                                         onComplete={handleCaptchaComplete}
                                     />
                                     <form.Field

@@ -70,6 +70,17 @@ describe("listEquipmentCategoriesAction", () => {
         })
     })
 
+    it("merges case variants into a single suggestion", async () => {
+        h.findMany.mockResolvedValueOnce([
+            { category: "Sonorisation" },
+            { category: "sonorisation" }
+        ])
+        expect(await listEquipmentCategoriesAction(undefined)).toEqual({
+            success: true,
+            value: ["Sonorisation"]
+        })
+    })
+
     it("captures and fails when the query throws", async () => {
         h.findMany.mockRejectedValueOnce(new Error("db down"))
         expect(await listEquipmentCategoriesAction(undefined)).toEqual({

@@ -105,17 +105,21 @@ describe("computeAvailability", () => {
                     ticketId: 10,
                     equipmentId: 1,
                     allocatedQuantity: 2,
+                    includedInContract: false,
                     eventDate: day("2026-09-11"),
                     eventEndDate: day("2026-09-13"),
-                    deleted: null
+                    deleted: null,
+                    validated: null
                 },
                 {
                     ticketId: 11,
                     equipmentId: 2,
                     allocatedQuantity: 1,
+                    includedInContract: false,
                     eventDate: day("2026-09-11"),
                     eventEndDate: null,
-                    deleted: null
+                    deleted: null,
+                    validated: null
                 }
             ],
             period
@@ -131,25 +135,31 @@ describe("computeAvailability", () => {
                     ticketId: 20,
                     equipmentId: 1,
                     allocatedQuantity: 4,
+                    includedInContract: false,
                     eventDate: day("2026-09-12"),
                     eventEndDate: day("2026-09-14"),
-                    deleted: null
+                    deleted: null,
+                    validated: null
                 },
                 {
                     ticketId: 21,
                     equipmentId: 1,
                     allocatedQuantity: 4,
+                    includedInContract: false,
                     eventDate: day("2026-09-05"),
                     eventEndDate: day("2026-09-08"),
-                    deleted: null
+                    deleted: null,
+                    validated: null
                 },
                 {
                     ticketId: 22,
                     equipmentId: 1,
                     allocatedQuantity: 4,
+                    includedInContract: false,
                     eventDate: day("2026-09-11"),
                     eventEndDate: day("2026-09-13"),
-                    deleted: day("2026-09-01")
+                    deleted: day("2026-09-01"),
+                    validated: null
                 }
             ],
             period
@@ -157,14 +167,59 @@ describe("computeAvailability", () => {
         expect(Object.fromEntries(availability)).toEqual({ 1: 5, 2: 3 })
     })
 
+    it("releases lines excluded from a finalized contract", () => {
+        const availability = computeAvailability({
+            stock,
+            allocations: [
+                {
+                    ticketId: 23,
+                    equipmentId: 1,
+                    allocatedQuantity: 4,
+                    includedInContract: false,
+                    eventDate: day("2026-09-11"),
+                    eventEndDate: day("2026-09-13"),
+                    deleted: null,
+                    validated: day("2026-09-01")
+                },
+                {
+                    // Same exclusion flag, but the ticket is still pending:
+                    // the line keeps reserving equipment.
+                    ticketId: 24,
+                    equipmentId: 2,
+                    allocatedQuantity: 1,
+                    includedInContract: false,
+                    eventDate: day("2026-09-11"),
+                    eventEndDate: day("2026-09-13"),
+                    deleted: null,
+                    validated: null
+                },
+                {
+                    // Included in the finalized contract: still reserves.
+                    ticketId: 25,
+                    equipmentId: 2,
+                    allocatedQuantity: 1,
+                    includedInContract: true,
+                    eventDate: day("2026-09-11"),
+                    eventEndDate: day("2026-09-13"),
+                    deleted: null,
+                    validated: day("2026-09-01")
+                }
+            ],
+            period
+        })
+        expect(Object.fromEntries(availability)).toEqual({ 1: 5, 2: 1 })
+    })
+
     it("excludes a chosen ticket's own allocations", () => {
         const own = {
             ticketId: 30,
             equipmentId: 1,
             allocatedQuantity: 5,
+            includedInContract: false,
             eventDate: period.eventDate,
             eventEndDate: period.eventEndDate,
-            deleted: null
+            deleted: null,
+            validated: null
         }
         const availability = computeAvailability({
             stock,
@@ -176,33 +231,25 @@ describe("computeAvailability", () => {
     })
 
     it("clamps over-allocated equipment to zero", () => {
+        const over = {
+            ticketId: 40,
+            equipmentId: 1,
+            allocatedQuantity: 8,
+            includedInContract: false,
+            eventDate: period.eventDate,
+            eventEndDate: period.eventEndDate,
+            deleted: null,
+            validated: null
+        }
         const remaining = computeRemainingStock({
             stock,
-            allocations: [
-                {
-                    ticketId: 40,
-                    equipmentId: 1,
-                    allocatedQuantity: 8,
-                    eventDate: period.eventDate,
-                    eventEndDate: period.eventEndDate,
-                    deleted: null
-                }
-            ],
+            allocations: [over],
             period
         })
         expect(remaining.get(1)).toBe(-3)
         const availability = computeAvailability({
             stock,
-            allocations: [
-                {
-                    ticketId: 40,
-                    equipmentId: 1,
-                    allocatedQuantity: 8,
-                    eventDate: period.eventDate,
-                    eventEndDate: period.eventEndDate,
-                    deleted: null
-                }
-            ],
+            allocations: [over],
             period
         })
         expect(availability.get(1)).toBe(0)
@@ -216,9 +263,11 @@ describe("computeAvailability", () => {
                     ticketId: 50,
                     equipmentId: 99,
                     allocatedQuantity: 2,
+                    includedInContract: false,
                     eventDate: period.eventDate,
                     eventEndDate: period.eventEndDate,
-                    deleted: null
+                    deleted: null,
+                    validated: null
                 }
             ],
             period

@@ -53,7 +53,9 @@ export default function Combobox({
             suggestion.toLowerCase().includes(needle)
         )
     }, [suggestions, query])
-    const showList = open && filtered.length > 0
+    // Open whenever suggestions exist, even when none match the query, so
+    // the "no match" hint below is reachable.
+    const showList = open && suggestions.length > 0
 
     const select = (suggestion: string): void => {
         onChange(suggestion)
@@ -73,17 +75,35 @@ export default function Combobox({
         if (e.key === "Escape") {
             setOpen(false)
             setActive(-1)
-        } else if (!showList) {
             return
-        } else if (e.key === "ArrowDown") {
+        }
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            // Reopen on arrow keys, per the ARIA combobox pattern.
+            if (!showList) {
+                if (suggestions.length > 0) {
+                    e.preventDefault()
+                    setOpen(true)
+                    setActive(e.key === "ArrowDown" ? 0 : -1)
+                }
+                return
+            }
+            if (filtered.length === 0) return
             e.preventDefault()
-            setActive((i) => (i + 1) % filtered.length)
-        } else if (e.key === "ArrowUp") {
-            e.preventDefault()
-            setActive((i) => (i <= 0 ? filtered.length - 1 : i - 1))
-        } else if (e.key === "Enter" && active >= 0) {
-            e.preventDefault()
-            select(filtered[active])
+            setActive((i) =>
+                e.key === "ArrowDown"
+                    ? (i + 1) % filtered.length
+                    : i <= 0
+                      ? filtered.length - 1
+                      : i - 1
+            )
+            return
+        }
+        if (e.key === "Enter") {
+            const suggestion = filtered[active]
+            if (showList && suggestion !== undefined) {
+                e.preventDefault()
+                select(suggestion)
+            }
         }
     }
 
@@ -131,14 +151,14 @@ export default function Combobox({
                     }}
                     className="w-(--radix-popover-trigger-width) p-1"
                 >
-                    <div id={listboxId} role="listbox">
+                    <div id={listboxId} role="listbox" aria-label="Suggestions">
                         {filtered.map((suggestion, i) => (
                             <div
                                 key={suggestion}
                                 id={optionId(i)}
                                 role="option"
                                 tabIndex={-1}
-                                aria-selected={active === i}
+                                aria-selected={suggestion === value}
                                 onMouseEnter={() => setActive(i)}
                                 onMouseDown={(e) => {
                                     e.preventDefault()
@@ -154,6 +174,12 @@ export default function Combobox({
                             </div>
                         ))}
                     </div>
+                    {filtered.length === 0 && (
+                        <p className="text-muted-foreground px-2 py-1.5 text-sm">
+                            Aucune suggestion correspondante — votre texte sera
+                            conservé tel quel.
+                        </p>
+                    )}
                 </PopoverContent>
             </div>
         </Popover>

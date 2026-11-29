@@ -141,10 +141,12 @@ describe("submitBagadAssoFormAction", () => {
                 ticketId: 7,
                 equipmentId: 1,
                 allocatedQuantity: 1,
+                includedInContract: false,
                 ticket: {
                     eventDate: new Date("2026-09-01T00:00:00.000Z"),
                     eventEndDate: new Date("2026-09-02T00:00:00.000Z"),
-                    deleted: null
+                    deleted: null,
+                    validated: null
                 }
             }
         ])
@@ -167,10 +169,12 @@ describe("submitBagadAssoFormAction", () => {
                 ticketId: 7,
                 equipmentId: 1,
                 allocatedQuantity: 2,
+                includedInContract: false,
                 ticket: {
                     eventDate: new Date("2026-08-30T00:00:00.000Z"),
                     eventEndDate: new Date("2026-09-01T00:00:00.000Z"),
-                    deleted: null
+                    deleted: null,
+                    validated: null
                 }
             }
         ])
@@ -254,11 +258,13 @@ describe("submitBagadAssoFormAction", () => {
                     ticketId: true,
                     equipmentId: true,
                     allocatedQuantity: true,
+                    includedInContract: true,
                     ticket: {
                         select: {
                             eventDate: true,
                             eventEndDate: true,
-                            deleted: true
+                            deleted: true,
+                            validated: true
                         }
                     }
                 }

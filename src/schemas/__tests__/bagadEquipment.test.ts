@@ -25,6 +25,19 @@ describe("AddEquipmentSchema", () => {
             AddEquipmentSchema({ ...base, category: undefined }) instanceof
                 type.errors
         ).toBe(true)
+        expect(
+            AddEquipmentSchema({ ...base, category: "   " }) instanceof
+                type.errors
+        ).toBe(true)
+    })
+
+    it("trims the category before it reaches the database", () => {
+        const out = AddEquipmentSchema({
+            ...base,
+            category: "  Sonorisation  "
+        })
+        if (out instanceof type.errors) throw new Error("expected valid")
+        expect(out.category).toBe("Sonorisation")
     })
 
     it("rejects a non-string category", () => {
@@ -118,5 +131,18 @@ describe("EditEquipmentSchema", () => {
         expect(
             EditEquipmentSchema({ ...base, id: 1 }) instanceof type.errors
         ).toBe(true)
+    })
+
+    it("rejects a whitespace-only category and trims valid ones", () => {
+        expect(
+            EditEquipmentSchema({ ...editBase, category: "   " }) instanceof
+                type.errors
+        ).toBe(true)
+        const out = EditEquipmentSchema({
+            ...editBase,
+            category: " Sonorisation "
+        })
+        if (out instanceof type.errors) throw new Error("expected valid")
+        expect(out.category).toBe("Sonorisation")
     })
 })

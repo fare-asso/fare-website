@@ -74,6 +74,29 @@ describe("<AddEquipmentButton />", () => {
         await expect
             .element(screen.getByText("La catégorie est requise."))
             .toBeVisible()
+
+        // Whitespace-only is rejected too: the schema trims before validating.
+        await screen.getByLabelText("Catégorie").fill("   ")
+        await screen.getByRole("button", { name: /^\s*Ajouter\s*$/ }).click()
+        expect(h.action).not.toHaveBeenCalled()
+        await expect
+            .element(screen.getByText("La catégorie est requise."))
+            .toBeVisible()
+    })
+
+    it("hints when no suggestion matches the typed text", async () => {
+        const screen = await openDialog()
+        await screen.getByLabelText("Catégorie").fill("zzz")
+        await expect
+            .element(
+                screen.getByText(
+                    "Aucune suggestion correspondante — votre texte sera conservé tel quel."
+                )
+            )
+            .toBeVisible()
+        await expect
+            .element(screen.getByLabelText("Catégorie"))
+            .toHaveValue("zzz")
     })
 
     it("suggests existing categories and fills the field on pick", async () => {
