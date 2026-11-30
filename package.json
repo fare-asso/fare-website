@@ -14,12 +14,12 @@
         "test:node": "vitest run --project node",
         "test:browser": "vitest run --project browser",
         "test:watch": "vitest",
-        "lint": "oxlint --fix && biome lint --write .",
+        "lint": "oxlint --fix",
         "check": "upm run check:types && upm run check:lint && upm run check:format && upm run test",
-        "check:lint": "biome lint . && oxlint --deny-warnings",
+        "check:lint": "oxlint --deny-warnings",
         "check:types": "tsc --noEmit --runExternalCode",
-        "check:format": "oxfmt --check && biome format .",
-        "format": "oxfmt && biome format --write ."
+        "check:format": "oxfmt --check",
+        "format": "oxfmt"
     },
     "dependencies": {
         "@arkenv/vite-plugin": "^0.1.6",
@@ -70,8 +70,8 @@
         "zod": "^4.6.7"
     },
     "devDependencies": {
+        "@astrojs/compiler-rs": "^0.5.3",
         "@astrojs/ts-content-mapper": "^0.2.0",
-        "@biomejs/biome": "2.5.5",
         "@react-email/ui": "^6.11.17",
         "@types/node": "^26.6.11",
         "@types/nodemailer": "^8.0.2",

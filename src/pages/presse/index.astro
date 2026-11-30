@@ -12,28 +12,25 @@ const communiques = await prisma.communiqueDePresse.findMany({
 ---
 
 <Public title="Presse">
-    <div
-        class="mb-20 flex w-full flex-col items-center justify-start px-4 md:px-8 lg:px-16"
-    >
+    <div class="mb-20 flex w-full flex-col items-center justify-start px-4 md:px-8 lg:px-16">
         <h1 class="mt-6 mb-12 text-center text-3xl font-extrabold sm:text-4xl">
-            Documents de{" "}
-            <span class="highlight"> presse </span>
+            Documents de <span class="highlight"> presse </span>
         </h1>
 
         <div class="flex w-3/4 flex-col items-center space-y-2">
             {communiques.length > 0 ? (
-                    communiques.map((cdp) =>
-                        cdp.type === "CDP" ? (
-                            <CommuniquesCard communique={cdp} />
-                        ) : (
-                            <DossierDePresseCard dossier={cdp} />
-                        )
+                communiques.map((cdp) =>
+                    cdp.type === "CDP" ? (
+                        <CommuniquesCard communique={cdp} />
+                    ) : (
+                        <DossierDePresseCard dossier={cdp} />
                     )
-                ) : (
-                    <span class="text-xl">
-                        Nous n'avons pas encore de documents de presse.
-                    </span>
-                )}
+                )
+            ) : (
+                <span class="text-xl">
+                    Nous n'avons pas encore de documents de presse.
+                </span>
+            )}
         </div>
     </div>
 </Public>

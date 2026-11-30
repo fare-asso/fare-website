@@ -1,6 +1,8 @@
 import { defineConfig } from "oxfmt"
 
 export default defineConfig({
+    // Requires the @astrojs/compiler-rs devDependency at runtime.
+    astro: true,
     printWidth: 80,
     tabWidth: 4,
     useTabs: false,

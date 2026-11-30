@@ -1,6 +1,5 @@
 ---
 import MemberCard from "@/components/public/bureau/memberCard.astro"
-
 import prisma from "@/helpers/db"
 import Public from "@/layouts/Public.astro"
 
@@ -23,9 +22,9 @@ const currentAcademicYear =
         </span>
     </h1>
 
-    <div
-        class="flex flex-wrap gap-12 items-stretch justify-center w-[90%] max-w-360"
-    >
-        {bureau.map((member) => <MemberCard member={member} />)}
+    <div class="flex w-[90%] max-w-360 flex-wrap items-stretch justify-center gap-12">
+        {bureau.map((member) => (
+            <MemberCard member={member} />
+        ))}
     </div>
 </Public>

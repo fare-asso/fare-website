@@ -59,51 +59,53 @@ const imageUrl = (image: string): string =>
         <h1 class="py-44 text-3xl font-semibold">L'Agenda du réseau</h1>
         <div class="flex h-full w-full flex-col items-center">
             {currentEvents.length > 0 && (
-                    <div class="mb-8 flex w-full flex-col">
-                        <h2 class="mb-4 font-sans text-2xl font-semibold">
-                            En ce moment
-                        </h2>
-                        <div class="flex h-auto w-full flex-col items-center">
-                            {currentEvents.map((event) => (
-                                <EventCard
-                                    event={event}
-                                    archive={false}
-                                    imageUrl={imageUrl(event.image)}
-                                />
-                            ))}
-                        </div>
+                <div class="mb-8 flex w-full flex-col">
+                    <h2 class="mb-4 font-sans text-2xl font-semibold">
+                        En ce moment
+                    </h2>
+                    <div class="flex h-auto w-full flex-col items-center">
+                        {currentEvents.map((event) => (
+                            <EventCard
+                                event={event}
+                                archive={false}
+                                imageUrl={imageUrl(event.image)}
+                            />
+                        ))}
                     </div>
-                )}
+                </div>
+            )}
             {soonEvents.length > 0 && (
-                    <div class="mb-8 flex w-full flex-col">
-                        <h2 class="mb-4 font-sans text-2xl font-semibold">Bientôt</h2>
-                        <div class="flex h-auto w-full flex-col items-center">
-                            {soonEvents.map((event) => (
-                                <EventCard
-                                    event={event}
-                                    archive={false}
-                                    imageUrl={imageUrl(event.image)}
-                                />
-                            ))}
-                        </div>
+                <div class="mb-8 flex w-full flex-col">
+                    <h2 class="mb-4 font-sans text-2xl font-semibold">
+                        Bientôt
+                    </h2>
+                    <div class="flex h-auto w-full flex-col items-center">
+                        {soonEvents.map((event) => (
+                            <EventCard
+                                event={event}
+                                archive={false}
+                                imageUrl={imageUrl(event.image)}
+                            />
+                        ))}
                     </div>
-                )}
+                </div>
+            )}
             {archivedEvents.length > 0 && (
-                    <div class="mb-8 flex w-full flex-col">
-                        <h2 class="mb-4 font-sans text-2xl font-semibold">
-                            Archives
-                        </h2>
-                        <div class="flex h-auto w-full flex-col items-center space-y-3">
-                            {archivedEvents.map((event) => (
-                                <EventCard
-                                    event={event}
-                                    archive={true}
-                                    imageUrl={imageUrl(event.image)}
-                                />
-                            ))}
-                        </div>
+                <div class="mb-8 flex w-full flex-col">
+                    <h2 class="mb-4 font-sans text-2xl font-semibold">
+                        Archives
+                    </h2>
+                    <div class="flex h-auto w-full flex-col items-center space-y-3">
+                        {archivedEvents.map((event) => (
+                            <EventCard
+                                event={event}
+                                archive={true}
+                                imageUrl={imageUrl(event.image)}
+                            />
+                        ))}
                     </div>
-                )}
+                </div>
+            )}
         </div>
     </div>
 </Public>

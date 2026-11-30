@@ -1,6 +1,6 @@
 ---
-import { MailIcon } from "lucide-react"
 import { Image } from "astro:assets"
+import { MailIcon } from "lucide-react"
 
 import type { Member } from "@/generated/prisma/client"
 import { StorageUtils } from "@/helpers/supabase/storageUtils"
@@ -15,7 +15,7 @@ const su = new StorageUtils()
 const pictureUrl = su.from("member-pictures").getPublicUrl(member.picturePath)
 ---
 
-<div class="flex flex-col w-64 items-center *:text-center">
+<div class="flex w-64 flex-col items-center *:text-center">
     <Image
         src={pictureUrl}
         width={400}
@@ -24,7 +24,7 @@ const pictureUrl = su.from("member-pictures").getPublicUrl(member.picturePath)
         class="aspect-square rounded-full object-cover"
     />
 
-    <span class="font-semibold text-xl">
+    <span class="text-xl font-semibold">
         {`${member.firstName} ${member.lastName}`}
     </span>
 
@@ -32,11 +32,9 @@ const pictureUrl = su.from("member-pictures").getPublicUrl(member.picturePath)
 
     <a
         href={`mailto:${member.email}`}
-        class="text-muted-foreground flex flex-row items-center justify-center text-sm mt-auto pt-3"
+        class="text-muted-foreground mt-auto flex flex-row items-center justify-center pt-3 text-sm"
     >
         <MailIcon size={16} className="mr-2 -mb-0.75" />
-        <span>
-            {member.email}
-        </span>
+        <span>{member.email}</span>
     </a>
 </div>

@@ -154,55 +154,58 @@ const labelX = (x: number): number => Math.min(Math.max(x, 90), map.width - 90)
                 </button>
             </div>
             <ul class="space-y-2">
-                {cluster.assos.toSorted((a, b) => a.name.localeCompare(b.name)).map((asso) => {
-                    const details = detailsById.get(asso.id)
-                    return (
-                        <li>
-                            <a
-                                href={`/a-propos/reseau/associations/${asso.id}`}
-                                class="border-border bg-card flex items-center gap-3 rounded-xl border p-2.5 transition-shadow hover:bg-accent/60"
-                            >
-                                {details?.logoUrl ? (
-                                    <Image
-                                        src={details.logoUrl}
-                                        width={96}
-                                        height={96}
-                                        loading="lazy"
-                                        alt={`Logo de ${asso.name}`}
-                                        class="h-12 w-12 shrink-0 rounded-lg object-cover"
-                                    />
-                                ) : (
-                                    <span
-                                        class="bg-muted h-12 w-12 shrink-0 rounded-lg"
-                                        aria-hidden="true"
-                                    />
-                                )}
-                                <span class="min-w-0">
-                                    <span class="block truncate font-semibold">
-                                        {asso.name}
+                {cluster.assos
+                    .toSorted((a, b) => a.name.localeCompare(b.name))
+                    .map((asso) => {
+                        const details = detailsById.get(asso.id)
+                        return (
+                            <li>
+                                <a
+                                    href={`/a-propos/reseau/associations/${asso.id}`}
+                                    class="border-border bg-card hover:bg-accent/60 flex items-center gap-3 rounded-xl border p-2.5 transition-shadow"
+                                >
+                                    {details?.logoUrl ? (
+                                        <Image
+                                            src={details.logoUrl}
+                                            width={96}
+                                            height={96}
+                                            loading="lazy"
+                                            alt={`Logo de ${asso.name}`}
+                                            class="h-12 w-12 shrink-0 rounded-lg object-cover"
+                                        />
+                                    ) : (
+                                        <span
+                                            class="bg-muted h-12 w-12 shrink-0 rounded-lg"
+                                            aria-hidden="true"
+                                        />
+                                    )}
+                                    <span class="min-w-0">
+                                        <span class="block truncate font-semibold">
+                                            {asso.name}
+                                        </span>
+                                        <span class="text-muted-foreground block truncate text-sm">
+                                            {details?.major}
+                                        </span>
                                     </span>
-                                    <span class="text-muted-foreground block truncate text-sm">
-                                        {details?.major}
-                                    </span>
-                                </span>
-                            </a>
-                        </li>
-                    )
-                })}
+                                </a>
+                            </li>
+                        )
+                    })}
             </ul>
         </div>
     ))}
     <figcaption class="text-muted-foreground mt-2 text-center text-xs">
-        {associations.length}{" "}associations réparties sur la Haute-Bretagne{map.fedeB && ". Dans le Finistère, notre voisine la Fédé B."}
+        {associations.length} associations réparties sur la Haute-Bretagne
+        {map.fedeB && ". Dans le Finistère, notre voisine la Fédé B."}
     </figcaption>
 </figure>
 
 <style is:global>
-body:has(.map-popover:popover-open) {
-    overflow: hidden;
-    pointer-events: none;
-}
-.map-popover:popover-open {
-    pointer-events: auto;
-}
+    body:has(.map-popover:popover-open) {
+        overflow: hidden;
+        pointer-events: none;
+    }
+    .map-popover:popover-open {
+        pointer-events: auto;
+    }
 </style>

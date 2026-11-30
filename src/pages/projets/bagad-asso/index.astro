@@ -1,10 +1,10 @@
 ---
 import { Image } from "astro:assets"
 
+import logoCVEC from "@/assets/CVEC1_signature_rvb.png"
 import logoBagadAsso from "@/assets/Logo_Bagadasso.png"
 import logoUR2 from "@/assets/univ/Logo_univ-rennes2-2016.png"
 import logoUR from "@/assets/univ/UNIRENNES_LOGOnoir_centre_RVB.png"
-import logoCVEC from "@/assets/CVEC1_signature_rvb.png"
 import FormIsland from "@/components/public/bagadAsso/formIsland.astro"
 import { buttonVariants } from "@/components/ui/button"
 import Public from "@/layouts/Public.astro"
@@ -21,13 +21,10 @@ export const prerender = true
             priority
         />
 
-        <div
-            class="mb-16 flex w-full max-w-3xl flex-col items-center text-center"
-        >
+        <div class="mb-16 flex w-full max-w-3xl flex-col items-center text-center">
             <h1 class="mb-4 text-3xl font-extrabold sm:text-4xl">
-                Du matériel{" "}
-                <span class="highlight"> gratuit </span>{" "}
-                pour vos évènements&nbsp;!
+                Du matériel <span class="highlight"> gratuit </span> pour vos
+                évènements&nbsp;!
             </h1>
             <p class="mb-3 text-lg">
                 La FARE met à disposition <strong>gratuitement</strong> des
@@ -57,12 +54,8 @@ export const prerender = true
                 Comment ça marche&nbsp;?
             </h2>
             <ol class="grid grid-cols-1 gap-6 md:grid-cols-3">
-                <li
-                    class="border-bagad-wood/25 bg-fare-cream/40 flex flex-col items-center rounded-2xl border-2 p-6 text-center"
-                >
-                    <span
-                        class="bg-bagad-wood text-fare-cream mb-3 flex h-10 w-10 items-center justify-center rounded-full text-lg font-bold"
-                    >
+                <li class="border-bagad-wood/25 bg-fare-cream/40 flex flex-col items-center rounded-2xl border-2 p-6 text-center">
+                    <span class="bg-bagad-wood text-fare-cream mb-3 flex h-10 w-10 items-center justify-center rounded-full text-lg font-bold">
                         1
                     </span>
                     <h3 class="mb-2 font-semibold">
@@ -73,12 +66,8 @@ export const prerender = true
                         matériel de prévention et bien plus.
                     </p>
                 </li>
-                <li
-                    class="border-fare-blue/25 bg-fare-blue/5 flex flex-col items-center rounded-2xl border-2 p-6 text-center"
-                >
-                    <span
-                        class="bg-fare-blue mb-3 flex h-10 w-10 items-center justify-center rounded-full text-lg font-bold text-white"
-                    >
+                <li class="border-fare-blue/25 bg-fare-blue/5 flex flex-col items-center rounded-2xl border-2 p-6 text-center">
+                    <span class="bg-fare-blue mb-3 flex h-10 w-10 items-center justify-center rounded-full text-lg font-bold text-white">
                         2
                     </span>
                     <h3 class="mb-2 font-semibold">Envoyez votre demande</h3>
@@ -87,12 +76,8 @@ export const prerender = true
                         évènement&nbsp;: WEC, gala, soirée…
                     </p>
                 </li>
-                <li
-                    class="border-fare-yellow/40 bg-fare-yellow/5 flex flex-col items-center rounded-2xl border-2 p-6 text-center"
-                >
-                    <span
-                        class="bg-fare-yellow mb-3 flex h-10 w-10 items-center justify-center rounded-full text-lg font-bold text-neutral-900"
-                    >
+                <li class="border-fare-yellow/40 bg-fare-yellow/5 flex flex-col items-center rounded-2xl border-2 p-6 text-center">
+                    <span class="bg-fare-yellow mb-3 flex h-10 w-10 items-center justify-center rounded-full text-lg font-bold text-neutral-900">
                         3
                     </span>
                     <h3 class="mb-2 font-semibold">Récupérez-le</h3>
@@ -123,9 +108,7 @@ export const prerender = true
             <p class="text-muted-foreground mb-6 text-sm">
                 Un projet financé par&nbsp;:
             </p>
-            <div
-                class="flex flex-wrap items-center justify-center gap-x-12 gap-y-6"
-            >
+            <div class="flex flex-wrap items-center justify-center gap-x-12 gap-y-6">
                 <Image
                     src={logoUR}
                     alt="Logo de l'Université de Rennes"

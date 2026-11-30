@@ -21,6 +21,7 @@ import {
     UsersIcon
 } from "lucide-react"
 import { FaHandcuffs, FaPeopleGroup } from "react-icons/fa6"
+
 import LogoFARE from "@/assets/logo_fare.png"
 
 import AccountButton from "./AccountButton.tsx"
@@ -208,38 +209,52 @@ const menuGroups: { title?: string; links: SidebarLink[] }[] = [
 ]
 ---
 
-<div class="flex flex-row items-center justify-start gap-6 mx-2 mt-2">
+<div class="mx-2 mt-2 flex flex-row items-center justify-start gap-6">
     <a href="/dashboard" class="flex items-center gap-2">
-        <img src={LogoFARE.src} alt="Logo de la FARE" class="w-16 opacity-85">
+        <img src={LogoFARE.src} alt="Logo de la FARE" class="w-16 opacity-85" />
     </a>
-    <h1 class="text-left text-base m-0">
-        Dashboard <br>
+    <h1 class="m-0 text-left text-base">
+        Dashboard <br />
         Fédéral
     </h1>
 </div>
-<div class="overflow-auto flex flex-col gap-4 min-h-0 flex-1">
+<div class="flex min-h-0 flex-1 flex-col gap-4 overflow-auto">
     {menuGroups.map((group) => {
         if (group.links.some((link) => !link.hidden))
             return (
                 <section>
-                    <h3 class="text-sidebar-foreground/70 ring-sidebar-ring flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium outline-hidden focus-visible:ring-2">{group.title}</h3>
+                    <h3 class="text-sidebar-foreground/70 ring-sidebar-ring flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium outline-hidden focus-visible:ring-2">
+                        {group.title}
+                    </h3>
                     <ul class="flex flex-col gap-1">
                         {group.links.map((link) => {
                             if (!link.hidden) {
                                 if (link.children)
                                     return (
                                         <>
-                                            <SidebarLink href={link.href} title={link.title} icon={link.icon} />
-                                            <ul class="flex flex-col gap-1 ml-4 pl-2 border-l-2 border-sidebar-border">
+                                            <SidebarLink
+                                                href={link.href}
+                                                title={link.title}
+                                                icon={link.icon}
+                                            />
+                                            <ul class="border-sidebar-border ml-4 flex flex-col gap-1 border-l-2 pl-2">
                                                 {link.children.map((child) => (
-                                                    <SidebarLink href={child.href} title={child.title} icon={child.icon} />
+                                                    <SidebarLink
+                                                        href={child.href}
+                                                        title={child.title}
+                                                        icon={child.icon}
+                                                    />
                                                 ))}
                                             </ul>
                                         </>
                                     )
 
                                 return (
-                                    <SidebarLink href={link.href} title={link.title} icon={link.icon} />
+                                    <SidebarLink
+                                        href={link.href}
+                                        title={link.title}
+                                        icon={link.icon}
+                                    />
                                 )
                             }
                         })}
@@ -259,20 +274,20 @@ const menuGroups: { title?: string; links: SidebarLink[] }[] = [
 </footer>
 
 <script>
-document.addEventListener("astro:page-load", () => {
-    const pathname = window.location.pathname
+    document.addEventListener("astro:page-load", () => {
+        const pathname = window.location.pathname
 
-    const links = document.querySelectorAll<HTMLAnchorElement>(
-        "[data-sidebar-link]"
-    )
+        const links = document.querySelectorAll<HTMLAnchorElement>(
+            "[data-sidebar-link]"
+        )
 
-    for (const link of links) {
-        const isActive = link.pathname === pathname
-        link.classList.toggle("bg-sidebar-accent", isActive)
-        link.classList.toggle("text-sidebar-accent-foreground", isActive)
+        for (const link of links) {
+            const isActive = link.pathname === pathname
+            link.classList.toggle("bg-sidebar-accent", isActive)
+            link.classList.toggle("text-sidebar-accent-foreground", isActive)
 
-        if (isActive) link.setAttribute("aria-current", "page")
-        else link.removeAttribute("aria-current")
-    }
-})
+            if (isActive) link.setAttribute("aria-current", "page")
+            else link.removeAttribute("aria-current")
+        }
+    })
 </script>

@@ -1,19 +1,19 @@
 ---
 import { Image } from "astro:assets"
+import { ArrowRightIcon } from "lucide-react"
 import { FaInstagram, FaRegFilePdf } from "react-icons/fa6"
 import { FiDownload, FiExternalLink } from "react-icons/fi"
 
+import closeup from "@/assets/AGORAe/closeup.jpg"
 import logoAgoratour from "@/assets/AGORAe/logo_AGORATour.png"
 import stand from "@/assets/AGORAe/stand.jpeg"
-import closeup from "@/assets/AGORAe/closeup.jpg"
+import logoRegionBretagne from "@/assets/logo_RB.png"
+import logoRennesMetropole from "@/assets/rennes-ville-metropole_noir.svg"
 import logoUR2 from "@/assets/univ/Logo_univ-rennes2-2016.png"
 import logoUR from "@/assets/univ/UNIRENNES_LOGOnoir_centre_RVB.png"
-import logoRennesMetropole from "@/assets/rennes-ville-metropole_noir.svg"
-import logoRegionBretagne from "@/assets/logo_RB.png"
 import { buttonVariants } from "@/components/ui/button"
 import Public from "@/layouts/Public.astro"
 import { cn } from "@/lib/utils"
-import { ArrowRightIcon } from "lucide-react"
 
 const rapportActiviteUrl = "/documents/Rapport_activite_AGORAe_2025-2026.pdf"
 
@@ -25,13 +25,13 @@ export const prerender = true
         <a
             href="/projets/agorae/saint-brieuc"
             class:list={[
-                "flex items-center justify-center gap-2 mb-10 w-full py-2 px-4 text-center",
-                "text-base rounded-sm bg-agorae/30 hover:bg-agorae/40 transition-all duration-150"
+                "mb-10 flex w-full items-center justify-center gap-2 px-4 py-2 text-center",
+                "bg-agorae/30 hover:bg-agorae/40 rounded-sm text-base transition-all duration-150"
             ]}
         >
             <span>
-                <strong class="inline text-bold">FERMETURE :</strong>{" "}
-                L'AGORAé de Saint-Brieuc a fermé définitivement ses portes le 10
+                <strong class="text-bold inline">FERMETURE :</strong> L'AGORAé
+                de Saint-Brieuc a fermé définitivement ses portes le 10
                 septembre 2026
             </span>
             <ArrowRightIcon
@@ -48,15 +48,12 @@ export const prerender = true
             height={750}
         />
 
-        <div
-            class="mb-16 flex w-full max-w-3xl flex-col items-center text-center"
-        >
+        <div class="mb-16 flex w-full max-w-3xl flex-col items-center text-center">
             <h1 class="mb-4 text-3xl font-extrabold sm:text-4xl">
                 Les{" "}
                 <span class="highlight before:bg-agorae/30 before:-rotate-1!">
                     distributions alimentaires
-                </span>
-                {" "}
+                </span>{" "}
                 pour les étudiant·es de Haute-Bretagne
             </h1>
             <p class="mb-8 text-lg">
@@ -88,9 +85,7 @@ export const prerender = true
             </p>
         </div>
 
-        <section
-            class="mb-12 grid w-full max-w-4xl grid-cols-1 items-center gap-6 md:grid-cols-2 md:gap-10"
-        >
+        <section class="mb-12 grid w-full max-w-4xl grid-cols-1 items-center gap-6 md:grid-cols-2 md:gap-10">
             <Image
                 src={closeup}
                 alt="Nourriture proposée aux AGORATour"
@@ -108,9 +103,7 @@ export const prerender = true
             </div>
         </section>
 
-        <section
-            class="mb-12 grid w-full max-w-4xl grid-cols-1 items-center gap-6 md:grid-cols-2 md:gap-10"
-        >
+        <section class="mb-12 grid w-full max-w-4xl grid-cols-1 items-center gap-6 md:grid-cols-2 md:gap-10">
             <Image
                 src={stand}
                 alt="Un stand AGORATour"
@@ -123,19 +116,26 @@ export const prerender = true
                 <p>
                     Les distributions AGORATour sont organisées sur tous les
                     campus de Haute-Bretagne. Nous avons manqué le votre ?{" "}
-                    <a href="/contact" class="link">Envoyez-nous un message</a>,
-                    nous ferons de notre mieux pour venir sur vore campus !
+                    <a href="/contact" class="link">
+                        Envoyez-nous un message
+                    </a>
+                    , nous ferons de notre mieux pour venir sur vore campus !
                 </p>
             </div>
         </section>
 
         <p class="text-muted-foreground mb-16 w-full max-w-2xl text-center">
             L'AGORAé est un projet national créé par la{" "}
-            <a href="/representation/fage" class="link">FAGE</a>
-            {" "}et porté en Haute-Bretagne par la{" "}
-            <a href="/a-propos" class="link">FARE</a>&nbsp;: des lieux
-            non-stigmatisants, gérés par des jeunes pour des jeunes, qui œuvrent
-            pour l'égalité des chances dans l'enseignement supérieur.
+            <a href="/representation/fage" class="link">
+                FAGE
+            </a>{" "}
+            et porté en Haute-Bretagne par la{" "}
+            <a href="/a-propos" class="link">
+                FARE
+            </a>
+            &nbsp;: des lieux non-stigmatisants, gérés par des jeunes pour des
+            jeunes, qui œuvrent pour l'égalité des chances dans l'enseignement
+            supérieur.
         </p>
 
         <section
@@ -179,17 +179,11 @@ export const prerender = true
         <section class="w-full max-w-4xl">
             <h2 class="mb-6 text-center text-2xl font-bold">Documentation</h2>
 
-            <div
-                class="group border-border bg-card flex w-full flex-col gap-4 rounded-2xl border-2 p-4 transition-shadow hover:shadow-md sm:flex-row sm:items-center"
-            >
-                <div
-                    class="flex h-14 w-14 shrink-0 items-center justify-center self-center rounded-lg bg-red-50 transition-colors group-hover:bg-red-100"
-                >
+            <div class="group border-border bg-card flex w-full flex-col gap-4 rounded-2xl border-2 p-4 transition-shadow hover:shadow-md sm:flex-row sm:items-center">
+                <div class="flex h-14 w-14 shrink-0 items-center justify-center self-center rounded-lg bg-red-50 transition-colors group-hover:bg-red-100">
                     <FaRegFilePdf size={28} className="text-red-500" />
                 </div>
-                <div
-                    class="flex min-w-0 flex-1 flex-col gap-1 text-center sm:text-left"
-                >
+                <div class="flex min-w-0 flex-1 flex-col gap-1 text-center sm:text-left">
                     <a
                         href={rapportActiviteUrl}
                         target="_blank"
@@ -199,9 +193,7 @@ export const prerender = true
                         Rapport d'activité AGORAé 2025-2026
                     </a>
                 </div>
-                <div
-                    class="flex shrink-0 items-center justify-center gap-2 sm:justify-end"
-                >
+                <div class="flex shrink-0 items-center justify-center gap-2 sm:justify-end">
                     <a
                         href={rapportActiviteUrl}
                         target="_blank"
@@ -227,9 +219,7 @@ export const prerender = true
             <p class="text-muted-foreground mb-6 text-sm">
                 Un projet financé par&nbsp;:
             </p>
-            <div
-                class="flex flex-wrap items-center justify-center gap-x-12 gap-y-6"
-            >
+            <div class="flex flex-wrap items-center justify-center gap-x-12 gap-y-6">
                 <Image
                     src={logoUR}
                     alt="Logo de l'Université de Rennes"

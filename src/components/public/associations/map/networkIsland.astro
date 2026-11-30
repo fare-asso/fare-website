@@ -10,7 +10,7 @@ const result = await tryCatch(
 ---
 
 {result.success ? (
-        <ReseauMap associations={result.value} />
-    ) : (
-        <span>Echec de la récupération des associations</span>
-    )}
+    <ReseauMap associations={result.value} />
+) : (
+    <span>Echec de la récupération des associations</span>
+)}

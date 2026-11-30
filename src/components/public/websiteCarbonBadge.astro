@@ -1,6 +1,7 @@
 ---
 import { LeafIcon } from "lucide-react"
 import { isDevelopment } from "std-env"
+
 import { type SyncResult } from "@/lib/utils"
 
 interface CarbonResult {
@@ -52,15 +53,15 @@ const data = entry?.data
 ---
 
 {data && (
-        <a
-            href="https://websitecarbon.com"
-            target="_blank"
-            rel="noopener"
-            title={`Plus propre que ${data.p} % des pages testées — Website Carbon`}
-            class="-my-0.75 inline-flex items-center gap-1 rounded-full border border-white/15 px-2 py-0.5 transition-colors hover:border-white/40 hover:text-white"
-        >
-            <LeafIcon size={12} aria-hidden="true" />
-            {data.c.toLocaleString("fr-FR")} g de CO₂/vue
-            <span class="sr-only">(nouvelle fenêtre)</span>
-        </a>
-    )}
+    <a
+        href="https://websitecarbon.com"
+        target="_blank"
+        rel="noopener"
+        title={`Plus propre que ${data.p} % des pages testées — Website Carbon`}
+        class="-my-0.75 inline-flex items-center gap-1 rounded-full border border-white/15 px-2 py-0.5 transition-colors hover:border-white/40 hover:text-white"
+    >
+        <LeafIcon size={12} aria-hidden="true" />
+        {data.c.toLocaleString("fr-FR")} g de CO₂/vue
+        <span class="sr-only">(nouvelle fenêtre)</span>
+    </a>
+)}

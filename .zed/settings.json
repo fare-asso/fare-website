@@ -37,13 +37,8 @@
                 "allowed": false
             },
             "formatter": {
-                "external": {
-                    "command": "./node_modules/.bin/biome",
-                    "arguments": [
-                        "format",
-                        "--stdin-file-path",
-                        "{buffer_path}"
-                    ]
+                "language_server": {
+                    "name": "oxfmt"
                 }
             }
         },

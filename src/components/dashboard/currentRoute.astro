@@ -15,30 +15,30 @@ const pathArray = Astro.url.pathname.split("/").filter((p) => p !== "")
     <Breadcrumb>
         <BreadcrumbList>
             {pathArray.map((p, index) => {
-                    const href = `/${pathArray.slice(0, index + 1).join("/")}`
-                    if (index === pathArray.length - 1) {
-                        return (
-                            <BreadcrumbItem key={index}>
-                                <BreadcrumbPage className="capitalize">
-                                    {p}
-                                </BreadcrumbPage>
+                const href = `/${pathArray.slice(0, index + 1).join("/")}`
+                if (index === pathArray.length - 1) {
+                    return (
+                        <BreadcrumbItem key={index}>
+                            <BreadcrumbPage className="capitalize">
+                                {p}
+                            </BreadcrumbPage>
+                        </BreadcrumbItem>
+                    )
+                } else {
+                    return (
+                        <>
+                            <BreadcrumbItem>
+                                <BreadcrumbLink asChild>
+                                    <a href={href} class="capitalize">
+                                        {p}
+                                    </a>
+                                </BreadcrumbLink>
                             </BreadcrumbItem>
-                        )
-                    } else {
-                        return (
-                            <>
-                                <BreadcrumbItem>
-                                    <BreadcrumbLink asChild>
-                                        <a href={href} class="capitalize">
-                                            {p}
-                                        </a>
-                                    </BreadcrumbLink>
-                                </BreadcrumbItem>
-                                <BreadcrumbSeparator />
-                            </>
-                        )
-                    }
-                })}
+                            <BreadcrumbSeparator />
+                        </>
+                    )
+                }
+            })}
         </BreadcrumbList>
     </Breadcrumb>
 </div>

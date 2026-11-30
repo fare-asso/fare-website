@@ -22,13 +22,13 @@ export const prerender = true
     <div class="flex w-full flex-col items-center justify-start">
         <aside
             class:list={[
-            "flex items-center justify-center gap-2 mb-10 w-full py-2 px-4 text-center",
-            "text-base rounded-sm bg-agorae/30 hover:bg-agorae/40 transition-all duration-150"
-        ]}
+                "mb-10 flex w-full items-center justify-center gap-2 px-4 py-2 text-center",
+                "bg-agorae/30 hover:bg-agorae/40 rounded-sm text-base transition-all duration-150"
+            ]}
         >
             <span>
-                <strong class="inline text-bold">FERMETURE :</strong>{" "}
-                L'AGORAé de Saint-Brieuc a fermé définitivement ses portes le 10
+                <strong class="text-bold inline">FERMETURE :</strong> L'AGORAé
+                de Saint-Brieuc a fermé définitivement ses portes le 10
                 septembre 2026
             </span>
         </aside>
@@ -41,13 +41,10 @@ export const prerender = true
             height={750}
         />
 
-        <div
-            class="mb-16 flex w-full max-w-3xl flex-col items-center text-center"
-        >
+        <div class="mb-16 flex w-full max-w-3xl flex-col items-center text-center">
             <h1 class="mb-4 text-3xl font-extrabold sm:text-4xl">
                 L'épicerie{" "}
-                <span class="highlight before:bg-agorae/30"> solidaire </span>
-                {" "}
+                <span class="highlight before:bg-agorae/30"> solidaire </span>{" "}
                 des étudiant·e·s de Saint-Brieuc
             </h1>
             <p class="mb-8 text-lg">
@@ -79,9 +76,7 @@ export const prerender = true
             </p>
         </div>
 
-        <section
-            class="mb-12 grid w-full max-w-4xl grid-cols-1 items-center gap-6 md:grid-cols-2 md:gap-10"
-        >
+        <section class="mb-12 grid w-full max-w-4xl grid-cols-1 items-center gap-6 md:grid-cols-2 md:gap-10">
             <Image
                 src={food}
                 alt="Nourriture proposée à l'AGORAé"
@@ -99,9 +94,7 @@ export const prerender = true
             </div>
         </section>
 
-        <section
-            class="mb-12 grid w-full max-w-4xl grid-cols-1 items-center gap-6 md:grid-cols-2 md:gap-10"
-        >
+        <section class="mb-12 grid w-full max-w-4xl grid-cols-1 items-center gap-6 md:grid-cols-2 md:gap-10">
             <Image
                 src={salle}
                 alt="Cantine de l'AGORAé"
@@ -121,11 +114,16 @@ export const prerender = true
 
         <p class="text-muted-foreground mb-16 w-full max-w-2xl text-center">
             L'AGORAé est un projet national créé par la{" "}
-            <a href="/representation/fage" class="link">FAGE</a>
-            {" "}et porté à Saint-Brieuc par la{" "}
-            <a href="/a-propos" class="link">FARE</a>&nbsp;: des lieux
-            non-stigmatisants, gérés par des jeunes pour des jeunes, qui œuvrent
-            pour l'égalité des chances dans l'enseignement supérieur.
+            <a href="/representation/fage" class="link">
+                FAGE
+            </a>{" "}
+            et porté à Saint-Brieuc par la{" "}
+            <a href="/a-propos" class="link">
+                FARE
+            </a>
+            &nbsp;: des lieux non-stigmatisants, gérés par des jeunes pour des
+            jeunes, qui œuvrent pour l'égalité des chances dans l'enseignement
+            supérieur.
         </p>
 
         <section id="beneficiaire" class="mb-16 w-full max-w-4xl scroll-mt-24">
@@ -134,9 +132,7 @@ export const prerender = true
             </h2>
             <ol class="mb-14 grid grid-cols-1 gap-8 md:grid-cols-3">
                 <li class="flex flex-col items-center text-center">
-                    <span
-                        class="bg-agorae-deep mb-3 flex h-10 w-10 items-center justify-center rounded-full text-lg font-bold text-white"
-                    >
+                    <span class="bg-agorae-deep mb-3 flex h-10 w-10 items-center justify-center rounded-full text-lg font-bold text-white">
                         1
                     </span>
                     <h3 class="mb-2 font-semibold">
@@ -148,9 +144,7 @@ export const prerender = true
                     </p>
                 </li>
                 <li class="flex flex-col items-center text-center">
-                    <span
-                        class="bg-agorae-deep mb-3 flex h-10 w-10 items-center justify-center rounded-full text-lg font-bold text-white"
-                    >
+                    <span class="bg-agorae-deep mb-3 flex h-10 w-10 items-center justify-center rounded-full text-lg font-bold text-white">
                         2
                     </span>
                     <h3 class="mb-2 font-semibold">Inscris-toi en ligne</h3>
@@ -164,13 +158,12 @@ export const prerender = true
                             class="link"
                         >
                             mon-compte.fage.org
-                        </a>, la démarche ne prend que quelques minutes.
+                        </a>
+                        , la démarche ne prend que quelques minutes.
                     </p>
                 </li>
                 <li class="flex flex-col items-center text-center">
-                    <span
-                        class="bg-agorae-deep mb-3 flex h-10 w-10 items-center justify-center rounded-full text-lg font-bold text-white"
-                    >
+                    <span class="bg-agorae-deep mb-3 flex h-10 w-10 items-center justify-center rounded-full text-lg font-bold text-white">
                         3
                     </span>
                     <h3 class="mb-2 font-semibold">Viens faire tes courses</h3>
@@ -190,19 +183,13 @@ export const prerender = true
             </p>
 
             <div class="mb-14 flex flex-col items-center gap-3">
-                <div
-                    class="flex flex-wrap items-center justify-center gap-2 font-semibold"
-                >
+                <div class="flex flex-wrap items-center justify-center gap-2 font-semibold">
                     <span class="text-2xl">(</span>
-                    <span
-                        class="bg-agorae-deep rounded-lg px-3 py-2 text-white"
-                    >
+                    <span class="bg-agorae-deep rounded-lg px-3 py-2 text-white">
                         Recettes par mois
                     </span>
                     <span class="text-xl">−</span>
-                    <span
-                        class="bg-agorae-deep rounded-lg px-3 py-2 text-white"
-                    >
+                    <span class="bg-agorae-deep rounded-lg px-3 py-2 text-white">
                         Dépenses par mois
                     </span>
                     <span class="text-2xl">)</span>
@@ -217,9 +204,7 @@ export const prerender = true
                 étudiant·e&nbsp;:
             </p>
 
-            <div
-                class="mx-auto mb-14 w-full max-w-2xl overflow-x-auto rounded-xl"
-            >
+            <div class="mx-auto mb-14 w-full max-w-2xl overflow-x-auto rounded-xl">
                 <table class="w-full text-center text-sm sm:text-base">
                     <thead class="bg-agorae-deep text-white">
                         <tr>
@@ -262,14 +247,13 @@ export const prerender = true
                 <CalculateurBeneficiaire client:visible />
             </div>
 
-            <p class="text-muted-foreground text-center text-balance text-sm">
+            <p class="text-muted-foreground text-center text-sm text-balance">
                 En difficulté pour compléter la démarche d'inscription&nbsp;?
                 Écris-nous à{" "}
                 <a href="mailto:agorae@fare-asso.fr" class="link text-nowrap">
                     agorae@fare-asso.fr
-                </a>
-                {" "}ou viens nous rencontrer pendant les permanences de
-                l'épicerie.
+                </a>{" "}
+                ou viens nous rencontrer pendant les permanences de l'épicerie.
             </p>
         </section>
 
@@ -302,7 +286,8 @@ export const prerender = true
                     imprévu&nbsp;? Contacte-nous à{" "}
                     <a href="mailto:agorae@fare-asso.fr" class="link">
                         agorae@fare-asso.fr
-                    </a>.
+                    </a>
+                    .
                 </p>
                 <a
                     href="https://www.instagram.com/agorae.saint.brieuc"
@@ -322,17 +307,11 @@ export const prerender = true
         <section class="w-full max-w-4xl">
             <h2 class="mb-6 text-center text-2xl font-bold">Documentation</h2>
 
-            <div
-                class="group border-border bg-card flex w-full flex-col gap-4 rounded-2xl border-2 p-4 transition-shadow hover:shadow-md sm:flex-row sm:items-center"
-            >
-                <div
-                    class="flex h-14 w-14 shrink-0 items-center justify-center self-center rounded-lg bg-red-50 transition-colors group-hover:bg-red-100"
-                >
+            <div class="group border-border bg-card flex w-full flex-col gap-4 rounded-2xl border-2 p-4 transition-shadow hover:shadow-md sm:flex-row sm:items-center">
+                <div class="flex h-14 w-14 shrink-0 items-center justify-center self-center rounded-lg bg-red-50 transition-colors group-hover:bg-red-100">
                     <FaRegFilePdf size={28} className="text-red-500" />
                 </div>
-                <div
-                    class="flex min-w-0 flex-1 flex-col gap-1 text-center sm:text-left"
-                >
+                <div class="flex min-w-0 flex-1 flex-col gap-1 text-center sm:text-left">
                     <a
                         href={rapportActiviteUrl}
                         target="_blank"
@@ -342,9 +321,7 @@ export const prerender = true
                         Rapport d'activité AGORAé 2025-2026
                     </a>
                 </div>
-                <div
-                    class="flex shrink-0 items-center justify-center gap-2 sm:justify-end"
-                >
+                <div class="flex shrink-0 items-center justify-center gap-2 sm:justify-end">
                     <a
                         href={rapportActiviteUrl}
                         target="_blank"
@@ -375,7 +352,8 @@ export const prerender = true
                     class="link"
                 >
                     Soliguide
-                </a>.
+                </a>
+                .
             </p>
         </section>
 
@@ -383,9 +361,7 @@ export const prerender = true
             <p class="text-muted-foreground mb-6 text-sm">
                 Un projet financé par&nbsp;:
             </p>
-            <div
-                class="flex flex-wrap items-center justify-center gap-x-12 gap-y-6"
-            >
+            <div class="flex flex-wrap items-center justify-center gap-x-12 gap-y-6">
                 <Image
                     src={logoUR}
                     alt="Logo de l'Université de Rennes"
