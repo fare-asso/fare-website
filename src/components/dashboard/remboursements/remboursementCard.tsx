@@ -2,13 +2,11 @@ import { format } from "date-fns"
 import { fr } from "date-fns/locale"
 import {
     BuildingIcon,
-    CalendarIcon,
     EuroIcon,
     MailIcon,
-    MapPinIcon,
     PaperclipIcon,
     PhoneIcon,
-    ShoppingBagIcon,
+    ReceiptTextIcon,
     UsersIcon
 } from "lucide-react"
 
@@ -30,6 +28,12 @@ interface RemboursementCardProps {
     canDownload: boolean
 }
 
+const formatEuro = (montant: number): string =>
+    montant.toLocaleString("fr-FR", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    })
+
 export default function RemboursementCard({
     remboursement,
     canEdit,
@@ -47,6 +51,8 @@ export default function RemboursementCard({
         justificatifsPaths.length +
         piecesMetroBusPaths.length +
         justificatifsPassagersPaths.length
+    const depenses = remboursement.depenses ?? []
+    const totalDemande = depenses.reduce((acc, row) => acc + row.montant, 0)
 
     return (
         <Card
@@ -64,7 +70,7 @@ export default function RemboursementCard({
                                 variant="secondary"
                                 className="shrink-0 font-mono text-xs"
                             >
-                                #{remboursement.id}
+                                {remboursement.numeroFDR}
                             </Badge>
                             <Badge variant="outline">
                                 {remboursement.type === "train" &&
@@ -140,43 +146,22 @@ export default function RemboursementCard({
                         </div>
                     )}
 
-                    {remboursement.dateVoyage && (
+                    {depenses.length > 0 && (
                         <div className="text-muted-foreground flex items-center gap-2">
-                            <CalendarIcon className="h-4 w-4 shrink-0" />
+                            <ReceiptTextIcon className="h-4 w-4 shrink-0" />
                             <span>
-                                {format(
-                                    new Date(remboursement.dateVoyage),
-                                    "d MMM yyyy",
-                                    { locale: fr }
-                                )}
+                                {depenses.length} dépense
+                                {depenses.length > 1 ? "s" : ""}
                             </span>
                         </div>
                     )}
 
-                    {(remboursement.depart || remboursement.arrivee) && (
-                        <div className="text-muted-foreground flex items-center gap-2 sm:col-span-2">
-                            <MapPinIcon className="h-4 w-4 shrink-0" />
-                            <span className="truncate">
-                                {remboursement.depart} → {remboursement.arrivee}
-                            </span>
-                        </div>
-                    )}
-
-                    {remboursement.objet && (
-                        <div className="text-muted-foreground flex items-center gap-2">
-                            <ShoppingBagIcon className="h-4 w-4 shrink-0" />
-                            <span className="truncate">
-                                {remboursement.objet}
-                            </span>
-                        </div>
-                    )}
-
-                    {remboursement.montantTTC && (
-                        <div className="text-muted-foreground flex items-center gap-2 font-medium">
-                            <EuroIcon className="h-4 w-4 shrink-0" />
-                            <span>{remboursement.montantTTC} € TTC</span>
-                        </div>
-                    )}
+                    <div className="text-muted-foreground flex items-center gap-2 font-medium">
+                        <EuroIcon className="h-4 w-4 shrink-0" />
+                        <span>
+                            Total demandé : {formatEuro(totalDemande)} €
+                        </span>
+                    </div>
 
                     {remboursement.personnes && (
                         <div className="text-muted-foreground flex items-start gap-2 sm:col-span-2">

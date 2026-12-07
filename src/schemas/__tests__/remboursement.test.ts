@@ -2,9 +2,12 @@ import { type } from "arktype"
 import { describe, expect, it } from "vitest"
 
 import { imageFile, pdfFile } from "@/test/factories/files"
-import { validRemboursementForm } from "@/test/factories/remboursement"
+import {
+    validDepense,
+    validRemboursementForm
+} from "@/test/factories/remboursement"
 
-import { RemboursementFormSchema } from "../remboursement"
+import { MAX_DEPENSES, RemboursementFormSchema } from "../remboursement"
 
 const isErrors = (out: object): boolean => out instanceof type.errors
 
@@ -15,13 +18,18 @@ describe("RemboursementFormSchema — required fields", () => {
         ).toBe(false)
     })
 
-    it.each(["prenom", "nom", "email", "telephone"] as const)(
-        "rejects an empty %s",
-        (field) => {
-            const input = validRemboursementForm({ [field]: "" })
-            expect(isErrors(RemboursementFormSchema(input))).toBe(true)
-        }
-    )
+    it.each([
+        "prenom",
+        "nom",
+        "email",
+        "telephone",
+        "adresse",
+        "ville",
+        "virementOrdre"
+    ] as const)("rejects an empty %s", (field) => {
+        const input = validRemboursementForm({ [field]: "" })
+        expect(isErrors(RemboursementFormSchema(input))).toBe(true)
+    })
 
     it.each(["prenom", "nom"] as const)(
         "rejects a whitespace-only %s",
@@ -66,6 +74,13 @@ describe("RemboursementFormSchema — required fields", () => {
                 )
             )
         ).toBe(false)
+    })
+
+    it("rejects an invalid code postal", () => {
+        for (const codePostal of ["", "3500", "35 000", "3500A", "035000"]) {
+            const input = validRemboursementForm({ codePostal })
+            expect(isErrors(RemboursementFormSchema(input))).toBe(true)
+        }
     })
 
     it("requires a valid RIB file", () => {
@@ -121,57 +136,108 @@ describe("RemboursementFormSchema — demandeur & association", () => {
     })
 })
 
-describe("RemboursementFormSchema — exigences per type", () => {
-    it("rejects a train request missing dateVoyage, depart, or arrivee", () => {
-        expect(
-            isErrors(
-                RemboursementFormSchema(
-                    validRemboursementForm({ dateVoyage: undefined })
-                )
-            )
-        ).toBe(true)
-        expect(
-            isErrors(
-                RemboursementFormSchema(validRemboursementForm({ depart: "" }))
-            )
-        ).toBe(true)
-        expect(
-            isErrors(
-                RemboursementFormSchema(validRemboursementForm({ arrivee: "" }))
-            )
-        ).toBe(true)
+describe("RemboursementFormSchema — dépenses", () => {
+    it("requires at least one dépense", () => {
+        const input = validRemboursementForm({ depenses: [] })
+        expect(isErrors(RemboursementFormSchema(input))).toBe(true)
     })
 
-    it("accepts a dateVoyage serialized to an ISO string by the payload codec", () => {
-        const out = RemboursementFormSchema(
-            validRemboursementForm({
-                dateVoyage: "2026-11-20T00:00:00.000Z" as unknown as Date
+    it.each(["date", "objet", "montant"] as const)(
+        "rejects a dépense with a missing %s",
+        (field) => {
+            const depense = validDepense()
+            const input = validRemboursementForm({
+                depenses: [
+                    { ...depense, [field]: undefined } as unknown
+                ] as unknown as (typeof depense)[]
             })
-        )
-        expect(isErrors(out)).toBe(false)
+            expect(isErrors(RemboursementFormSchema(input))).toBe(true)
+        }
+    )
+
+    it("rejects a dépense with an empty objet", () => {
+        const input = validRemboursementForm({
+            depenses: [validDepense({ objet: "  " })]
+        })
+        expect(isErrors(RemboursementFormSchema(input))).toBe(true)
     })
 
-    it("accepts a complete car request and rejects one missing travel details", () => {
+    it("accepts a date serialized to an ISO string by the payload codec", () => {
+        const input = validRemboursementForm({
+            depenses: [
+                validDepense({
+                    date: "2026-11-20T12:00:00.000Z" as unknown as Date
+                })
+            ]
+        })
+        expect(isErrors(RemboursementFormSchema(input))).toBe(false)
+    })
+
+    it("requires a positive montant with up to two decimals", () => {
+        for (const montant of ["", "douze", "0", "0,00", "12,555", "-5"]) {
+            const input = validRemboursementForm({
+                depenses: [validDepense({ montant })]
+            })
+            expect(isErrors(RemboursementFormSchema(input))).toBe(true)
+        }
+    })
+
+    it("accepts comma or dot decimals with optional padding spaces", () => {
+        for (const montant of ["12,50", "12.50", "12", " 12,5 "]) {
+            const input = validRemboursementForm({
+                depenses: [validDepense({ montant })]
+            })
+            expect(isErrors(RemboursementFormSchema(input))).toBe(false)
+        }
+    })
+
+    it("accepts a dépense without commentaire", () => {
+        const sans = validRemboursementForm({
+            depenses: [
+                {
+                    date: new Date("2026-11-20T12:00:00.000Z"),
+                    objet: "Rennes → Paris",
+                    montant: "79,00"
+                }
+            ]
+        })
+        expect(isErrors(RemboursementFormSchema(sans))).toBe(false)
+    })
+
+    it(`rejects more than ${MAX_DEPENSES} dépenses`, () => {
+        const input = validRemboursementForm({
+            depenses: Array.from({ length: MAX_DEPENSES + 1 }, () =>
+                validDepense()
+            )
+        })
+        expect(isErrors(RemboursementFormSchema(input))).toBe(true)
+    })
+
+    it("accepts the maximum number of dépenses", () => {
+        const input = validRemboursementForm({
+            depenses: Array.from({ length: MAX_DEPENSES }, (_, i) =>
+                validDepense({ objet: `Dépense ${i + 1}` })
+            )
+        })
+        expect(isErrors(RemboursementFormSchema(input))).toBe(false)
+    })
+})
+
+describe("RemboursementFormSchema — exigences per type", () => {
+    it("accepts a complete car request", () => {
         expect(
             isErrors(
                 RemboursementFormSchema(validRemboursementForm({ type: "car" }))
             )
         ).toBe(false)
-        expect(
-            isErrors(
-                RemboursementFormSchema(
-                    validRemboursementForm({ type: "car", depart: "" })
-                )
-            )
-        ).toBe(true)
     })
 
     it("accepts a metro/bus request with only justificatifs", () => {
         const input = validRemboursementForm({
             type: "metroBus",
-            dateVoyage: undefined,
-            depart: "",
-            arrivee: ""
+            depenses: [
+                validDepense({ objet: "10 tickets de métro", montant: "17,20" })
+            ]
         })
         expect(isErrors(RemboursementFormSchema(input))).toBe(false)
     })
@@ -201,40 +267,6 @@ describe("RemboursementFormSchema — exigences per type", () => {
             justificatifsPassagers: [imageFile("groupe.png")]
         })
         expect(isErrors(RemboursementFormSchema(input))).toBe(false)
-    })
-
-    it("requires objet for an achat request", () => {
-        const input = validRemboursementForm({
-            type: "achat",
-            objet: "",
-            montantTTC: "12,50"
-        })
-        expect(isErrors(RemboursementFormSchema(input))).toBe(true)
-    })
-
-    it("requires a positive montantTTC for an achat request", () => {
-        for (const montantTTC of ["", "douze", "0", "0,00", "12,555"]) {
-            const input = validRemboursementForm({
-                type: "achat",
-                objet: "Affiches",
-                montantTTC
-            })
-            expect(isErrors(RemboursementFormSchema(input))).toBe(true)
-        }
-    })
-
-    it("accepts a complete achat request with comma or dot decimals", () => {
-        for (const montantTTC of ["12,50", "12.50", "12", " 12,5 "]) {
-            const input = validRemboursementForm({
-                type: "achat",
-                dateVoyage: undefined,
-                depart: "",
-                arrivee: "",
-                objet: "Affiches",
-                montantTTC
-            })
-            expect(isErrors(RemboursementFormSchema(input))).toBe(false)
-        }
     })
 })
 

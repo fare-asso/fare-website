@@ -1,5 +1,6 @@
 import { type } from "arktype"
 import type { ActionAPIContext } from "astro:actions"
+import { format } from "date-fns"
 import { createRequestLogger } from "evlog"
 import { render } from "react-email"
 import { isDevelopment } from "std-env"
@@ -8,8 +9,10 @@ import { RemboursementTemplate } from "@/../emails/remboursement"
 import { RemboursementAck } from "@/../emails/remboursement-acknowledgement"
 import { db } from "@/db"
 import { remboursement } from "@/db/schema/remboursement"
+import type { RemboursementDepense } from "@/db/schema/remboursement"
 import { verifyCaptcha } from "@/helpers/captcha/verify"
 import { sendEmail } from "@/helpers/email"
+import { generateNumeroFDR } from "@/helpers/remboursement/fdrNumber"
 import { sanitizeString } from "@/helpers/string"
 import { createAdminClient } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -31,10 +34,26 @@ const extensionByMime: Record<string, string> = {
     "application/pdf": "pdf"
 }
 
+/** "79,50" -> 79.5, rounded to cents to keep JSON sums exact. */
+const parseMontant = (raw: string): number => {
+    const montant = Number(raw.trim().replace(",", "."))
+    return Math.round(montant * 100) / 100
+}
+
+const toStoredDepenses = (
+    depenses: TRemboursementForm["depenses"]
+): RemboursementDepense[] =>
+    depenses.map((row) => ({
+        date: format(row.date, "yyyy-MM-dd"),
+        objet: row.objet.trim(),
+        montant: parseMontant(row.montant),
+        commentaire: row.commentaire?.trim() || null
+    }))
+
 export async function processRemboursement(
     data: TRemboursementForm,
     context?: ActionAPIContext
-): Promise<ActionResult> {
+): Promise<ActionResult<{ numeroFDR: string }>> {
     const log = context?.locals.log ?? createRequestLogger()
     const parsed = RemboursementFormSchema(data)
 
@@ -49,6 +68,7 @@ export async function processRemboursement(
     log.set({
         demandeur: parsed.demandeur,
         type: parsed.type,
+        depensesCount: parsed.depenses.length,
         justificatifsCount: parsed.justificatifs.length,
         piecesMetroBusCount: parsed.piecesMetroBus?.length ?? 0,
         justificatifsPassagersCount: parsed.justificatifsPassagers?.length ?? 0
@@ -127,10 +147,6 @@ export async function processRemboursement(
         return results.filter((path): path is string => !!path)
     }
 
-    const isDeplacement =
-        parsed.type === "train" ||
-        parsed.type === "voiture" ||
-        parsed.type === "car"
     const hasMetroBus = parsed.type === "train" || parsed.type === "voiture"
 
     const ribPath = await uploadFile("rib", parsed.rib)
@@ -166,29 +182,30 @@ export async function processRemboursement(
     const association =
         parsed.demandeur === "adminFARE" ? (parsed.association ?? null) : null
 
+    const numeroFDR = await generateNumeroFDR()
+    log.set({ numeroFDR })
+
     const created = await tryCatch(
         db
             .insert(remboursement)
             .values({
+                numeroFDR,
                 demandeur: parsed.demandeur,
                 association,
                 prenom: parsed.prenom,
                 nom: parsed.nom,
                 email: parsed.email,
                 telephone: parsed.telephone,
+                adresse: parsed.adresse.trim(),
+                ville: parsed.ville.trim(),
+                codePostal: parsed.codePostal.trim(),
+                virementOrdre: parsed.virementOrdre.trim(),
                 type: parsed.type,
-                dateVoyage: isDeplacement ? (parsed.dateVoyage ?? null) : null,
-                depart: isDeplacement ? (parsed.depart ?? null) : null,
-                arrivee: isDeplacement ? (parsed.arrivee ?? null) : null,
                 personnes:
                     parsed.type === "voiture"
                         ? (parsed.personnes ?? null)
                         : null,
-                objet: parsed.type === "achat" ? (parsed.objet ?? null) : null,
-                montantTTC:
-                    parsed.type === "achat"
-                        ? (parsed.montantTTC ?? null)
-                        : null,
+                depenses: toStoredDepenses(parsed.depenses),
                 folderPath: folder,
                 ribPath,
                 justificatifsPaths,
@@ -226,9 +243,10 @@ export async function processRemboursement(
     const internalEmail = await sendEmail({
         to: TRESORERIE_EMAIL,
         replyTo: parsed.email,
-        subject: `Demande de remboursement — ${parsed.prenom} ${parsed.nom}`,
+        subject: `Demande de remboursement ${numeroFDR} — ${parsed.prenom} ${parsed.nom}`,
         html: await render(
             <RemboursementTemplate
+                numeroFDR={numeroFDR}
                 prenom={parsed.prenom}
                 nom={parsed.nom}
                 email={parsed.email}
@@ -242,9 +260,13 @@ export async function processRemboursement(
     const ackEmail = await sendEmail({
         to: parsed.email,
         replyTo: TRESORERIE_EMAIL,
-        subject: "Votre demande de remboursement a bien été reçue",
+        subject: `Votre demande de remboursement ${numeroFDR} a bien été reçue`,
         html: await render(
-            <RemboursementAck prenom={parsed.prenom} type={parsed.type} />
+            <RemboursementAck
+                prenom={parsed.prenom}
+                type={parsed.type}
+                numeroFDR={numeroFDR}
+            />
         )
     })
 
@@ -253,5 +275,5 @@ export async function processRemboursement(
         ackEmailSent: ackEmail.success
     })
 
-    return { success: true }
+    return { success: true, value: { numeroFDR } }
 }

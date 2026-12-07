@@ -7,9 +7,14 @@ import BaseTemplate from "./base"
 interface RemboursementAckProps {
     prenom: string
     type: TRemboursementForm["type"]
+    numeroFDR: string
 }
 
-export function RemboursementAck({ prenom, type }: RemboursementAckProps) {
+export function RemboursementAck({
+    prenom,
+    type,
+    numeroFDR
+}: RemboursementAckProps) {
     return (
         <BaseTemplate>
             <Heading className="text-4xl font-normal text-stone-800">
@@ -26,6 +31,10 @@ export function RemboursementAck({ prenom, type }: RemboursementAckProps) {
                     {type === "achat" && "un achat avec facture"}
                 </strong>
                 .
+            </Text>
+            <Text>
+                Votre référence de suivi est <strong>{numeroFDR}</strong>.
+                Conservez-la pour toute correspondance avec la Trésorerie.
             </Text>
             <Text>
                 La Trésorerie de la FARE va vérifier vos justificatifs et
@@ -52,7 +61,8 @@ export function RemboursementAck({ prenom, type }: RemboursementAckProps) {
 
 RemboursementAck.PreviewProps = {
     prenom: "Marie",
-    type: "train"
+    type: "train",
+    numeroFDR: "FDR-2612-0421"
 } as RemboursementAckProps
 
 export default RemboursementAck

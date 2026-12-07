@@ -48,6 +48,11 @@ const ASSET_PATH = /\/_astro\/|\.[a-z0-9]+$/i
  * once a client exceeds its window, `null` when the request may proceed.
  */
 function enforceRateLimit(context: APIContext): Response | null {
+    // Prerendered routes are static files in production and never pass
+    // through the limiter at runtime. Skipping them also avoids reading
+    // the dummy request headers during dev and build renders of
+    // prerendered pages.
+    if (context.isPrerendered) return null
     if (ASSET_PATH.test(context.url.pathname)) return null
     const kind =
         context.request.method === "GET" || context.request.method === "HEAD"

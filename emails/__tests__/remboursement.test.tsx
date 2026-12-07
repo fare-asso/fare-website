@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest"
 import RemboursementTemplate from "../remboursement"
 
 const base = {
+    numeroFDR: "FDR-2612-0421",
     prenom: "Marie",
     nom: "Durand",
     email: "marie.durand@fare-asso.fr",
@@ -21,6 +22,7 @@ describe("RemboursementTemplate email", () => {
         expect(html).toContain("Administrateur·ice de la FARE")
         expect(html).toContain("BDE Rennes")
         expect(html).toContain("Déplacement en train")
+        expect(html).toContain("FDR-2612-0421")
         expect(html).toContain("/dashboard/remboursements")
     })
 
