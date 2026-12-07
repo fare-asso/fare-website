@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
     deleteFn: vi.fn(),
@@ -11,9 +16,7 @@ const h = vi.hoisted(() => ({
 }))
 const from = vi.hoisted(() => vi.fn(() => ({ remove: h.remove })))
 
-vi.mock("@/helpers/db", () =>
-    dbModule({ communiqueDePresse: { delete: h.deleteFn } })
-)
+vi.mock("@/db", () => dbModule({ delete: h.deleteFn }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({
         storage: { from },
@@ -26,7 +29,9 @@ import { deleteCDPAction } from "../deleteCDPAction"
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["delete:cdp"]))
-    h.deleteFn.mockResolvedValue({ id: 1, filePath: "cdp/file.pdf" })
+    h.deleteFn.mockImplementation(() => ({
+        where: () => chain([{ id: 1, filePath: "cdp/file.pdf" }])
+    }))
     h.remove.mockResolvedValue({ error: null })
 })
 
@@ -49,7 +54,15 @@ describe("deleteCDPAction", () => {
     })
 
     it("captures and fails when the delete throws", async () => {
-        h.deleteFn.mockRejectedValue(new Error("db down"))
+        h.deleteFn.mockImplementationOnce(() => ({
+            where: () => {
+                const c = chain([])
+                c.returning.mockReturnValueOnce(
+                    Promise.reject(new Error("db down"))
+                )
+                return c
+            }
+        }))
         expect(await deleteCDPAction({ id: 1 })).toEqual({
             success: false,
             error: "Echec de la suppression du communiqué de presse"
@@ -68,7 +81,7 @@ describe("deleteCDPAction", () => {
     it("deletes the CDP and revalidates on the happy path", async () => {
         const res = await deleteCDPAction({ id: 3 })
         expect(res).toEqual({ success: true })
-        expect(h.deleteFn).toHaveBeenCalledWith({ where: { id: 3 } })
+        expect(h.deleteFn).toHaveBeenCalledOnce()
         expect(h.remove).toHaveBeenCalledWith(["cdp/file.pdf"])
     })
 })

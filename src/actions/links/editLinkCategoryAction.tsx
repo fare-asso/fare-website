@@ -1,7 +1,9 @@
 import { type } from "arktype"
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { linkCategory } from "@/db/schema/linkCategory"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -31,10 +33,10 @@ export async function editLinkCategoryAction(
     }
 
     const updated = await tryCatch(
-        prisma.linkCategory.update({
-            where: { id: data.id },
-            data: { name: data.name }
-        })
+        db
+            .update(linkCategory)
+            .set({ name: data.name })
+            .where(eq(linkCategory.id, data.id))
     )
     if (!updated.success) {
         captureActionError(updated.error)

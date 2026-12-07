@@ -1,4 +1,4 @@
-import type { Partenaire } from "@/generated/prisma/client"
+import type { Partenaire } from "@/db/schema"
 import type { TAddPartenaire, TEditPartenaire } from "@/schemas/partenaires"
 
 import { imageFile } from "./files"

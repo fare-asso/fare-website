@@ -3,7 +3,7 @@ import { fr } from "date-fns/locale"
 import { FaRegFolderOpen } from "react-icons/fa6"
 import { FiDownload, FiExternalLink } from "react-icons/fi"
 
-import type { CommuniqueDePresse } from "@/generated/prisma/client"
+import type { CommuniqueDePresse } from "@/db/schema"
 import { StorageUtils } from "@/helpers/supabase/storageUtils"
 
 export default function DossierDePresseCard({

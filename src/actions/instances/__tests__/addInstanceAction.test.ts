@@ -2,11 +2,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { imageFile, validAddInstance } from "@/test/factories/instances"
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
     getUser: vi.fn(),
-    createInstance: vi.fn(),
+    insert: vi.fn(),
+    values: vi.fn(),
     upload: vi.fn(),
     remove: vi.fn(),
     captureActionError: vi.fn()
@@ -15,9 +21,7 @@ const from = vi.hoisted(() =>
     vi.fn(() => ({ upload: h.upload, remove: h.remove }))
 )
 
-vi.mock("@/helpers/db", () =>
-    dbModule({ instance: { create: h.createInstance } })
-)
+vi.mock("@/db", () => dbModule({ insert: h.insert }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({
         storage: { from },
@@ -30,7 +34,8 @@ import { addInstanceAction } from "../addInstanceAction"
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["create:instance"]))
-    h.createInstance.mockResolvedValue({ id: 1 })
+    h.insert.mockImplementation(() => ({ values: h.values }))
+    h.values.mockImplementation(() => chain({}))
     h.upload.mockResolvedValue({ data: { path: "uuid.png" }, error: null })
     h.remove.mockResolvedValue({ data: [], error: null })
 })
@@ -42,7 +47,7 @@ describe("addInstanceAction", () => {
             success: false,
             error: "Authentification requise"
         })
-        expect(h.createInstance).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("requires the create:instance permission", async () => {
@@ -50,7 +55,7 @@ describe("addInstanceAction", () => {
         const res = await addInstanceAction(validAddInstance())
         if (res.success) throw new Error("expected failure")
         expect(res.error).toMatch(/permission/)
-        expect(h.createInstance).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("rejects an invalid payload", async () => {
@@ -61,20 +66,18 @@ describe("addInstanceAction", () => {
             success: false,
             error: "Un ou plusieurs champs sont invalides."
         })
-        expect(h.createInstance).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("creates the instance without logos on the happy path", async () => {
         const res = await addInstanceAction(validAddInstance())
         expect(res).toEqual({ success: true })
         expect(h.upload).not.toHaveBeenCalled()
-        expect(h.createInstance).toHaveBeenCalledWith({
-            data: {
-                name: "Conseil Municipal",
-                contactEmail: "contact@example.com",
-                description: null,
-                logoPaths: []
-            }
+        expect(h.values).toHaveBeenCalledWith({
+            name: "Conseil Municipal",
+            contactEmail: "contact@example.com",
+            description: null,
+            logoPaths: []
         })
     })
 
@@ -85,9 +88,9 @@ describe("addInstanceAction", () => {
         )
         expect(res).toEqual({ success: true })
         expect(h.upload).toHaveBeenCalledOnce()
-        expect(h.createInstance).toHaveBeenCalledWith({
-            data: expect.objectContaining({ logoPaths: ["a.png"] })
-        })
+        expect(h.values).toHaveBeenCalledWith(
+            expect.objectContaining({ logoPaths: ["a.png"] })
+        )
     })
 
     it("cleans up successful uploads when one upload fails", async () => {
@@ -104,12 +107,14 @@ describe("addInstanceAction", () => {
             error: "Échec de l'upload des logos."
         })
         expect(h.remove).toHaveBeenCalledWith(["a.png"])
-        expect(h.createInstance).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("removes uploaded logos when the insert fails", async () => {
         h.upload.mockResolvedValue({ data: { path: "a.png" }, error: null })
-        h.createInstance.mockRejectedValue(new Error("insert failed"))
+        h.values.mockImplementationOnce(() =>
+            Promise.reject(new Error("insert failed"))
+        )
         const res = await addInstanceAction(
             validAddInstance({ logos: [imageFile()] })
         )
@@ -122,7 +127,9 @@ describe("addInstanceAction", () => {
     })
 
     it("fails without cleanup when the insert fails and there are no logos", async () => {
-        h.createInstance.mockRejectedValue(new Error("insert failed"))
+        h.values.mockImplementationOnce(() =>
+            Promise.reject(new Error("insert failed"))
+        )
         const res = await addInstanceAction(validAddInstance())
         expect(res).toEqual({
             success: false,

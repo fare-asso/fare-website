@@ -1,26 +1,29 @@
 import type { ActionAPIContext } from "astro:actions"
 
-import type { Conseil, Elu, Instance } from "@/generated/prisma/client"
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import type { Conseil } from "@/db/schema/conseil"
+import type { Elu } from "@/db/schema/elu"
+import type { Instance } from "@/db/schema/instance"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
 import { captureActionError } from "@/lib/sentry"
 import { tryCatch } from "@/lib/utils"
 
-export type InstanceTree = Instance & {
+export type InstanceTree = Omit<Instance, "logoPaths"> & {
+    logoPaths: string[]
     conseils: (Conseil & { elus: Elu[] })[]
 }
 
 export async function fetchElus(): Promise<InstanceTree[] | null> {
     const instances = await tryCatch(
-        prisma.instance.findMany({
-            include: {
+        db.query.instance.findMany({
+            with: {
                 conseils: {
                     orderBy: { order: "asc" },
-                    include: {
+                    with: {
                         elus: {
-                            where: { deletedAt: null },
+                            where: { deletedAt: { isNull: true } },
                             orderBy: { order: "asc" }
                         }
                     }
@@ -33,7 +36,12 @@ export async function fetchElus(): Promise<InstanceTree[] | null> {
         captureActionError(instances.error)
         return null
     }
-    return instances.value
+    // la colonne Drizzle est nullable là où Prisma la garantissait non
+    // nulle : normaliser pour conserver le contrat historique du payload
+    return instances.value.map((instance) => ({
+        ...instance,
+        logoPaths: instance.logoPaths ?? []
+    }))
 }
 
 export async function listElusAction(

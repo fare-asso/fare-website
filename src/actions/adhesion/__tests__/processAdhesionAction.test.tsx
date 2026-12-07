@@ -4,6 +4,7 @@ import { validAdhesionForm } from "@/test/factories/adhesion"
 import { pdfFile } from "@/test/factories/files"
 import {
     captchaModule,
+    chain,
     dbModule,
     emailModule,
     reactEmailRenderModule,
@@ -16,7 +17,8 @@ const stdenv = vi.hoisted(() => ({ isDevelopment: false }))
 const h = vi.hoisted(() => ({
     upload: vi.fn(),
     remove: vi.fn(),
-    create: vi.fn(),
+    insert: vi.fn(),
+    values: vi.fn(),
     sendEmail: vi.fn(),
     verifyCaptcha: vi.fn(),
     captureActionError: vi.fn()
@@ -31,7 +33,7 @@ vi.mock("@/helpers/supabase/astro", () =>
         storage: { from }
     })
 )
-vi.mock("@/helpers/db", () => dbModule({ adhesion: { create: h.create } }))
+vi.mock("@/db", () => dbModule({ insert: h.insert }))
 vi.mock("@/helpers/email", () => emailModule(h.sendEmail))
 vi.mock("@/helpers/captcha/verify", () => captchaModule(h.verifyCaptcha))
 vi.mock("react-email", () => reactEmailRenderModule())
@@ -49,7 +51,8 @@ beforeEach(() => {
         error: null
     }))
     h.remove.mockResolvedValue({ data: null, error: null })
-    h.create.mockResolvedValue({ id: 1 })
+    h.insert.mockImplementation(() => ({ values: h.values }))
+    h.values.mockImplementation(() => chain({}))
     h.sendEmail.mockResolvedValue({ success: true })
     vi.spyOn(crypto, "randomUUID").mockReturnValue(
         uuid as ReturnType<typeof crypto.randomUUID>
@@ -61,7 +64,7 @@ describe("processAdhesion", () => {
         const res = await processAdhesion(validAdhesionForm({ sigle: "F" }))
         expect(res.success).toBe(false)
         expect(h.upload).not.toHaveBeenCalled()
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
         expect(h.captureActionError).not.toHaveBeenCalled()
     })
 
@@ -72,11 +75,9 @@ describe("processAdhesion", () => {
             })
         )
         expect(res.success).toBe(true)
-        expect(h.create).toHaveBeenCalledWith(
+        expect(h.values).toHaveBeenCalledWith(
             expect.objectContaining({
-                data: expect.objectContaining({
-                    dateAG: new Date("2026-01-15T00:00:00.000Z")
-                })
+                dateAG: new Date("2026-01-15T00:00:00.000Z")
             })
         )
     })
@@ -96,7 +97,7 @@ describe("processAdhesion", () => {
             message: "La vérification du captcha a échoué. Veuillez réessayer."
         })
         expect(h.upload).not.toHaveBeenCalled()
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("cleans up uploaded files when a required upload fails", async () => {
@@ -112,11 +113,13 @@ describe("processAdhesion", () => {
             `${uuid}-fare/recepisse.pdf`,
             `${uuid}-fare/extraitPV.pdf`
         ])
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("cleans up and fails when the db insert throws", async () => {
-        h.create.mockRejectedValue(new Error("db down"))
+        h.values.mockImplementationOnce(() =>
+            Promise.reject(new Error("db down"))
+        )
         const res = await processAdhesion(validAdhesionForm())
         expect(res.success).toBe(false)
         expect(h.remove).toHaveBeenCalledWith([
@@ -132,7 +135,7 @@ describe("processAdhesion", () => {
         h.sendEmail.mockResolvedValue({ success: false })
         const res = await processAdhesion(validAdhesionForm())
         expect(res.success).toBe(true)
-        expect(h.create).toHaveBeenCalledOnce()
+        expect(h.insert).toHaveBeenCalledOnce()
     })
 
     it("uploads only the optional documents that are provided", async () => {
@@ -150,8 +153,8 @@ describe("processAdhesion", () => {
 
         expect(res).toEqual({ success: true })
         expect(from).toHaveBeenCalledWith("adhesion")
-        expect(h.create).toHaveBeenCalledWith({
-            data: expect.objectContaining({
+        expect(h.values).toHaveBeenCalledWith(
+            expect.objectContaining({
                 association: "Federation des Associations",
                 nomComplet: "Federation des Associations",
                 sigle: "FARE",
@@ -172,7 +175,7 @@ describe("processAdhesion", () => {
                 reglementInterieurPath: null,
                 bilanFinancierPath: null
             })
-        })
+        )
 
         const subjects = h.sendEmail.mock.calls.map((c) => c[0].subject)
         const recipients = h.sendEmail.mock.calls.map((c) => c[0].to)

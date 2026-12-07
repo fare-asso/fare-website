@@ -1,6 +1,8 @@
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { association } from "@/db/schema/association"
 import { hasPermission } from "@/helpers/permissions"
 import { createClient, getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -23,21 +25,19 @@ export async function declineAssociationAction(
     }
 
     const associationResult = await tryCatch(
-        prisma.association.findUnique({
-            where: { id }
-        })
+        db.select().from(association).where(eq(association.id, id)).limit(1)
     )
     if (!associationResult.success) {
         captureActionError(associationResult.error)
         return { success: false, error: "Échec du refus de l'association" }
     }
-    const association = associationResult.value
+    const existing = associationResult.value[0] ?? null
 
-    if (!association) {
+    if (!existing) {
         return { success: false, error: "Association introuvable" }
     }
 
-    if (association.approved) {
+    if (existing.approved) {
         return {
             success: false,
             error: "Impossible de refuser une association déjà approuvée"
@@ -45,11 +45,11 @@ export async function declineAssociationAction(
     }
 
     // Remove logo from association-pictures storage
-    if (association.logoPath.length > 0) {
+    if (existing.logoPath.length > 0) {
         const supabase = createClient(context)
         const { error: storageError } = await supabase.storage
             .from("association-pictures")
-            .remove([association.logoPath])
+            .remove([existing.logoPath])
 
         if (storageError) {
             console.error(
@@ -61,9 +61,7 @@ export async function declineAssociationAction(
 
     // Delete the pending association record
     const deleted = await tryCatch(
-        prisma.association.delete({
-            where: { id }
-        })
+        db.delete(association).where(eq(association.id, id))
     )
     if (!deleted.success) {
         captureActionError(deleted.error)

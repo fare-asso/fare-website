@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/field"
 import { FilePondInput } from "@/components/ui/filepond"
 import { TextField } from "@/components/ui/text-field"
-import type { Member } from "@/generated/prisma/client"
+import type { Member } from "@/db/schema"
 import { encodeFormPayload } from "@/lib/formPayload"
 import { type TEditMember, EditMemberSchema } from "@/schemas/members"
 

@@ -2,10 +2,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { validRemboursementRecord } from "@/test/factories/remboursement"
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
-    findUnique: vi.fn(),
+    select: vi.fn(),
     getUser: vi.fn(),
     genPdf: vi.fn(),
     download: vi.fn(),
@@ -13,9 +18,7 @@ const h = vi.hoisted(() => ({
 }))
 const from = vi.hoisted(() => vi.fn(() => ({ download: h.download })))
 
-vi.mock("@/helpers/db", () =>
-    dbModule({ remboursement: { findUnique: h.findUnique } })
-)
+vi.mock("@/db", () => dbModule({ select: h.select }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({
         storage: { from },
@@ -40,7 +43,9 @@ beforeEach(() => {
         data: new Blob([new Uint8Array([1, 2, 3])]),
         error: null
     })
-    h.findUnique.mockResolvedValue(validRemboursementRecord())
+    h.select.mockImplementation(() => ({
+        from: () => chain([validRemboursementRecord()])
+    }))
     h.genPdf.mockResolvedValue(new Uint8Array([0x25, 0x50, 0x44, 0x46]))
 })
 
@@ -51,7 +56,7 @@ describe("downloadRemboursementFolderAction", () => {
             success: false,
             error: "Authentification requise"
         })
-        expect(h.findUnique).not.toHaveBeenCalled()
+        expect(h.select).not.toHaveBeenCalled()
     })
 
     it("requires the download:remboursement-folder permission", async () => {
@@ -60,11 +65,17 @@ describe("downloadRemboursementFolderAction", () => {
             success: false,
             error: expect.stringMatching(/permission/)
         })
-        expect(h.findUnique).not.toHaveBeenCalled()
+        expect(h.select).not.toHaveBeenCalled()
     })
 
     it("captures and errors when fetching the record fails", async () => {
-        h.findUnique.mockRejectedValue(new Error("db down"))
+        h.select.mockImplementationOnce(() => ({
+            from: () => ({
+                where: () => ({
+                    limit: () => Promise.reject(new Error("db down"))
+                })
+            })
+        }))
         expect(await downloadRemboursementFolderAction(1)).toEqual({
             success: false,
             error: "Erreur lors de la création du fichier zip"
@@ -74,7 +85,7 @@ describe("downloadRemboursementFolderAction", () => {
     })
 
     it("errors when no record matches the id", async () => {
-        h.findUnique.mockResolvedValue(null)
+        h.select.mockImplementation(() => ({ from: () => chain([]) }))
         expect(await downloadRemboursementFolderAction(1)).toEqual({
             success: false,
             error: "Aucune demande de remboursement ne correspond à cet identifiant"
@@ -105,14 +116,19 @@ describe("downloadRemboursementFolderAction", () => {
     })
 
     it("downloads the RIB and justificatifs, appends the PDF, and returns a base64 zip", async () => {
-        h.findUnique.mockResolvedValue(
-            validRemboursementRecord({
-                piecesMetroBusPaths: ["marie-durand-uuid/metro-bus-1.png"],
-                justificatifsPassagersPaths: [
-                    "marie-durand-uuid/passagers-1.png"
-                ]
-            })
-        )
+        h.select.mockImplementation(() => ({
+            from: () =>
+                chain([
+                    validRemboursementRecord({
+                        piecesMetroBusPaths: [
+                            "marie-durand-uuid/metro-bus-1.png"
+                        ],
+                        justificatifsPassagersPaths: [
+                            "marie-durand-uuid/passagers-1.png"
+                        ]
+                    })
+                ])
+        }))
         const res = await downloadRemboursementFolderAction(1)
         if (!res.success) throw new Error(res.error)
         expect(res.filename).toBe("marie-durand-uuid.zip")

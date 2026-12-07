@@ -1,7 +1,9 @@
 import { type } from "arktype"
 import type { ActionAPIContext } from "astro:actions"
+import { inArray } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { btpTutorApplication } from "@/db/schema/btpTutorApplication"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -33,10 +35,11 @@ export async function bulkArchiveTutorApplicationsAction(
     }
 
     const updated = await tryCatch(
-        prisma.bTPTutorApplication.updateMany({
-            where: { id: { in: parsed.ids } },
-            data: { archived: parsed.archive ? new Date() : null }
-        })
+        db
+            .update(btpTutorApplication)
+            .set({ archived: parsed.archive ? new Date() : null })
+            .where(inArray(btpTutorApplication.id, parsed.ids))
+            .returning({ id: btpTutorApplication.id })
     )
     if (!updated.success) {
         captureActionError(updated.error)
@@ -48,5 +51,5 @@ export async function bulkArchiveTutorApplicationsAction(
         }
     }
 
-    return { success: true, value: { count: updated.value.count } }
+    return { success: true, value: { count: updated.value.length } }
 }

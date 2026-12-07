@@ -3,10 +3,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { imageFile, pdfFile } from "@/test/factories/files"
 import { validAddMember } from "@/test/factories/members"
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
-    create: vi.fn(),
+    insert: vi.fn(),
+    values: vi.fn(),
     getUser: vi.fn(),
     upload: vi.fn(),
     remove: vi.fn(),
@@ -16,7 +22,7 @@ const from = vi.hoisted(() =>
     vi.fn(() => ({ upload: h.upload, remove: h.remove }))
 )
 
-vi.mock("@/helpers/db", () => dbModule({ member: { create: h.create } }))
+vi.mock("@/db", () => dbModule({ insert: h.insert }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({
         storage: { from },
@@ -33,7 +39,8 @@ beforeEach(() => {
         data: { path: "uuid-lea.png" },
         error: null
     })
-    h.create.mockResolvedValue({ id: 1 })
+    h.insert.mockImplementation(() => ({ values: h.values }))
+    h.values.mockImplementation(() => chain({}))
     h.remove.mockResolvedValue({ error: null })
 })
 
@@ -46,7 +53,7 @@ describe("addMemberAction", () => {
             error: "Authentification requise"
         })
         expect(h.upload).not.toHaveBeenCalled()
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("requires the create:member permission", async () => {
@@ -55,7 +62,7 @@ describe("addMemberAction", () => {
         expect(res.success).toBe(false)
         if (!res.success) expect(res.error).toMatch(/permission/)
         expect(h.upload).not.toHaveBeenCalled()
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("rejects an invalid payload", async () => {
@@ -67,7 +74,7 @@ describe("addMemberAction", () => {
             error: "Un ou plusieurs champs sont invalides."
         })
         expect(h.upload).not.toHaveBeenCalled()
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("rejects a non-image picture", async () => {
@@ -89,11 +96,13 @@ describe("addMemberAction", () => {
             error: "Échec de l'upload de la photo."
         })
         expect(h.captureActionError).toHaveBeenCalledOnce()
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("removes the uploaded picture when the db insert throws", async () => {
-        h.create.mockRejectedValue(new Error("db down"))
+        h.values.mockImplementationOnce(() =>
+            Promise.reject(new Error("db down"))
+        )
         const res = await addMemberAction(validAddMember())
         expect(res).toEqual({
             success: false,
@@ -116,8 +125,8 @@ describe("addMemberAction", () => {
         expect(uploadName).toMatch(/^lea-[0-9a-f]{8}\.png$/)
         expect(uploadFile).toBe(input.picture)
         expect(uploadOpts).toEqual({ contentType: input.picture.type })
-        expect(h.create).toHaveBeenCalledWith({
-            data: expect.objectContaining({
+        expect(h.values).toHaveBeenCalledWith(
+            expect.objectContaining({
                 firstName: "Lea",
                 lastName: "Martin",
                 position: "Tresoriere",
@@ -127,7 +136,7 @@ describe("addMemberAction", () => {
                 instagramUrl: null,
                 twitterUrl: null
             })
-        })
+        )
         expect(h.captureActionError).not.toHaveBeenCalled()
     })
 })

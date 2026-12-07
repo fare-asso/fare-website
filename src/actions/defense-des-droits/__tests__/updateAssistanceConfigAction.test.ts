@@ -2,25 +2,38 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { assistanceConfigRecord } from "@/test/factories/assistance"
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
-    findFirst: vi.fn(),
+    execute: vi.fn(),
+    select: vi.fn(),
     update: vi.fn(),
-    create: vi.fn(),
+    setConfig: vi.fn(),
+    insert: vi.fn(),
+    values: vi.fn(),
     getUser: vi.fn(),
     captureActionError: vi.fn()
 }))
 
-vi.mock("@/helpers/db", () =>
-    dbModule({
-        assistanceConfig: {
-            findFirst: h.findFirst,
-            update: h.update,
-            create: h.create
-        }
-    })
+// Transaction client driving the real `saveAssistanceConfig` helper.
+const tx = vi.hoisted(() => ({
+    execute: h.execute,
+    select: h.select,
+    update: h.update,
+    insert: h.insert
+}))
+const transaction = vi.hoisted(() =>
+    vi.fn((cb: (client: typeof tx) => Promise<unknown>): Promise<unknown> =>
+        cb(tx)
+    )
 )
+
+vi.mock("@/db", () => dbModule({ transaction }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({ getUserWithPermissions: h.getUser })
 )
@@ -31,10 +44,19 @@ import { updateAssistanceConfig } from "../updateAssistanceConfigAction"
 const valid = { recipientEmail: "new@fare-asso.fr", delay: "24h" }
 
 beforeEach(() => {
-    h.findFirst.mockReset()
+    h.execute.mockReset()
+    h.select.mockReset()
     h.update.mockReset()
-    h.create.mockReset()
+    h.setConfig.mockReset()
+    h.insert.mockReset()
+    h.values.mockReset()
     h.getUser.mockResolvedValue(mockUser(["access:defense-droits"]))
+    h.execute.mockResolvedValue(undefined)
+    h.select.mockImplementation(() => ({ from: () => chain([]) }))
+    h.update.mockImplementation(() => ({ set: h.setConfig }))
+    h.setConfig.mockImplementation(() => chain({}))
+    h.insert.mockImplementation(() => ({ values: h.values }))
+    h.values.mockImplementation(() => chain([{}]))
 })
 
 describe("updateAssistanceConfig — authorisation", () => {
@@ -45,7 +67,7 @@ describe("updateAssistanceConfig — authorisation", () => {
             success: false,
             error: "Authentification requise"
         })
-        expect(h.update).not.toHaveBeenCalled()
+        expect(transaction).not.toHaveBeenCalled()
         expect(h.captureActionError).not.toHaveBeenCalled()
     })
 
@@ -53,8 +75,7 @@ describe("updateAssistanceConfig — authorisation", () => {
         h.getUser.mockResolvedValue(mockUser([]))
         const res = await updateAssistanceConfig(valid)
         expect(res.success).toBe(false)
-        expect(h.update).not.toHaveBeenCalled()
-        expect(h.create).not.toHaveBeenCalled()
+        expect(transaction).not.toHaveBeenCalled()
         expect(h.captureActionError).not.toHaveBeenCalled()
     })
 })
@@ -66,7 +87,7 @@ describe("updateAssistanceConfig — validation", () => {
             delay: "24h"
         })
         expect(res.success).toBe(false)
-        expect(h.update).not.toHaveBeenCalled()
+        expect(transaction).not.toHaveBeenCalled()
     })
 
     it("rejects an empty delay", async () => {
@@ -75,36 +96,45 @@ describe("updateAssistanceConfig — validation", () => {
             delay: ""
         })
         expect(res.success).toBe(false)
+        expect(transaction).not.toHaveBeenCalled()
     })
 })
 
 describe("updateAssistanceConfig — persistence", () => {
-    it("updates the existing row and revalidates", async () => {
-        h.findFirst.mockResolvedValue(assistanceConfigRecord({ id: 7 }))
+    it("updates the existing row", async () => {
+        h.select.mockImplementation(() => ({
+            from: () => chain([assistanceConfigRecord({ id: 7 })])
+        }))
         const res = await updateAssistanceConfig(valid)
 
         expect(res).toEqual({ success: true })
-        expect(h.update).toHaveBeenCalledWith({
-            where: { id: 7 },
-            data: { recipientEmail: "new@fare-asso.fr", delay: "24h" }
+        expect(h.execute).toHaveBeenCalledOnce()
+        expect(h.setConfig).toHaveBeenCalledWith({
+            recipientEmail: "new@fare-asso.fr",
+            delay: "24h"
         })
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("creates the row when none exists", async () => {
-        h.findFirst.mockResolvedValue(null)
         const res = await updateAssistanceConfig(valid)
 
         expect(res).toEqual({ success: true })
-        expect(h.create).toHaveBeenCalledWith({
-            data: { recipientEmail: "new@fare-asso.fr", delay: "24h" }
+        expect(h.execute).toHaveBeenCalledOnce()
+        expect(h.values).toHaveBeenCalledWith({
+            recipientEmail: "new@fare-asso.fr",
+            delay: "24h"
         })
         expect(h.update).not.toHaveBeenCalled()
     })
 
     it("captures and fails when the write throws", async () => {
-        h.findFirst.mockResolvedValue(assistanceConfigRecord({ id: 7 }))
-        h.update.mockRejectedValue(new Error("db down"))
+        h.select.mockImplementation(() => ({
+            from: () => chain([assistanceConfigRecord({ id: 7 })])
+        }))
+        h.setConfig.mockImplementationOnce(() => ({
+            where: () => Promise.reject(new Error("db down"))
+        }))
         const res = await updateAssistanceConfig(valid)
 
         expect(res).toEqual({

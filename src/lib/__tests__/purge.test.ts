@@ -2,6 +2,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
 
+/**
+ * The purge queries dispatch on the drizzle table they target; the schema
+ * tables are not mocked, so the registered `drizzle:Name` symbol routes each
+ * builder chain (same lookup `getTableName` from "drizzle-orm" performs).
+ */
+type MockTable = Record<symbol, unknown>
+
+const tableNames = vi.hoisted(() => ({
+    name: Symbol.for("drizzle:Name"),
+    of: (table: MockTable): string => table[tableNames.name] as string
+}))
+
 const h = vi.hoisted(() => ({
     qDelete: vi.fn(),
     bagadUpdate: vi.fn(),
@@ -15,13 +27,38 @@ const h = vi.hoisted(() => ({
 }))
 const from = vi.hoisted(() => vi.fn(() => ({ remove: h.remove })))
 
-vi.mock("@/helpers/db", () =>
+vi.mock("@/db", () =>
     dbModule({
-        bTPTutorQuestion: { deleteMany: h.qDelete },
-        bagadAssoTicket: { updateMany: h.bagadUpdate },
-        bTPTutorApplication: { findMany: h.appFind, updateMany: h.appUpdate },
-        adhesion: { findMany: h.adhFind, deleteMany: h.adhDelete },
-        association: { updateMany: h.assocUpdate }
+        delete: vi.fn((table: MockTable) => ({
+            where: vi.fn(() => ({
+                returning: vi.fn(() =>
+                    tableNames.of(table) === "Adhesion"
+                        ? h.adhDelete()
+                        : h.qDelete()
+                )
+            }))
+        })),
+        update: vi.fn((table: MockTable) => ({
+            set: (data: unknown) => ({
+                where: () =>
+                    tableNames.of(table) === "Association"
+                        ? h.assocUpdate(data)
+                        : {
+                              returning: () =>
+                                  tableNames.of(table) === "BagadAssoTicket"
+                                      ? h.bagadUpdate(data)
+                                      : h.appUpdate(data)
+                          }
+            })
+        })),
+        select: vi.fn(() => ({
+            from: (table: MockTable) => ({
+                where: () =>
+                    tableNames.of(table) === "Adhesion"
+                        ? h.adhFind()
+                        : h.appFind()
+            })
+        }))
     })
 )
 vi.mock("@/helpers/supabase/astro", () =>
@@ -33,12 +70,12 @@ import { runPurge } from "../purge"
 
 beforeEach(() => {
     vi.clearAllMocks()
-    h.qDelete.mockResolvedValue({ count: 2 })
-    h.bagadUpdate.mockResolvedValue({ count: 1 })
+    h.qDelete.mockResolvedValue([{ id: 1 }, { id: 2 }])
+    h.bagadUpdate.mockResolvedValue([{ id: 3 }])
     h.appFind.mockResolvedValue([
         { id: 1, cvPath: "a/cv.pdf", mlPath: "a/ml.pdf" }
     ])
-    h.appUpdate.mockResolvedValue({ count: 1 })
+    h.appUpdate.mockResolvedValue([{ id: 1 }])
     h.adhFind.mockResolvedValue([
         {
             id: 5,
@@ -52,8 +89,8 @@ beforeEach(() => {
             photosPaths: ["f/p1.jpg", "f/p2.jpg"]
         }
     ])
-    h.adhDelete.mockResolvedValue({ count: 1 })
-    h.assocUpdate.mockResolvedValue({ count: 1 })
+    h.adhDelete.mockResolvedValue([{ id: 5 }])
+    h.assocUpdate.mockResolvedValue({})
     h.remove.mockResolvedValue({ data: [], error: null })
 })
 
@@ -71,9 +108,7 @@ describe("runPurge", () => {
     it("anonymises Bagad'Asso tickets, keeping the stats fields", async () => {
         await runPurge()
         expect(h.bagadUpdate).toHaveBeenCalledTimes(1)
-        const arg = h.bagadUpdate.mock.calls[0][0]
-        expect(arg.where.firstName).toEqual({ not: "<redacted>" })
-        expect(arg.data).toEqual({
+        expect(h.bagadUpdate).toHaveBeenCalledWith({
             firstName: "<redacted>",
             lastName: "<redacted>",
             position: "<redacted>",
@@ -83,8 +118,9 @@ describe("runPurge", () => {
             eventAddr: "<redacted>"
         })
         // stats kept: no association / equipment / dates in the cleared data
-        expect(arg.data).not.toHaveProperty("equipments")
-        expect(arg.data).not.toHaveProperty("association")
+        const data = h.bagadUpdate.mock.calls[0][0] as Record<string, unknown>
+        expect(data).not.toHaveProperty("equipments")
+        expect(data).not.toHaveProperty("association")
     })
 
     it("removes BTP files then anonymises the rows (no full delete)", async () => {
@@ -92,14 +128,11 @@ describe("runPurge", () => {
         expect(from).toHaveBeenCalledWith("btp-tutor-application")
         expect(h.remove).toHaveBeenCalledWith(["a/cv.pdf", "a/ml.pdf"])
         expect(h.appUpdate).toHaveBeenCalledWith({
-            where: { id: { in: [1] } },
-            data: {
-                firstName: "<redacted>",
-                lastName: "<redacted>",
-                email: "<redacted>",
-                cvPath: "<redacted>",
-                mlPath: "<redacted>"
-            }
+            firstName: "<redacted>",
+            lastName: "<redacted>",
+            email: "<redacted>",
+            cvPath: "<redacted>",
+            mlPath: "<redacted>"
         })
     })
 
@@ -113,10 +146,7 @@ describe("runPurge", () => {
             "f/p1.jpg",
             "f/p2.jpg"
         ])
-        expect(h.assocUpdate).toHaveBeenCalledWith({
-            where: { adhesionId: { in: [5] } },
-            data: { adhesionId: null }
-        })
+        expect(h.assocUpdate).toHaveBeenCalledWith({ adhesionId: null })
         expect(h.assocUpdate.mock.invocationCallOrder[0]).toBeLessThan(
             h.adhDelete.mock.invocationCallOrder[0]
         )
@@ -150,7 +180,7 @@ describe("runPurge", () => {
     })
 
     it("captures a storage error but still anonymises the rows", async () => {
-        h.remove.mockResolvedValue({ data: null, error: new Error("storage") })
+        h.remove.mockRejectedValue(new Error("storage"))
         expect((await runPurge()).btpApplications).toBe(1)
         expect(h.capture).toHaveBeenCalled()
         expect(h.appUpdate).toHaveBeenCalled()

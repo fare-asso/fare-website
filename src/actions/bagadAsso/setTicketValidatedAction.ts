@@ -1,7 +1,9 @@
 import { type } from "arktype"
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { bagadAssoTicket } from "@/db/schema/bagadAssoTicket"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -37,14 +39,10 @@ export async function setTicketValidatedAction(
     }
 
     const result = await tryCatch(
-        prisma.bagadAssoTicket.update({
-            where: {
-                id: data.ticketId
-            },
-            data: {
-                validated: data.validated ? new Date() : null
-            }
-        })
+        db
+            .update(bagadAssoTicket)
+            .set({ validated: data.validated ? new Date() : null })
+            .where(eq(bagadAssoTicket.id, data.ticketId))
     )
     if (!result.success) {
         captureActionError(result.error)

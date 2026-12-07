@@ -104,15 +104,15 @@ Permissions follow the pattern: `<action>:<resource>`
 
 ## Database Seeding
 
-### Recommended Method: Prisma Seed Script
+### Recommended Method: Drizzle Seed Script
 
-The easiest way to seed all permissions is to use the Prisma seed script:
+The easiest way to seed all permissions is to use the Drizzle seed script:
 
 ```bash
-upm prisma db seed
+upm run db:seed
 ```
 
-This will automatically create or update all permissions defined in `prisma/seed.ts`. The script uses `upsert` to avoid duplicate entries and updates existing permissions if their details have changed.
+This will automatically create or update all permissions defined in `src/db/permissions.ts`. The script uses `onConflictDoUpdate` to avoid duplicate entries and updates existing permissions if their details have changed. It also prunes permissions (and their assignments) that no longer exist in the codebase.
 
 ### Alternative Method: Direct SQL
 

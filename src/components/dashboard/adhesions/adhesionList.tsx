@@ -1,6 +1,6 @@
 import { FileTextIcon } from "lucide-react"
 
-import type { Adhesion } from "@/generated/prisma/client"
+import type { Adhesion } from "@/db/schema"
 
 import AdhesionCard from "./adhesionCard"
 

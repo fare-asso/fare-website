@@ -1,38 +1,31 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
-    deleteMany: vi.fn(),
-    createMany: vi.fn(),
+    deleteFn: vi.fn(),
+    insert: vi.fn(),
+    values: vi.fn(),
     getUser: vi.fn(),
     captureActionError: vi.fn()
 }))
 type Tx = {
-    userPermission: {
-        deleteMany: ReturnType<typeof vi.fn>
-        createMany: ReturnType<typeof vi.fn>
-    }
+    delete: ReturnType<typeof vi.fn>
+    insert: ReturnType<typeof vi.fn>
 }
 const transaction = vi.hoisted(() =>
-    vi.fn(<T>(cb: (tx: Tx) => Promise<T>): Promise<T> =>
-        cb({
-            userPermission: {
-                deleteMany: h.deleteMany,
-                createMany: h.createMany
-            }
-        })
+    vi.fn((cb: (tx: Tx) => Promise<unknown>): Promise<unknown> =>
+        cb({ delete: h.deleteFn, insert: h.insert })
     )
 )
 
-vi.mock("@/helpers/db", () => {
-    const client: Record<string, unknown> = {}
-    // `$transaction` is a Prisma client method name; set it dynamically to
-    // keep it off an object-literal identifier.
-    Reflect.set(client, "$transaction", transaction)
-    return dbModule(client)
-})
+vi.mock("@/db", () => dbModule({ transaction }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({ getUserWithPermissions: h.getUser })
 )
@@ -42,8 +35,9 @@ import { updateUserPermissions } from "../updateUserPermissions"
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["edit:user-permissions"]))
-    h.deleteMany.mockResolvedValue({ count: 0 })
-    h.createMany.mockResolvedValue({ count: 2 })
+    h.deleteFn.mockImplementation(() => ({ where: () => chain({}) }))
+    h.insert.mockImplementation(() => ({ values: h.values }))
+    h.values.mockImplementation(() => chain({}))
 })
 
 describe("updateUserPermissions", () => {
@@ -78,15 +72,21 @@ describe("updateUserPermissions", () => {
             permissions: [1, 2]
         })
         expect(res).toEqual({ success: true })
-        expect(h.deleteMany).toHaveBeenCalledWith({
-            where: { userId: "u2" }
+        expect(h.deleteFn).toHaveBeenCalledOnce()
+        expect(h.insert).toHaveBeenCalledOnce()
+        expect(h.values).toHaveBeenCalledWith([
+            { userId: "u2", permissionId: 1 },
+            { userId: "u2", permissionId: 2 }
+        ])
+    })
+
+    it("allows removing every permission", async () => {
+        const res = await updateUserPermissions({
+            userId: "u2",
+            permissions: []
         })
-        expect(h.createMany).toHaveBeenCalledWith({
-            data: [
-                { userId: "u2", permissionId: 1 },
-                { userId: "u2", permissionId: 2 }
-            ],
-            skipDuplicates: true
-        })
+        expect(res).toEqual({ success: true })
+        expect(h.deleteFn).toHaveBeenCalledOnce()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 })

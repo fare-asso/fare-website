@@ -1,4 +1,4 @@
-import type { Instance } from "@/generated/prisma/client"
+import type { Instance } from "@/db/schema"
 import type { TAddInstance, TEditInstance } from "@/schemas/instance"
 
 export function validAddInstance(

@@ -3,11 +3,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { imageFile, pdfFile } from "@/test/factories/files"
 import { validEditPartenaire } from "@/test/factories/partenaires"
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
-    findUnique: vi.fn(),
+    select: vi.fn(),
     update: vi.fn(),
+    setPartenaire: vi.fn(),
     getUser: vi.fn(),
     storageUpload: vi.fn(),
     storageRemove: vi.fn(),
@@ -17,11 +23,7 @@ const from = vi.hoisted(() =>
     vi.fn(() => ({ upload: h.storageUpload, remove: h.storageRemove }))
 )
 
-vi.mock("@/helpers/db", () =>
-    dbModule({
-        partenaire: { findUnique: h.findUnique, update: h.update }
-    })
-)
+vi.mock("@/db", () => dbModule({ select: h.select, update: h.update }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({
         storage: { from },
@@ -34,17 +36,15 @@ import { editPartenaireAction } from "../editPartenaireAction"
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["edit:partner"]))
-    h.findUnique.mockResolvedValue({ logoPath: "old-uuid.png" })
+    h.select.mockImplementation(() => ({
+        from: () => chain([{ logoPath: "old-uuid.png" }])
+    }))
     h.storageUpload.mockImplementation((path: string) =>
         Promise.resolve({ data: { path }, error: null })
     )
     h.storageRemove.mockResolvedValue({ data: [], error: null })
-    h.update.mockResolvedValue({
-        id: 1,
-        name: "ACME",
-        description: "ok",
-        logoPath: "old-uuid.png"
-    })
+    h.update.mockImplementation(() => ({ set: h.setPartenaire }))
+    h.setPartenaire.mockImplementation(() => chain({}))
 })
 
 describe("editPartenaireAction", () => {
@@ -72,7 +72,7 @@ describe("editPartenaireAction", () => {
             success: false,
             error: "Un ou plusieurs champs sont invalides."
         })
-        expect(h.findUnique).not.toHaveBeenCalled()
+        expect(h.select).not.toHaveBeenCalled()
     })
 
     it("rejects an empty name", async () => {
@@ -83,7 +83,7 @@ describe("editPartenaireAction", () => {
             success: false,
             error: "Un ou plusieurs champs sont invalides."
         })
-        expect(h.findUnique).not.toHaveBeenCalled()
+        expect(h.select).not.toHaveBeenCalled()
     })
 
     it("rejects a description over 1000 characters", async () => {
@@ -94,7 +94,7 @@ describe("editPartenaireAction", () => {
             success: false,
             error: "Un ou plusieurs champs sont invalides."
         })
-        expect(h.findUnique).not.toHaveBeenCalled()
+        expect(h.select).not.toHaveBeenCalled()
     })
 
     it("rejects a non-image logo", async () => {
@@ -105,11 +105,11 @@ describe("editPartenaireAction", () => {
             success: false,
             error: "Un ou plusieurs champs sont invalides."
         })
-        expect(h.findUnique).not.toHaveBeenCalled()
+        expect(h.select).not.toHaveBeenCalled()
     })
 
     it("returns an error when the partenaire does not exist", async () => {
-        h.findUnique.mockResolvedValue(null)
+        h.select.mockImplementation(() => ({ from: () => chain([]) }))
         const res = await editPartenaireAction(validEditPartenaire())
         expect(res).toEqual({
             success: false,
@@ -123,13 +123,10 @@ describe("editPartenaireAction", () => {
         expect(res).toEqual({ success: true })
         expect(h.storageUpload).not.toHaveBeenCalled()
         expect(h.storageRemove).not.toHaveBeenCalled()
-        expect(h.update).toHaveBeenCalledWith({
-            where: { id: 1 },
-            data: {
-                name: "ACME",
-                description: "Un partenaire de la Federation.",
-                logoPath: "old-uuid.png"
-            }
+        expect(h.setPartenaire).toHaveBeenCalledWith({
+            name: "ACME",
+            description: "Un partenaire de la Federation.",
+            logoPath: "old-uuid.png"
         })
     })
 
@@ -165,7 +162,9 @@ describe("editPartenaireAction", () => {
     })
 
     it("captures and fails when the db update throws", async () => {
-        h.update.mockRejectedValue(new Error("db down"))
+        h.setPartenaire.mockImplementationOnce(() => ({
+            where: () => Promise.reject(new Error("db down"))
+        }))
         const res = await editPartenaireAction(validEditPartenaire())
         expect(res).toEqual({
             success: false,
@@ -192,18 +191,17 @@ describe("editPartenaireAction", () => {
         expect(file).toBe(logo)
         expect(opts).toEqual({ contentType: logo.type })
         expect(h.storageRemove).toHaveBeenCalledWith(["old-uuid.png"])
-        expect(h.update).toHaveBeenCalledWith({
-            where: { id: 7 },
-            data: {
-                name: "New ACME",
-                description: "New description",
-                logoPath: path
-            }
+        expect(h.setPartenaire).toHaveBeenCalledWith({
+            name: "New ACME",
+            description: "New description",
+            logoPath: path
         })
     })
 
     it("skips the remove when the previous logoPath is empty", async () => {
-        h.findUnique.mockResolvedValue({ logoPath: "" })
+        h.select.mockImplementation(() => ({
+            from: () => chain([{ logoPath: "" }])
+        }))
         const res = await editPartenaireAction(
             validEditPartenaire({ logo: imageFile("new.png") })
         )

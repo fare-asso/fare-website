@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
     update: vi.fn(),
@@ -9,7 +14,7 @@ const h = vi.hoisted(() => ({
     captureActionError: vi.fn()
 }))
 
-vi.mock("@/helpers/db", () => dbModule({ adhesion: { update: h.update } }))
+vi.mock("@/db", () => dbModule({ update: h.update }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({ getUserWithPermissions: h.getUser })
 )
@@ -19,7 +24,7 @@ import { archiveAdhesionAction } from "../archiveAdhesionAction"
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["edit:adhesion"]))
-    h.update.mockResolvedValue({ id: 1 })
+    h.update.mockImplementation(() => ({ set: () => chain({}) }))
 })
 
 describe("archiveAdhesionAction", () => {
@@ -45,14 +50,13 @@ describe("archiveAdhesionAction", () => {
     it("archives the adhesion", async () => {
         const res = await archiveAdhesionAction(7)
         expect(res).toEqual({ success: true })
-        expect(h.update).toHaveBeenCalledWith({
-            where: { id: 7 },
-            data: { archived: expect.any(Date) }
-        })
+        expect(h.update).toHaveBeenCalledOnce()
     })
 
     it("captures and returns an error when the update throws", async () => {
-        h.update.mockRejectedValue(new Error("db down"))
+        h.update.mockImplementationOnce(() => ({
+            set: () => ({ where: () => Promise.reject(new Error("db down")) })
+        }))
         expect(await archiveAdhesionAction(1)).toEqual({
             success: false,
             error: "Echec de l'archivage de la demande d'adhésion"

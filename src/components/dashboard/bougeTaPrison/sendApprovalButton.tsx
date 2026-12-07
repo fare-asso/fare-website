@@ -5,7 +5,7 @@ import { toast } from "sonner"
 
 import LoadingRing from "@/components/dashboard/loadingRing"
 import { Button } from "@/components/ui/button"
-import type { BTPTutorApplication } from "@/generated/prisma/client"
+import type { BTPTutorApplication } from "@/db/schema"
 
 export default function SendApprovalButton({
     application

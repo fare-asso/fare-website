@@ -3,8 +3,9 @@ import { render } from "react-email"
 import { isDevelopment } from "std-env"
 
 import { NewBagadAssoSuggestion } from "@/../emails/bagadasso/new-suggestion"
+import { db } from "@/db"
+import { bagadAssoSuggestion } from "@/db/schema/bagadAssoSuggestion"
 import { verifyCaptcha } from "@/helpers/captcha/verify"
-import prisma from "@/helpers/db"
 import { sendEmail } from "@/helpers/email"
 import type { ActionResult } from "@/lib/action"
 import { captureActionError } from "@/lib/sentry"
@@ -42,8 +43,9 @@ export async function submitSuggestionAction(
     }
 
     const created = await tryCatch(
-        prisma.bagadAssoSuggestion.create({
-            data: {
+        db
+            .insert(bagadAssoSuggestion)
+            .values({
                 equipmentName: data.equipmentName,
                 equipmentType: data.equipmentType,
                 referenceUrl: data.referenceUrl || null,
@@ -53,8 +55,8 @@ export async function submitSuggestionAction(
                 position: data.position,
                 contactEmail: data.contactEmail,
                 details: data.details
-            }
-        })
+            })
+            .returning()
     )
     if (!created.success) {
         captureActionError(created.error)
@@ -63,7 +65,7 @@ export async function submitSuggestionAction(
             error: "Échec de l'envoi de la suggestion. Veuillez réessayer."
         }
     }
-    const suggestion = created.value
+    const [suggestion] = created.value
 
     // Email is best-effort: the suggestion has already been persisted.
     await sendEmail({

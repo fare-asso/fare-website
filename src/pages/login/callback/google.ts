@@ -3,7 +3,8 @@ import type { APIRoute } from "astro"
 import { render } from "react-email"
 
 import NewGoogleUserTemplate from "@/../emails/new-google-user"
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { user as userTable } from "@/db/schema"
 import { sendEmail } from "@/helpers/email"
 import { requestOrigin } from "@/helpers/requestOrigin"
 import { createClient } from "@/helpers/supabase/astro"
@@ -56,20 +57,24 @@ async function upsertUserProfile(supabase: SupabaseClient): Promise<void> {
     const profilePicture = avatarUrl || pictureUrl
     const fullName = user.user_metadata?.full_name as string | undefined
 
+    // Without fresh metadata a `DO UPDATE SET` would be empty (invalid
+    // SQL) — leave the existing row untouched on conflict in that case.
+    const insert = db.insert(userTable).values({
+        id: user.id,
+        email: user.email,
+        name: fullName,
+        image: profilePicture
+    })
     const upsertResult = await tryCatch(
-        prisma.user.upsert({
-            where: { id: user.id },
-            create: {
-                id: user.id,
-                email: user.email,
-                name: fullName,
-                image: profilePicture
-            },
-            update: {
-                ...(fullName ? { name: fullName } : {}),
-                ...(profilePicture ? { image: profilePicture } : {})
-            }
-        })
+        fullName || profilePicture
+            ? insert.onConflictDoUpdate({
+                  target: userTable.id,
+                  set: {
+                      ...(fullName ? { name: fullName } : {}),
+                      ...(profilePicture ? { image: profilePicture } : {})
+                  }
+              })
+            : insert.onConflictDoNothing()
     )
     if (!upsertResult.success) {
         captureActionError(upsertResult.error)

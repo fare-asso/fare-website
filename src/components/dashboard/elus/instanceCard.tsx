@@ -6,7 +6,7 @@ import { MdDragIndicator } from "react-icons/md"
 
 import DeleteInstanceButton from "@/components/dashboard/elus/deleteInstanceButton"
 import EditInstanceButton from "@/components/dashboard/elus/editInstanceButton"
-import type { Instance } from "@/generated/prisma/client"
+import type { Instance } from "@/db/schema"
 
 type InstanceWithCount = Instance & {
     _count: { conseils: number }

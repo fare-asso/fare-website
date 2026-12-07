@@ -2,8 +2,10 @@ import { randomUUID } from "node:crypto"
 
 import { type } from "arktype"
 import type { ActionAPIContext } from "astro:actions"
+import { and, eq, isNull } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { bagadAssoEquipment } from "@/db/schema/bagadAssoEquipment"
 import { hasPermission } from "@/helpers/permissions"
 import {
     createAdminClient,
@@ -39,10 +41,16 @@ export async function editEquipmentAction(
     }
 
     const current = await tryCatch(
-        prisma.bagadAssoEquipment.findUnique({
-            where: { id: data.id, deletedAt: null },
-            select: { imagePath: true }
-        })
+        db
+            .select({ imagePath: bagadAssoEquipment.imagePath })
+            .from(bagadAssoEquipment)
+            .where(
+                and(
+                    eq(bagadAssoEquipment.id, data.id),
+                    isNull(bagadAssoEquipment.deletedAt)
+                )
+            )
+            .limit(1)
     )
     if (!current.success) {
         captureActionError(current.error)
@@ -51,12 +59,13 @@ export async function editEquipmentAction(
             error: "Échec de la récupération de l'équipement."
         }
     }
-    if (current.value === null) {
+    const [currentRow] = current.value
+    if (currentRow == null) {
         return { success: false, error: "Équipement non trouvé." }
     }
 
     const supabase = createAdminClient()
-    const oldImagePath = current.value.imagePath
+    const oldImagePath = currentRow.imagePath
     let imagePath = oldImagePath
     // Track a fresh upload so we can roll it back if the DB write fails.
     let uploadedPath: string | null = null
@@ -80,16 +89,21 @@ export async function editEquipmentAction(
     }
 
     const updated = await tryCatch(
-        prisma.bagadAssoEquipment.update({
-            where: { id: data.id, deletedAt: null },
-            data: {
+        db
+            .update(bagadAssoEquipment)
+            .set({
                 name: data.name,
                 category: data.category,
                 deposit: data.deposit,
                 quantity: data.quantity,
                 imagePath
-            }
-        })
+            })
+            .where(
+                and(
+                    eq(bagadAssoEquipment.id, data.id),
+                    isNull(bagadAssoEquipment.deletedAt)
+                )
+            )
     )
     if (!updated.success) {
         captureActionError(updated.error)

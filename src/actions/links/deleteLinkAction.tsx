@@ -1,6 +1,8 @@
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { linkItem } from "@/db/schema/linkItem"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -22,7 +24,9 @@ export async function deleteLinkAction(
         }
     }
 
-    const deleted = await tryCatch(prisma.linkItem.delete({ where: { id } }))
+    const deleted = await tryCatch(
+        db.delete(linkItem).where(eq(linkItem.id, id))
+    )
     if (!deleted.success) {
         captureActionError(deleted.error)
         return { success: false, error: "Echec de la suppression du lien" }

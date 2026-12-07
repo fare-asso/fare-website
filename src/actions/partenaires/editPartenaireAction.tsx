@@ -2,8 +2,10 @@ import { randomUUID } from "node:crypto"
 
 import { type } from "arktype"
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { partenaire } from "@/db/schema/partenaire"
 import { hasPermission } from "@/helpers/permissions"
 import { createClient, getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -38,10 +40,11 @@ export async function editPartenaireAction(
     const supabase = createClient(context)
 
     const current = await tryCatch(
-        prisma.partenaire.findUnique({
-            where: { id: data.id },
-            select: { logoPath: true }
-        })
+        db
+            .select({ logoPath: partenaire.logoPath })
+            .from(partenaire)
+            .where(eq(partenaire.id, data.id))
+            .limit(1)
     )
     if (!current.success) {
         captureActionError(current.error)
@@ -51,11 +54,12 @@ export async function editPartenaireAction(
         }
     }
 
-    if (current.value === null) {
+    const currentPartenaire = current.value[0] ?? null
+    if (currentPartenaire === null) {
         return { success: false, error: "Partenaire introuvable." }
     }
 
-    let logoPath = current.value.logoPath
+    let logoPath = currentPartenaire.logoPath
 
     if (data.logo) {
         const fileExt = data.logo.name.split(".").pop() ?? "bin"
@@ -71,24 +75,24 @@ export async function editPartenaireAction(
         }
         logoPath = upload.value.path
 
-        if (current.value.logoPath.length > 0) {
+        if (currentPartenaire.logoPath.length > 0) {
             await tryCatch(
                 supabase.storage
                     .from("partner-pictures")
-                    .remove([current.value.logoPath])
+                    .remove([currentPartenaire.logoPath])
             )
         }
     }
 
     const updated = await tryCatch(
-        prisma.partenaire.update({
-            where: { id: data.id },
-            data: {
+        db
+            .update(partenaire)
+            .set({
                 name: data.name,
                 description: data.description,
                 logoPath
-            }
-        })
+            })
+            .where(eq(partenaire.id, data.id))
     )
     if (!updated.success) {
         captureActionError(updated.error)

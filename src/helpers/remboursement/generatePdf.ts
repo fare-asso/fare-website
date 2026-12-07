@@ -4,7 +4,7 @@ import path from "node:path"
 import { format } from "date-fns"
 import { PDFDocument, type PDFPage, rgb, StandardFonts } from "pdf-lib"
 
-import type { Remboursement } from "@/generated/prisma/client"
+import type { Remboursement } from "@/db/schema/remboursement"
 
 const WIDTH = 595.28
 const HEIGHT = 841.89
@@ -190,21 +190,24 @@ export async function generateRemboursementPdfFromRecord(
     yPosition -= 20
 
     addSectionTitle("- PIÈCES JOINTES AU DOSSIER -")
+    const justificatifsPaths = record.justificatifsPaths ?? []
+    const piecesMetroBusPaths = record.piecesMetroBusPaths ?? []
+    const justificatifsPassagersPaths = record.justificatifsPassagersPaths ?? []
     addField("RIB", record.ribPath ? "1 fichier (rib)" : "Aucun")
     addField(
         "Justificatifs principaux",
-        `${record.justificatifsPaths.length} fichier(s)`
+        `${justificatifsPaths.length} fichier(s)`
     )
-    if (record.piecesMetroBusPaths.length > 0) {
+    if (piecesMetroBusPaths.length > 0) {
         addField(
             "Justificatifs métro / bus complémentaires",
-            `${record.piecesMetroBusPaths.length} fichier(s)`
+            `${piecesMetroBusPaths.length} fichier(s)`
         )
     }
-    if (record.justificatifsPassagersPaths.length > 0) {
+    if (justificatifsPassagersPaths.length > 0) {
         addField(
             "Justificatifs passagers (photo / attestations)",
-            `${record.justificatifsPassagersPaths.length} fichier(s)`
+            `${justificatifsPassagersPaths.length} fichier(s)`
         )
     }
 

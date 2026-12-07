@@ -1,11 +1,11 @@
 import { Heading, Text } from "react-email"
 
-import type { BTPTutorApplication as BTPTutorApplicationPrisma } from "@/generated/prisma/client"
+import type { BTPTutorApplication } from "@/db/schema"
 
 import BaseTemplate from "./base"
 
 type BtpApplicationAckProps = Pick<
-    BTPTutorApplicationPrisma,
+    BTPTutorApplication,
     "firstName" | "lastName" | "email"
 >
 

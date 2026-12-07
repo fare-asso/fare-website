@@ -21,7 +21,7 @@ import {
     TooltipContent,
     TooltipTrigger
 } from "@/components/ui/tooltip"
-import type { Remboursement } from "@/generated/prisma/client"
+import type { Remboursement } from "@/db/schema"
 import { downloadBase64 } from "@/lib/download"
 
 import LoadingRing from "../loadingRing"

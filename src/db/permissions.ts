@@ -1,19 +1,9 @@
-import process from "node:process"
-
-import { PrismaPg } from "@prisma/adapter-pg"
-
-import { PrismaClient } from "../src/generated/prisma/client"
-import { loadDbUrl } from "./loadDbUrl"
-
-const connectionString = loadDbUrl("SUPABASE_POSTGRES_PRISMA_DIRECT_URL")
-if (!connectionString) {
-    throw new Error("SUPABASE_POSTGRES_PRISMA_DIRECT_URL is not set")
-}
-
-const adapter = new PrismaPg({ connectionString })
-const prisma = new PrismaClient({ adapter })
-
-const permissions = [
+/**
+ * Canonical permission set — `src/db/seed.ts` upserts this list into the
+ * `Permission` table and prunes anything absent from it, making the
+ * codebase the source of truth for permissions.
+ */
+export const permissions = [
     // Presse
     {
         name: "access:presse",
@@ -254,12 +244,6 @@ const permissions = [
         category: "Adhésions",
         description: "Télécharger les dossiers d'adhésion"
     },
-    {
-        name: "download:adhesion-folder",
-        title: "Télécharger Dossier",
-        category: "Adhésions",
-        description: "Télécharger les dossiers d'adhésion"
-    },
 
     // Bouge Ta Prison
     {
@@ -353,63 +337,3 @@ const permissions = [
 ] as const
 
 export type Permission = (typeof permissions)[number]["name"]
-
-async function main() {
-    console.log("🌱 Seeding permissions...")
-
-    let createdCount = 0
-    let updatedCount = 0
-
-    for (const permission of permissions) {
-        // oxlint-disable-next-line no-await-in-loop -- sequential seed is fine
-        const existing = await prisma.permission.findUnique({
-            where: { name: permission.name }
-        })
-
-        // oxlint-disable-next-line no-await-in-loop -- sequential seed is fine
-        await prisma.permission.upsert({
-            where: { name: permission.name },
-            update: {
-                title: permission.title,
-                category: permission.category,
-                description: permission.description
-            },
-            create: permission
-        })
-
-        if (existing) {
-            updatedCount++
-        } else {
-            createdCount++
-        }
-    }
-
-    console.log(
-        `✅ Seeded ${createdCount} new permissions, updated ${updatedCount} existing permissions`
-    )
-
-    // Codebase is the source of truth: drop permissions that no longer exist
-    // here. Their assignments must go first — the UserPermission FK is Restrict.
-    const canonicalNames = permissions.map((p) => p.name)
-    const removedAssignments = await prisma.userPermission.deleteMany({
-        where: { permission: { name: { notIn: canonicalNames } } }
-    })
-    const removedPermissions = await prisma.permission.deleteMany({
-        where: { name: { notIn: canonicalNames } }
-    })
-    console.log(
-        `🧹 Removed ${removedPermissions.count} obsolete permissions (${removedAssignments.count} assignments)`
-    )
-
-    console.log(`📊 Total permissions in database: ${permissions.length}`)
-}
-
-main()
-    .then(async () => {
-        await prisma.$disconnect()
-    })
-    .catch(async (e) => {
-        console.error(e)
-        await prisma.$disconnect()
-        process.exit(1)
-    })

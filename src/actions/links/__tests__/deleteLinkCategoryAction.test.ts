@@ -1,18 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { linkCategory } from "@/db/schema"
 import { mockUser } from "@/test/factories/user"
 import { itIsGatedBy } from "@/test/gates"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
     getUser: vi.fn(),
-    deleteCategory: vi.fn(),
+    deleteFn: vi.fn(),
     captureActionError: vi.fn()
 }))
 
-vi.mock("@/helpers/db", () =>
-    dbModule({ linkCategory: { delete: h.deleteCategory } })
-)
+vi.mock("@/db", () => dbModule({ delete: h.deleteFn }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({ getUserWithPermissions: h.getUser })
 )
@@ -22,7 +26,7 @@ import { deleteLinkCategoryAction } from "../deleteLinkCategoryAction"
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["delete:lien"]))
-    h.deleteCategory.mockResolvedValue({ id: 1 })
+    h.deleteFn.mockImplementation(() => ({ where: () => chain({}) }))
 })
 
 describe("deleteLinkCategoryAction", () => {
@@ -30,11 +34,13 @@ describe("deleteLinkCategoryAction", () => {
         action: () => deleteLinkCategoryAction(1),
         permission: "delete:lien",
         getUser: h.getUser,
-        writes: [h.deleteCategory]
+        writes: [h.deleteFn]
     })
 
     it("captures and fails when the delete throws", async () => {
-        h.deleteCategory.mockRejectedValue(new Error("db down"))
+        h.deleteFn.mockImplementationOnce(() => ({
+            where: () => Promise.reject(new Error("db down"))
+        }))
         const res = await deleteLinkCategoryAction(1)
         expect(res).toEqual({
             success: false,
@@ -43,9 +49,9 @@ describe("deleteLinkCategoryAction", () => {
         expect(h.captureActionError).toHaveBeenCalledOnce()
     })
 
-    it("deletes the category and revalidates on the happy path", async () => {
+    it("deletes the category on the happy path", async () => {
         const res = await deleteLinkCategoryAction(9)
         expect(res).toEqual({ success: true })
-        expect(h.deleteCategory).toHaveBeenCalledWith({ where: { id: 9 } })
+        expect(h.deleteFn).toHaveBeenCalledWith(linkCategory)
     })
 })

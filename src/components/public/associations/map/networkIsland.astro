@@ -1,11 +1,14 @@
 ---
-import prisma from "@/helpers/db"
+import { isNotNull } from "drizzle-orm"
+
+import { db } from "@/db"
+import { association } from "@/db/schema/association"
 import { tryCatch } from "@/lib/utils"
 
 import ReseauMap from "./reseauMap.astro"
 
 const result = await tryCatch(
-    prisma.association.findMany({ where: { approved: { not: null } } })
+    db.select().from(association).where(isNotNull(association.approved))
 )
 ---
 

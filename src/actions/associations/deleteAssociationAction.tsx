@@ -1,6 +1,8 @@
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { association } from "@/db/schema/association"
 import { hasPermission } from "@/helpers/permissions"
 import {
     createAdminClient,
@@ -34,13 +36,19 @@ export async function deleteAssociationAction(
     const supabaseAdmin = createAdminClient()
 
     // fetch association to delete
-    const association = await prisma.association.findUnique({
-        where: {
-            id: id
+    const existingResult = await tryCatch(
+        db.select().from(association).where(eq(association.id, id)).limit(1)
+    )
+    if (!existingResult.success) {
+        captureActionError(existingResult.error)
+        return {
+            success: false,
+            error: "Echec de la suppression de l'association"
         }
-    })
+    }
+    const existing = existingResult.value[0] ?? null
 
-    if (association == null) {
+    if (existing == null) {
         return {
             success: false,
             error: "Echec de la suppression de l'association"
@@ -48,9 +56,9 @@ export async function deleteAssociationAction(
     }
 
     /* Remove representative */
-    if (association.representativeId) {
+    if (existing.representativeId) {
         const removed = await tryCatch(
-            supabaseAdmin.auth.admin.deleteUser(association.representativeId)
+            supabaseAdmin.auth.admin.deleteUser(existing.representativeId)
         )
         if (!removed.success) {
             captureActionError(removed.error)
@@ -62,10 +70,10 @@ export async function deleteAssociationAction(
     }
 
     /* Remove pictures from storage if there is some */
-    if (association.logoPath.length > 0) {
+    if (existing.logoPath.length > 0) {
         const { error } = await supabase.storage
             .from("association-pictures")
-            .remove([association.logoPath])
+            .remove([existing.logoPath])
 
         if (error) {
             console.log(error.message)
@@ -78,11 +86,7 @@ export async function deleteAssociationAction(
 
     // delete record
     const deleted = await tryCatch(
-        prisma.association.delete({
-            where: {
-                id: id
-            }
-        })
+        db.delete(association).where(eq(association.id, id))
     )
     if (!deleted.success) {
         captureActionError(deleted.error)

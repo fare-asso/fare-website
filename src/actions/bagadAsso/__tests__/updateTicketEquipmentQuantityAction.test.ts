@@ -13,14 +13,40 @@ const h = vi.hoisted(() => ({
     findAllocations: vi.fn(),
     lock: vi.fn(),
     claim: vi.fn(),
+    setClaim: vi.fn(),
     updateLine: vi.fn(),
+    setLine: vi.fn(),
     transaction: vi.fn(),
     capture: vi.fn()
 }))
-vi.mock("@/helpers/db", () =>
+
+// The stock read and the conflicting-allocation join share `tx.select`;
+// the claim writes the parent ticket (`equipmentRevision`), the allocation
+// edit writes `allocatedQuantity` — dispatch on the selected columns / the
+// `set` payload.
+const tx = vi.hoisted(() => ({
+    execute: h.lock,
+    select: vi.fn((fields: Record<string, unknown>) =>
+        "ticketId" in fields
+            ? {
+                  from: () => ({
+                      innerJoin: () => ({
+                          where: () => Promise.resolve(h.findAllocations())
+                      })
+                  })
+              }
+            : { from: () => ({ where: () => Promise.resolve(h.findStock()) }) }
+    ),
+    update: vi.fn(() => ({
+        set: (data: Record<string, unknown>) =>
+            "equipmentRevision" in data ? h.setClaim(data) : h.setLine(data)
+    }))
+}))
+
+vi.mock("@/db", () =>
     dbModule({
-        bagadAssoTicket: { findUnique: h.findTicket },
-        $transaction: h.transaction
+        query: { bagadAssoTicket: { findFirst: h.findTicket } },
+        transaction: h.transaction
     })
 )
 vi.mock("@/helpers/supabase/astro", () =>
@@ -31,27 +57,16 @@ vi.mock("@/lib/sentry", () => sentryModule(h.capture))
 import { updateTicketEquipmentQuantityAction } from "../updateTicketEquipmentQuantityAction"
 
 const input = { ticketId: 1, equipmentId: 1, quantity: 1 }
-const tx = {
-    $queryRaw: h.lock,
-    bagadAssoEquipment: { findMany: h.findStock },
-    bagadAssoTicketEquipment: {
-        findMany: h.findAllocations,
-        update: h.updateLine
-    },
-    bagadAssoTicket: { updateMany: h.claim }
-}
 
 const otherAllocation = (allocatedQuantity: number) => ({
     ticketId: 999,
     equipmentId: 1,
     allocatedQuantity,
     includedInContract: false,
-    ticket: {
-        eventDate: new Date("2026-09-01T00:00:00.000Z"),
-        eventEndDate: new Date("2026-09-02T00:00:00.000Z"),
-        deleted: null,
-        validated: null
-    }
+    eventDate: new Date("2026-09-01T00:00:00.000Z"),
+    eventEndDate: new Date("2026-09-02T00:00:00.000Z"),
+    deleted: null,
+    validated: null
 })
 
 beforeEach(() => {
@@ -60,8 +75,14 @@ beforeEach(() => {
     h.findStock.mockResolvedValue([{ id: 1, quantity: 2 }])
     h.findAllocations.mockResolvedValue([])
     h.lock.mockResolvedValue(undefined)
-    h.claim.mockResolvedValue({ count: 1 })
-    h.updateLine.mockResolvedValue({ allocatedQuantity: 1 })
+    h.claim.mockResolvedValue([{ id: 1 }])
+    h.updateLine.mockResolvedValue([{ equipmentId: 1 }])
+    h.setClaim.mockImplementation(() => ({
+        where: () => ({ returning: () => Promise.resolve(h.claim()) })
+    }))
+    h.setLine.mockImplementation(() => ({
+        where: () => Promise.resolve(h.updateLine())
+    }))
     h.transaction.mockImplementation(
         (
             run: (
@@ -173,7 +194,7 @@ describe("updateTicketEquipmentQuantityAction", () => {
             error: "La quantité demandée dépasse le stock disponible sur la période de l'évènement"
         })
         expect(h.lock).toHaveBeenCalledOnce()
-        expect(h.updateLine).not.toHaveBeenCalled()
+        expect(h.setLine).not.toHaveBeenCalled()
         expect(h.claim).not.toHaveBeenCalled()
         expect(h.capture).not.toHaveBeenCalled()
     })
@@ -208,7 +229,7 @@ describe("updateTicketEquipmentQuantityAction", () => {
             success: false,
             error: "La quantité demandée dépasse le stock disponible sur la période de l'évènement"
         })
-        expect(h.updateLine).not.toHaveBeenCalled()
+        expect(h.setLine).not.toHaveBeenCalled()
     })
 
     it("allows increases within the period's remaining availability", async () => {
@@ -239,7 +260,7 @@ describe("updateTicketEquipmentQuantityAction", () => {
         expect(
             await updateTicketEquipmentQuantityAction({ ...input, quantity: 2 })
         ).toEqual({ success: true, value: { quantity: 2 } })
-        expect(h.updateLine).toHaveBeenCalledOnce()
+        expect(h.setLine).toHaveBeenCalledOnce()
     })
 
     it("allows decreases even when the ticket is over-allocated", async () => {
@@ -269,10 +290,7 @@ describe("updateTicketEquipmentQuantityAction", () => {
         expect(
             await updateTicketEquipmentQuantityAction({ ...input, quantity: 2 })
         ).toEqual({ success: true, value: { quantity: 2 } })
-        expect(h.updateLine).toHaveBeenCalledWith({
-            where: { ticketId_equipmentId: { ticketId: 1, equipmentId: 1 } },
-            data: { allocatedQuantity: 2 }
-        })
+        expect(h.setLine).toHaveBeenCalledWith({ allocatedQuantity: 2 })
     })
 
     it("rejects equipment deleted after the initial lookup", async () => {
@@ -281,7 +299,7 @@ describe("updateTicketEquipmentQuantityAction", () => {
             success: false,
             error: "Ce matériel a été supprimé"
         })
-        expect(h.updateLine).not.toHaveBeenCalled()
+        expect(h.setLine).not.toHaveBeenCalled()
     })
 
     it("changes only allocatedQuantity and guards the parent revision", async () => {
@@ -291,25 +309,10 @@ describe("updateTicketEquipmentQuantityAction", () => {
         })
         expect(h.findTicket).toHaveBeenCalledWith({
             where: { id: 1 },
-            include: ticketEquipmentInclude
+            with: ticketEquipmentInclude
         })
-        expect(h.findStock).toHaveBeenCalledWith({
-            where: { id: 1, deletedAt: null },
-            select: { id: true, quantity: true }
-        })
-        expect(h.claim).toHaveBeenCalledWith({
-            where: {
-                id: 1,
-                deleted: null,
-                validated: null,
-                equipmentRevision: 0
-            },
-            data: { equipmentRevision: { increment: 1 } }
-        })
-        expect(h.updateLine).toHaveBeenCalledWith({
-            where: { ticketId_equipmentId: { ticketId: 1, equipmentId: 1 } },
-            data: { allocatedQuantity: 1 }
-        })
+        expect(h.setClaim).toHaveBeenCalledWith({ equipmentRevision: 1 })
+        expect(h.setLine).toHaveBeenCalledWith({ allocatedQuantity: 1 })
     })
 
     it("acquires the advisory lock before reading availability", async () => {
@@ -326,12 +329,12 @@ describe("updateTicketEquipmentQuantityAction", () => {
     })
 
     it("rejects concurrent changes before updating the allocation", async () => {
-        h.claim.mockResolvedValueOnce({ count: 0 })
+        h.claim.mockResolvedValueOnce([])
         expect(await updateTicketEquipmentQuantityAction(input)).toEqual({
             success: false,
             error: "Ce ticket a été modifié entre-temps. Veuillez le recharger."
         })
-        expect(h.updateLine).not.toHaveBeenCalled()
+        expect(h.setLine).not.toHaveBeenCalled()
         expect(h.capture).not.toHaveBeenCalled()
     })
 

@@ -1,15 +1,30 @@
-import type { Prisma } from "@/generated/prisma/client"
+import type { Db } from "@/db"
+import type {
+    BagadAssoEquipment,
+    BagadAssoTicket,
+    BagadAssoTicketEquipment
+} from "@/db/schema"
 
+type TicketFindFirstConfig = Parameters<
+    Db["query"]["bagadAssoTicket"]["findFirst"]
+>[0]
+
+/**
+ * Relational-query `with` config loading a ticket's equipment lines with
+ * their catalogue rows, in a stable catalogue-id order.
+ */
 export const ticketEquipmentInclude = {
     equipments: {
         orderBy: { equipmentId: "asc" },
-        include: { equipment: true }
+        with: { equipment: true }
     }
-} satisfies Prisma.BagadAssoTicketInclude
+} satisfies NonNullable<TicketFindFirstConfig>["with"]
 
-export type TicketWithEquipment = Prisma.BagadAssoTicketGetPayload<{
-    include: typeof ticketEquipmentInclude
-}>
+export type TicketWithEquipment = BagadAssoTicket & {
+    equipments: (BagadAssoTicketEquipment & {
+        equipment: BagadAssoEquipment
+    })[]
+}
 
 export type TicketEquipmentLine = {
     id: number

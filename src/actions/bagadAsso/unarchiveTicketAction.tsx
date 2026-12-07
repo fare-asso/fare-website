@@ -1,14 +1,14 @@
 import type { ActionAPIContext } from "astro:actions"
+import { and, eq, isNotNull } from "drizzle-orm"
 
+import { db } from "@/db"
+import { bagadAssoTicket } from "@/db/schema/bagadAssoTicket"
 import {
     computeRemainingStock,
     fetchConflictingAllocations
 } from "@/helpers/bagadAsso/availability"
-import {
-    ticketEquipmentInclude,
-    type TicketWithEquipment
-} from "@/helpers/bagadAsso/ticketEquipment"
-import prisma from "@/helpers/db"
+import type { TicketWithEquipment } from "@/helpers/bagadAsso/ticketEquipment"
+import { ticketEquipmentInclude } from "@/helpers/bagadAsso/ticketEquipment"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -34,7 +34,7 @@ async function computeRestoreWarnings(
     if (lines.length === 0) return []
 
     const checked = await tryCatch(async () => {
-        const allocations = await fetchConflictingAllocations(prisma, {
+        const allocations = await fetchConflictingAllocations(db, {
             period: ticket,
             equipmentIds: lines.map((line) => line.equipmentId)
         })
@@ -85,16 +85,16 @@ export async function unarchiveBagadAssoTicketAction(
     }
 
     const found = await tryCatch(() =>
-        prisma.bagadAssoTicket.findUnique({
+        db.query.bagadAssoTicket.findFirst({
             where: { id: ticketId },
-            include: ticketEquipmentInclude
+            with: ticketEquipmentInclude
         })
     )
     if (!found.success) {
         captureActionError(found.error)
         return { success: false, error: "Echec de la récupération du ticket" }
     }
-    const ticket = found.value
+    const ticket = found.value ?? null
     if (!ticket) return { success: false, error: "Ticket introuvable" }
 
     // Restore without any availability cap, as designed: staff must always be
@@ -102,18 +102,22 @@ export async function unarchiveBagadAssoTicketAction(
     // The `deleted` guard keeps the find→update pair race-safe: unarchiving a
     // ticket that was restored elsewhere fails cleanly instead of no-oping.
     const result = await tryCatch(
-        prisma.bagadAssoTicket.update({
-            where: {
-                id: ticketId,
-                deleted: { not: null }
-            },
-            data: {
-                deleted: null
-            }
-        })
+        db
+            .update(bagadAssoTicket)
+            .set({ deleted: null })
+            .where(
+                and(
+                    eq(bagadAssoTicket.id, ticketId),
+                    isNotNull(bagadAssoTicket.deleted)
+                )
+            )
+            .returning({ id: bagadAssoTicket.id })
     )
     if (!result.success) {
         captureActionError(result.error)
+        return { success: false, error: "Echec de la désarchivation du ticket" }
+    }
+    if (result.value.length === 0) {
         return { success: false, error: "Echec de la désarchivation du ticket" }
     }
 

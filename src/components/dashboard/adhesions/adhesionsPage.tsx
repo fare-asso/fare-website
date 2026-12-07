@@ -9,7 +9,7 @@ import {
     CardHeader,
     CardTitle
 } from "@/components/ui/card"
-import type { Adhesion } from "@/generated/prisma/client"
+import type { Adhesion } from "@/db/schema"
 
 import ActiveAdhesions from "./activeAdhesions"
 import AdhesionSummary from "./adhesionSummary"

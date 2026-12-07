@@ -9,11 +9,7 @@ import EditLinkCategoryButton from "@/components/dashboard/links/editLinkCategor
 import MoveLinkCategoryButtons from "@/components/dashboard/links/moveLinkCategoryButtons"
 import SortableLinkList from "@/components/dashboard/links/sortableLinkList"
 import { ButtonGroup } from "@/components/ui/button-group"
-import type {
-    LinkCategory,
-    LinkItem,
-    PresseType
-} from "@/generated/prisma/client"
+import type { LinkCategory, LinkItem, PresseType } from "@/db/schema"
 
 type CategoryWithLinks = LinkCategory & { liens: LinkItem[] }
 

@@ -1,4 +1,4 @@
-import type { Conseil } from "@/generated/prisma/client"
+import type { Conseil } from "@/db/schema"
 import type { TAddConseil, TEditConseil } from "@/schemas/conseil"
 
 export function validAddConseil(

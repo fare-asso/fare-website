@@ -1,7 +1,8 @@
 import type { ActionAPIContext } from "astro:actions"
 
-import type { BagadAssoTicket } from "@/generated/prisma/client"
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import type { BagadAssoTicket } from "@/db/schema"
+import { bagadAssoTicket } from "@/db/schema/bagadAssoTicket"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -9,7 +10,7 @@ import { captureActionError } from "@/lib/sentry"
 import { tryCatch } from "@/lib/utils"
 
 export async function fetchTickets(): Promise<BagadAssoTicket[] | null> {
-    const tickets = await tryCatch(prisma.bagadAssoTicket.findMany())
+    const tickets = await tryCatch(db.select().from(bagadAssoTicket))
     if (!tickets.success) {
         captureActionError(tickets.error)
         return null

@@ -1,3 +1,5 @@
+import { sql } from "drizzle-orm"
+import { PgDialect } from "drizzle-orm/pg-core"
 import { describe, expect, it } from "vitest"
 
 import {
@@ -278,8 +280,15 @@ describe("computeAvailability", () => {
 })
 
 describe("conflictingAllocationsWhere", () => {
+    // Compile the Drizzle condition the way the query builder would, so the
+    // assertions cover the SQL actually sent rather than builder internals.
+    const dialect = new PgDialect()
+    const compile = (
+        where: ReturnType<typeof conflictingAllocationsWhere>
+    ): string => dialect.sqlToQuery(where ?? sql`true`).sql
+
     it("builds an overlap superset filter with archived tickets excluded", () => {
-        expect(
+        const compiled = compile(
             conflictingAllocationsWhere(
                 {
                     eventDate: day("2026-09-10"),
@@ -287,36 +296,37 @@ describe("conflictingAllocationsWhere", () => {
                 },
                 [1, 2]
             )
-        ).toEqual({
-            equipmentId: { in: [1, 2] },
-            allocatedQuantity: { gt: 0 },
-            ticket: {
-                deleted: null,
-                eventDate: { lte: day("2026-09-12") },
-                OR: [
-                    {
-                        eventEndDate: null,
-                        eventDate: { gte: day("2026-09-10") }
-                    },
-                    { eventEndDate: { gte: day("2026-09-10") } }
-                ]
-            }
-        })
+        )
+        // Only lines of unarchived tickets with allocated stock, on tickets
+        // whose period reaches into the requested days (superset — the exact
+        // handoff rules are applied in JS by periodsConflict).
+        expect(compiled).toContain(
+            '"BagadAssoTicketEquipment"."equipmentId" in ('
+        )
+        expect(compiled).toContain(
+            '"BagadAssoTicketEquipment"."allocatedQuantity" > '
+        )
+        expect(compiled).toContain('"BagadAssoTicket"."deleted" is null')
+        expect(compiled).toContain('"BagadAssoTicket"."eventDate" <= ')
+        expect(compiled).toContain('"BagadAssoTicket"."eventEndDate" is null')
+        expect(compiled).toContain('"BagadAssoTicket"."eventDate" >= ')
+        expect(compiled).toContain('"BagadAssoTicket"."eventEndDate" >= ')
+        expect(compiled).toMatch(/or/)
     })
 
     it("omits the equipment filter when no ids are given", () => {
-        const where = conflictingAllocationsWhere({
-            eventDate: day("2026-09-10"),
-            eventEndDate: null
-        })
-        expect(where.equipmentId).toBeUndefined()
-        expect(where.ticket).toEqual({
-            deleted: null,
-            eventDate: { lte: day("2026-09-10") },
-            OR: [
-                { eventEndDate: null, eventDate: { gte: day("2026-09-10") } },
-                { eventEndDate: { gte: day("2026-09-10") } }
-            ]
-        })
+        const compiled = compile(
+            conflictingAllocationsWhere({
+                eventDate: day("2026-09-10"),
+                eventEndDate: null
+            })
+        )
+        expect(compiled).not.toContain(
+            '"BagadAssoTicketEquipment"."equipmentId"'
+        )
+        // A missing end date falls back to the start date as the upper bound.
+        expect(compiled).toContain('"BagadAssoTicket"."eventDate" <= ')
+        expect(compiled).toContain('"BagadAssoTicket"."eventDate" >= ')
+        expect(compiled).toContain('"BagadAssoTicket"."eventEndDate" >= ')
     })
 })

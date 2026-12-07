@@ -1,6 +1,8 @@
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { bagadAssoTicket } from "@/db/schema/bagadAssoTicket"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -24,14 +26,10 @@ export async function deleteBagadAssoTicketAction(
     }
 
     const result = await tryCatch(
-        prisma.bagadAssoTicket.update({
-            where: {
-                id: ticketId
-            },
-            data: {
-                deleted: new Date()
-            }
-        })
+        db
+            .update(bagadAssoTicket)
+            .set({ deleted: new Date() })
+            .where(eq(bagadAssoTicket.id, ticketId))
     )
     if (!result.success) {
         captureActionError(result.error)

@@ -1,7 +1,7 @@
 import { format } from "date-fns"
 import { MdLocationPin } from "react-icons/md"
 
-import type { Event } from "@/generated/prisma/client"
+import type { Event } from "@/db/schema"
 import { parseLocation } from "@/helpers/location"
 
 export default function EventCard({

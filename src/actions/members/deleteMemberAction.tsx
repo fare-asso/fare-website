@@ -1,6 +1,8 @@
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { member } from "@/db/schema/member"
 import { hasPermission } from "@/helpers/permissions"
 import { createClient, getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -27,17 +29,15 @@ export async function deleteMemberAction(
     const supabase = createClient(context)
 
     const deleted = await tryCatch(
-        prisma.member.delete({
-            where: { id: id }
-        })
+        db.delete(member).where(eq(member.id, id)).returning()
     )
     if (!deleted.success) {
         captureActionError(deleted.error)
         return { success: false, error: "Echec de la suppression du membre" }
     }
-    const res = deleted.value
+    const res = deleted.value[0] ?? null
 
-    if (res == null) return { success: false, error: "Failed to delete record" }
+    if (res == null) return { success: false, error: "Membre introuvable." }
 
     // successfully deleted
     const { error } = await supabase.storage

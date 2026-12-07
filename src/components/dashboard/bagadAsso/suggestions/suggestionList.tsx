@@ -1,6 +1,6 @@
 import { LightbulbIcon } from "lucide-react"
 
-import type { BagadAssoSuggestion } from "@/generated/prisma/client"
+import type { BagadAssoSuggestion } from "@/db/schema"
 
 import BagadAssoSuggestionCard from "./suggestionCard"
 

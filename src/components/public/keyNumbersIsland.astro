@@ -1,13 +1,24 @@
 ---
-import prisma from "@/helpers/db"
+import { count, isNotNull, isNull } from "drizzle-orm"
+
+import { db } from "@/db"
+import { association } from "@/db/schema/association"
+import { elu } from "@/db/schema/elu"
 import { captureActionError } from "@/lib/sentry"
 import { tryCatch } from "@/lib/utils"
 
 import KeyNumbers from "./keyNumbers"
 
 const [associations, elues] = await Promise.all([
-    tryCatch(prisma.association.count({ where: { approved: { not: null } } })),
-    tryCatch(prisma.elu.count({ where: { deletedAt: null } }))
+    tryCatch(
+        db
+            .select({ count: count() })
+            .from(association)
+            .where(isNotNull(association.approved))
+    ),
+    tryCatch(
+        db.select({ count: count() }).from(elu).where(isNull(elu.deletedAt))
+    )
 ])
 if (!associations.success) captureActionError(associations.error)
 if (!elues.success) captureActionError(elues.error)
@@ -15,6 +26,8 @@ if (!elues.success) captureActionError(elues.error)
 
 <KeyNumbers
     client:load
-    associationCount={associations.success ? associations.value : undefined}
-    eluesCount={elues.success ? elues.value : undefined}
+    associationCount={
+        associations.success ? associations.value[0]?.count : undefined
+    }
+    eluesCount={elues.success ? elues.value[0]?.count : undefined}
 />

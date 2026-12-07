@@ -1,7 +1,8 @@
 import type { ActionAPIContext } from "astro:actions"
+import { desc } from "drizzle-orm"
 
-import type { Remboursement } from "@/generated/prisma/client"
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { remboursement, type Remboursement } from "@/db/schema/remboursement"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -10,7 +11,7 @@ import { tryCatch } from "@/lib/utils"
 
 export async function fetchRemboursements(): Promise<Remboursement[] | null> {
     const remboursements = await tryCatch(
-        prisma.remboursement.findMany({ orderBy: { createdAt: "desc" } })
+        db.select().from(remboursement).orderBy(desc(remboursement.createdAt))
     )
     if (!remboursements.success) {
         captureActionError(remboursements.error)

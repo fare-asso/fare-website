@@ -1,8 +1,7 @@
-import type { BagadAssoTicket } from "@/generated/prisma/client"
+import { db } from "@/db"
+import type { BagadAssoTicket } from "@/db/schema"
 import type { TicketWithEquipment } from "@/helpers/bagadAsso/ticketEquipment"
 import type { Prettify } from "@/lib/utils"
-
-import prisma from "./db"
 
 export type EquipmentNextBooking = Prettify<
     Pick<BagadAssoTicket, "association" | "eventName" | "eventDate"> & {
@@ -15,17 +14,22 @@ export type EquipmentNextBooking = Prettify<
 export async function getNextBookingsByEquipment(): Promise<
     Map<number, EquipmentNextBooking>
 > {
-    const tickets = await prisma.bagadAssoTicket.findMany({
-        where: { deleted: null, eventDate: { gte: new Date() } },
+    const tickets = await db.query.bagadAssoTicket.findMany({
+        where: {
+            deleted: { isNull: true },
+            eventDate: { gte: new Date() }
+        },
         orderBy: { eventDate: "asc" },
-        select: {
+        columns: {
             id: true,
             association: true,
             eventName: true,
             eventDate: true,
-            validated: true,
+            validated: true
+        },
+        with: {
             equipments: {
-                select: {
+                columns: {
                     equipmentId: true,
                     requestedQuantity: true,
                     allocatedQuantity: true,

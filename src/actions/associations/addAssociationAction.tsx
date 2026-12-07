@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto"
 import { type } from "arktype"
 import type { ActionAPIContext } from "astro:actions"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { association } from "@/db/schema/association"
 import { hasPermission } from "@/helpers/permissions"
 import { createClient, getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -65,22 +66,20 @@ export async function addAssociationAction(
 
     // create new association record
     const created = await tryCatch(
-        prisma.association.create({
-            data: {
-                name: data.name,
-                major: data.major,
-                desc: data.description,
-                logoPath: uploaded.path,
-                birthdate: data.birthdate,
-                location: data.location,
-                email: data.email,
-                website: data.website || null,
-                facebook: data.facebook || null,
-                instagram: data.instagram || null,
-                twitter: data.twitter || null,
-                discord: data.discord || null,
-                approved: new Date()
-            }
+        db.insert(association).values({
+            name: data.name,
+            major: data.major,
+            desc: data.description,
+            logoPath: uploaded.path,
+            birthdate: data.birthdate,
+            location: data.location,
+            email: data.email,
+            website: data.website || null,
+            facebook: data.facebook || null,
+            instagram: data.instagram || null,
+            twitter: data.twitter || null,
+            discord: data.discord || null,
+            approved: new Date()
         })
     )
     if (!created.success) {

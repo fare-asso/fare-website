@@ -22,7 +22,7 @@ import {
     TooltipContent,
     TooltipTrigger
 } from "@/components/ui/tooltip"
-import type { LinkCategory } from "@/generated/prisma/client"
+import type { LinkCategory } from "@/db/schema"
 
 import LoadingRing from "../loadingRing"
 

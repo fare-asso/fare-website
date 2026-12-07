@@ -1,7 +1,9 @@
 import { type } from "arktype"
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db, type DbTx } from "@/db"
+import { instance } from "@/db/schema/instance"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -36,14 +38,15 @@ export async function updateInstanceOrderAction(
 
     // Update all instances' order in a transaction
     const result = await tryCatch(
-        prisma.$transaction(
-            data.map((item) =>
-                prisma.instance.update({
-                    where: { id: item.id },
-                    data: { order: item.order }
-                })
-            )
-        )
+        db.transaction(async (tx: DbTx) => {
+            for (const item of data) {
+                // oxlint-disable-next-line no-await-in-loop -- sequential order updates are intentional
+                await tx
+                    .update(instance)
+                    .set({ order: item.order })
+                    .where(eq(instance.id, item.id))
+            }
+        })
     )
     if (!result.success) {
         captureActionError(result.error)

@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto"
 import { type } from "arktype"
 import type { ActionAPIContext } from "astro:actions"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { partenaire } from "@/db/schema/partenaire"
 import { hasPermission } from "@/helpers/permissions"
 import {
     createAdminClient,
@@ -50,12 +51,10 @@ export async function addPartenaireAction(
     const logoPath = upload.value.path
 
     const created = await tryCatch(
-        prisma.partenaire.create({
-            data: {
-                name: data.name,
-                description: data.description,
-                logoPath
-            }
+        db.insert(partenaire).values({
+            name: data.name,
+            description: data.description,
+            logoPath
         })
     )
     if (!created.success) {

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { validTutorApplicationFormData } from "@/test/factories/bougeTaPrison"
 import {
     captchaModule,
+    chain,
     dbModule,
     emailModule,
     reactEmailRenderModule,
@@ -15,7 +16,8 @@ const stdenv = vi.hoisted(() => ({ isDevelopment: false }))
 const h = vi.hoisted(() => ({
     upload: vi.fn(),
     remove: vi.fn(),
-    create: vi.fn(),
+    insert: vi.fn(),
+    values: vi.fn(),
     sendEmail: vi.fn(),
     verifyCaptcha: vi.fn(),
     captureActionError: vi.fn()
@@ -31,9 +33,7 @@ vi.mock("@/helpers/supabase/astro", () =>
         storage: { from }
     })
 )
-vi.mock("@/helpers/db", () =>
-    dbModule({ bTPTutorApplication: { create: h.create } })
-)
+vi.mock("@/db", () => dbModule({ insert: h.insert }))
 vi.mock("@/helpers/email", () => emailModule(h.sendEmail))
 vi.mock("react-email", () => reactEmailRenderModule())
 vi.mock("@/lib/sentry", () => sentryModule(h.captureActionError))
@@ -48,7 +48,8 @@ beforeEach(() => {
         error: null
     }))
     h.remove.mockResolvedValue({ data: null, error: null })
-    h.create.mockResolvedValue({ id: 1 })
+    h.insert.mockImplementation(() => ({ values: h.values }))
+    h.values.mockImplementation(() => chain({}))
     h.sendEmail.mockResolvedValue({ success: true })
 })
 
@@ -62,7 +63,7 @@ describe("submitTutorApplication", () => {
             error: "Un ou plusieurs champs sont invalides."
         })
         expect(h.upload).not.toHaveBeenCalled()
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("fails when the captcha is invalid", async () => {
@@ -89,7 +90,7 @@ describe("submitTutorApplication", () => {
             success: false,
             error: "Echec de l'upload du CV"
         })
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("cleans up the CV when the motivation letter upload fails", async () => {
@@ -110,11 +111,13 @@ describe("submitTutorApplication", () => {
             error: "Echec de l'upload de la lettre de motivation"
         })
         expect(h.remove).toHaveBeenCalledOnce()
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("captures, cleans up and fails when the db insert throws", async () => {
-        h.create.mockRejectedValue(new Error("db down"))
+        h.insert.mockImplementationOnce(() => ({
+            values: () => Promise.reject(new Error("db down"))
+        }))
         const res = await submitTutorApplication(
             validTutorApplicationFormData()
         )
@@ -134,7 +137,7 @@ describe("submitTutorApplication", () => {
             validTutorApplicationFormData()
         )
         expect(res).toEqual({ success: true })
-        expect(h.create).toHaveBeenCalledOnce()
+        expect(h.insert).toHaveBeenCalledOnce()
         expect(h.captureActionError).not.toHaveBeenCalled()
     })
 
@@ -143,15 +146,15 @@ describe("submitTutorApplication", () => {
             validTutorApplicationFormData()
         )
         expect(res).toEqual({ success: true })
-        expect(h.create).toHaveBeenCalledWith({
-            data: expect.objectContaining({
+        expect(h.values).toHaveBeenCalledWith(
+            expect.objectContaining({
                 firstName: "Lea",
                 lastName: "Martin",
                 email: "lea@example.com",
                 major: "Droit",
                 studyYear: "M1"
             })
-        })
+        )
         expect(h.sendEmail).toHaveBeenCalledWith(
             expect.objectContaining({
                 to: "intervention-carceral@fare-asso.fr",

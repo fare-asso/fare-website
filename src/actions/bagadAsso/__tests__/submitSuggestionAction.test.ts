@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { validSuggestionInput } from "@/test/factories/bagadAsso"
 import {
     captchaModule,
+    chain,
     dbModule,
     emailModule,
     reactEmailRenderModule,
@@ -12,7 +13,8 @@ import {
 
 const stdenv = vi.hoisted(() => ({ isDevelopment: false }))
 const h = vi.hoisted(() => ({
-    create: vi.fn(),
+    insert: vi.fn(),
+    values: vi.fn(),
     sendEmail: vi.fn(),
     verifyCaptcha: vi.fn(),
     captureActionError: vi.fn()
@@ -20,9 +22,7 @@ const h = vi.hoisted(() => ({
 
 vi.mock("std-env", () => stdEnvModule(stdenv))
 vi.mock("@/helpers/captcha/verify", () => captchaModule(h.verifyCaptcha))
-vi.mock("@/helpers/db", () =>
-    dbModule({ bagadAssoSuggestion: { create: h.create } })
-)
+vi.mock("@/db", () => dbModule({ insert: h.insert }))
 vi.mock("@/helpers/email", () => emailModule(h.sendEmail))
 vi.mock("react-email", () => reactEmailRenderModule())
 vi.mock("@/lib/sentry", () => sentryModule(h.captureActionError))
@@ -32,7 +32,8 @@ import { submitSuggestionAction } from "../submitSuggestionAction"
 beforeEach(() => {
     stdenv.isDevelopment = false
     h.verifyCaptcha.mockResolvedValue(true)
-    h.create.mockResolvedValue({ id: 1 })
+    h.insert.mockImplementation(() => ({ values: h.values }))
+    h.values.mockImplementation(() => chain([{ id: 1 }]))
     h.sendEmail.mockResolvedValue({ success: true })
 })
 
@@ -45,7 +46,7 @@ describe("submitSuggestionAction", () => {
             success: false,
             error: "Un ou plusieurs champs sont invalides."
         })
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("skips captcha verification in development", async () => {
@@ -66,7 +67,7 @@ describe("submitSuggestionAction", () => {
             error: "Veuillez compléter le CAPTCHA."
         })
         expect(h.verifyCaptcha).not.toHaveBeenCalled()
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("fails when the captcha is invalid", async () => {
@@ -76,11 +77,13 @@ describe("submitSuggestionAction", () => {
             success: false,
             error: "La vérification CAPTCHA a échoué. Veuillez réessayer."
         })
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("captures and fails when the db insert throws", async () => {
-        h.create.mockRejectedValue(new Error("db down"))
+        h.values.mockImplementationOnce(() =>
+            chain(Promise.reject(new Error("db down")))
+        )
         const res = await submitSuggestionAction(validSuggestionInput())
         expect(res).toEqual({
             success: false,
@@ -94,7 +97,7 @@ describe("submitSuggestionAction", () => {
         h.sendEmail.mockResolvedValue({ success: false })
         const res = await submitSuggestionAction(validSuggestionInput())
         expect(res).toEqual({ success: true })
-        expect(h.create).toHaveBeenCalledOnce()
+        expect(h.insert).toHaveBeenCalledOnce()
         expect(h.captureActionError).not.toHaveBeenCalled()
     })
 
@@ -103,18 +106,16 @@ describe("submitSuggestionAction", () => {
             validSuggestionInput({ details: "Pour nos galas" })
         )
         expect(res).toEqual({ success: true })
-        expect(h.create).toHaveBeenCalledWith({
-            data: {
-                equipmentName: "Vidéoprojecteur",
-                equipmentType: "electronique",
-                referenceUrl: null,
-                associationName: "Asso Test",
-                firstName: "Lea",
-                lastName: "Martin",
-                position: "Presidente",
-                contactEmail: "lea@example.com",
-                details: "Pour nos galas"
-            }
+        expect(h.values).toHaveBeenCalledWith({
+            equipmentName: "Vidéoprojecteur",
+            equipmentType: "electronique",
+            referenceUrl: null,
+            associationName: "Asso Test",
+            firstName: "Lea",
+            lastName: "Martin",
+            position: "Presidente",
+            contactEmail: "lea@example.com",
+            details: "Pour nos galas"
         })
         expect(h.sendEmail).toHaveBeenCalledOnce()
         expect(h.sendEmail).toHaveBeenCalledWith(
@@ -129,10 +130,10 @@ describe("submitSuggestionAction", () => {
         await submitSuggestionAction(
             validSuggestionInput({ referenceUrl: "https://example.com/p" })
         )
-        expect(h.create).toHaveBeenCalledWith({
-            data: expect.objectContaining({
+        expect(h.values).toHaveBeenCalledWith(
+            expect.objectContaining({
                 referenceUrl: "https://example.com/p"
             })
-        })
+        )
     })
 })

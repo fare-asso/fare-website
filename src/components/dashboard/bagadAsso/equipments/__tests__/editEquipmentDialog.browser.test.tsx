@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import type { BagadAssoEquipment } from "@/generated/prisma/client"
+import type { BagadAssoEquipment } from "@/db/schema"
 import { decodeFormPayload } from "@/lib/formPayload"
 import { renderWithClient as render } from "@/test/browser"
 

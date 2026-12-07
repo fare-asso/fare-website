@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto"
 import { type } from "arktype"
 import type { ActionAPIContext } from "astro:actions"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { bagadAssoEquipment } from "@/db/schema/bagadAssoEquipment"
 import { hasPermission } from "@/helpers/permissions"
 import {
     createAdminClient,
@@ -58,14 +59,12 @@ export async function addEquipmentAction(
     }
 
     const created = await tryCatch(
-        prisma.bagadAssoEquipment.create({
-            data: {
-                name: data.name,
-                category: data.category,
-                deposit: data.deposit,
-                quantity: data.quantity,
-                imagePath
-            }
+        db.insert(bagadAssoEquipment).values({
+            name: data.name,
+            category: data.category,
+            deposit: data.deposit,
+            quantity: data.quantity,
+            imagePath
         })
     )
     if (!created.success) {

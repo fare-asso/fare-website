@@ -1,7 +1,8 @@
 import type { ActionAPIContext } from "astro:actions"
+import { asc } from "drizzle-orm"
 
-import type { Association } from "@/generated/prisma/client"
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { association, type Association } from "@/db/schema/association"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import { StorageUtils } from "@/helpers/supabase/storageUtils"
 import type { ActionResult } from "@/lib/action"
@@ -18,7 +19,7 @@ export async function fetchAssociations(): Promise<
 > {
     const storage = new StorageUtils()
     const associations = await tryCatch(
-        prisma.association.findMany({ orderBy: { name: "asc" } })
+        db.select().from(association).orderBy(asc(association.name))
     )
     if (!associations.success) {
         captureActionError(associations.error)

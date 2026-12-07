@@ -2,9 +2,9 @@ import { createServerClient, parseCookieHeader } from "@supabase/ssr"
 import { createClient as createSupabaseClient } from "@supabase/supabase-js"
 import type { APIContext } from "astro"
 
+import { db } from "@/db"
 import { env } from "@/env"
 
-import prisma from "../db"
 import type { UserWithPermissions } from "./auth"
 
 export type RequestContext = Pick<APIContext, "request" | "cookies">
@@ -54,8 +54,9 @@ export async function getUserWithPermissions(
 
     if (!user) return null
 
-    return prisma.user.findFirst({
-        where: { id: user.id, deletedAt: null },
-        include: { permissions: { include: { permission: true } } }
+    const found = await db.query.user.findFirst({
+        where: { id: user.id, deletedAt: { isNull: true } },
+        with: { permissions: { with: { permission: true } } }
     })
+    return found ?? null
 }

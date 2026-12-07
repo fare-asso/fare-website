@@ -21,7 +21,7 @@ import {
     TooltipContent,
     TooltipTrigger
 } from "@/components/ui/tooltip"
-import type { Partenaire } from "@/generated/prisma/client"
+import type { Partenaire } from "@/db/schema"
 
 import LoadingRing from "../loadingRing"
 

@@ -1,6 +1,9 @@
 import type { ActionAPIContext } from "astro:actions"
+import { and, count, eq, isNull } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { conseil } from "@/db/schema/conseil"
+import { elu } from "@/db/schema/elu"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -22,20 +25,26 @@ export async function deleteConseilAction(
         }
     }
 
-    const conseil = await tryCatch(prisma.conseil.findUnique({ where: { id } }))
-    if (!conseil.success) {
-        captureActionError(conseil.error)
+    const conseilResult = await tryCatch(
+        db.select().from(conseil).where(eq(conseil.id, id)).limit(1)
+    )
+    if (!conseilResult.success) {
+        captureActionError(conseilResult.error)
         return {
             success: false,
             error: "Echec de la suppression du conseil"
         }
     }
-    if (conseil.value === null) {
+    const foundConseil = conseilResult.value[0] ?? null
+    if (foundConseil === null) {
         return { success: false, error: "Conseil introuvable." }
     }
 
     const eluCount = await tryCatch(
-        prisma.elu.count({ where: { conseilId: id, deletedAt: null } })
+        db
+            .select({ value: count() })
+            .from(elu)
+            .where(and(eq(elu.conseilId, id), isNull(elu.deletedAt)))
     )
     if (!eluCount.success) {
         captureActionError(eluCount.error)
@@ -44,14 +53,15 @@ export async function deleteConseilAction(
             error: "Echec de la suppression du conseil"
         }
     }
-    if (eluCount.value > 0) {
+    const [countRow] = eluCount.value
+    if ((countRow?.value ?? 0) > 0) {
         return {
             success: false,
             error: "Supprimez d'abord les éluEs de ce conseil avant de le supprimer."
         }
     }
 
-    const deleted = await tryCatch(prisma.conseil.delete({ where: { id } }))
+    const deleted = await tryCatch(db.delete(conseil).where(eq(conseil.id, id)))
     if (!deleted.success) {
         captureActionError(deleted.error)
         return {

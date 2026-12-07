@@ -1,5 +1,5 @@
 import NumberInput from "@/components/ui/input/numberInput"
-import type { BagadAssoEquipment } from "@/generated/prisma/client"
+import type { BagadAssoEquipment } from "@/db/schema"
 import { StorageUtils } from "@/helpers/supabase/storageUtils"
 
 type EquipmentCardProps = {

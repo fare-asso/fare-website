@@ -1,4 +1,4 @@
-import type { AssistanceConfig } from "@/generated/prisma/client"
+import type { AssistanceConfig } from "@/db/schema"
 import type { TAssistanceForm } from "@/schemas/assistance"
 
 export function validAssistanceForm(

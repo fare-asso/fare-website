@@ -11,7 +11,7 @@ import {
     CardTitle
 } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import type { Remboursement } from "@/generated/prisma/client"
+import type { Remboursement } from "@/db/schema"
 import { useSearchParam } from "@/hooks/useSearchParam"
 
 import RemboursementCard from "./remboursementCard"

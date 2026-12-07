@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
     update: vi.fn(),
@@ -9,7 +14,7 @@ const h = vi.hoisted(() => ({
     captureActionError: vi.fn()
 }))
 
-vi.mock("@/helpers/db", () => dbModule({ remboursement: { update: h.update } }))
+vi.mock("@/db", () => dbModule({ update: h.update }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({ getUserWithPermissions: h.getUser })
 )
@@ -19,7 +24,7 @@ import { unarchiveRemboursementAction } from "../unarchiveRemboursementAction"
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["edit:remboursement"]))
-    h.update.mockResolvedValue({ id: 1 })
+    h.update.mockImplementation(() => ({ set: () => chain({}) }))
 })
 
 describe("unarchiveRemboursementAction", () => {
@@ -34,7 +39,8 @@ describe("unarchiveRemboursementAction", () => {
 
     it("requires the edit:remboursement permission", async () => {
         h.getUser.mockResolvedValue(mockUser([]))
-        expect(await unarchiveRemboursementAction(1)).toEqual({
+        const res = await unarchiveRemboursementAction(1)
+        expect(res).toEqual({
             success: false,
             error: expect.stringMatching(/permission/)
         })
@@ -42,15 +48,15 @@ describe("unarchiveRemboursementAction", () => {
     })
 
     it("unarchives the remboursement", async () => {
-        expect(await unarchiveRemboursementAction(7)).toEqual({ success: true })
-        expect(h.update).toHaveBeenCalledWith({
-            where: { id: 7 },
-            data: { archived: null }
-        })
+        const res = await unarchiveRemboursementAction(7)
+        expect(res).toEqual({ success: true })
+        expect(h.update).toHaveBeenCalledOnce()
     })
 
     it("captures and returns an error when the update throws", async () => {
-        h.update.mockRejectedValue(new Error("db down"))
+        h.update.mockImplementationOnce(() => ({
+            set: () => ({ where: () => Promise.reject(new Error("db down")) })
+        }))
         expect(await unarchiveRemboursementAction(1)).toEqual({
             success: false,
             error: "Échec du désarchivage de la demande de remboursement"

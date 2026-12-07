@@ -5,8 +5,9 @@ import { isDevelopment } from "std-env"
 
 import AdhesionAck from "@/../emails/adhesion-acknowledgement"
 import { AdhesionTemplate } from "@/../emails/new-adhesion"
+import { db } from "@/db"
+import { adhesion } from "@/db/schema/adhesion"
 import { verifyCaptcha } from "@/helpers/captcha/verify"
-import prisma from "@/helpers/db"
 import { sendEmail } from "@/helpers/email"
 import { sanitizeString } from "@/helpers/string"
 import { createClient } from "@/helpers/supabase/astro"
@@ -164,35 +165,33 @@ export async function processAdhesion(
     )
 
     const created = await tryCatch(
-        prisma.adhesion.create({
-            data: {
-                association: data.nomComplet,
-                nomComplet: data.nomComplet,
-                sigle: data.sigle,
-                email: data.emailAssociation,
-                telephonePortable: data.telephonePortable ?? "",
-                telephoneFixe: data.telephoneFixe || null,
-                college: data.college,
-                filiere: data.filiere,
-                objetPrincipal: data.objetPrincipal,
-                adresseAdministrative: data.adresseAdministrative,
-                siegeSocial: data.siegeSocial,
-                numeroSalle: data.numeroSalle,
-                dateAG: data.dateAG,
-                nombreAdherents: data.nombreAdherents,
-                nombreEtudiantsRepresentes: data.nombreEtudiantsRepresentes,
-                engagementCotisation: data.engagementCotisation,
-                bureau: data.bureau,
-                folderPath: folder,
-                logoPath,
-                statutsPath,
-                recepissePath,
-                extraitPVPath,
-                lettreEngagementPath,
-                reglementInterieurPath,
-                bilanFinancierPath,
-                photosPaths
-            }
+        db.insert(adhesion).values({
+            association: data.nomComplet,
+            nomComplet: data.nomComplet,
+            sigle: data.sigle,
+            email: data.emailAssociation,
+            telephonePortable: data.telephonePortable ?? "",
+            telephoneFixe: data.telephoneFixe || null,
+            college: data.college,
+            filiere: data.filiere,
+            objetPrincipal: data.objetPrincipal,
+            adresseAdministrative: data.adresseAdministrative,
+            siegeSocial: data.siegeSocial,
+            numeroSalle: data.numeroSalle,
+            dateAG: data.dateAG,
+            nombreAdherents: data.nombreAdherents,
+            nombreEtudiantsRepresentes: data.nombreEtudiantsRepresentes,
+            engagementCotisation: data.engagementCotisation,
+            bureau: data.bureau,
+            folderPath: folder,
+            logoPath,
+            statutsPath,
+            recepissePath,
+            extraitPVPath,
+            lettreEngagementPath,
+            reglementInterieurPath,
+            bilanFinancierPath,
+            photosPaths
         })
     )
     if (!created.success) {

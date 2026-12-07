@@ -1,11 +1,15 @@
 ---
+import { asc } from "drizzle-orm"
+
 import MemberCard from "@/components/public/bureau/memberCard.astro"
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { member } from "@/db/schema"
 import Public from "@/layouts/Public.astro"
 
-const bureau = await prisma.member.findMany({
-    orderBy: [{ order: "asc" }, { id: "asc" }]
-})
+const bureau = await db
+    .select()
+    .from(member)
+    .orderBy(asc(member.order), asc(member.id))
 
 // the accademic year is from mid-june to mid-june
 const currentAcademicYear =

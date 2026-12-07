@@ -2,8 +2,10 @@ import { randomUUID } from "node:crypto"
 
 import { type } from "arktype"
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { association } from "@/db/schema/association"
 import { hasPermission } from "@/helpers/permissions"
 import { createClient, getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -60,15 +62,14 @@ export async function editAssociationAction(
 
     // fetch current association logo path
     const currentAssociation = await tryCatch(
-        prisma.association.findUnique({
-            where: {
-                id: id
-            },
-            select: {
-                logoPath: true,
-                officePath: true
-            }
-        })
+        db
+            .select({
+                logoPath: association.logoPath,
+                officePath: association.officePath
+            })
+            .from(association)
+            .where(eq(association.id, id))
+            .limit(1)
     )
     if (!currentAssociation.success) {
         captureActionError(currentAssociation.error)
@@ -77,14 +78,15 @@ export async function editAssociationAction(
             error: "Echec de la récupération des informations de l'association"
         }
     }
-    if (!currentAssociation.value) {
+    const current = currentAssociation.value[0] ?? null
+    if (!current) {
         return {
             success: false,
             error: "Echec de la récupération des informations de l'association"
         }
     }
 
-    const previousLogoPath = currentAssociation.value.logoPath
+    const previousLogoPath = current.logoPath
     let logoPath = previousLogoPath
 
     if (data.logo) {
@@ -106,11 +108,9 @@ export async function editAssociationAction(
     }
 
     const edited = await tryCatch(
-        prisma.association.update({
-            where: {
-                id: id
-            },
-            data: {
+        db
+            .update(association)
+            .set({
                 name: data.name,
                 major: data.major,
                 desc: data.description,
@@ -123,8 +123,8 @@ export async function editAssociationAction(
                 instagram: data.instagram || null,
                 twitter: data.twitter || null,
                 discord: data.discord || null
-            }
-        })
+            })
+            .where(eq(association.id, id))
     )
     if (!edited.success) {
         captureActionError(edited.error)

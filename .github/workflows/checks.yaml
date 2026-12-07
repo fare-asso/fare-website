@@ -48,9 +48,6 @@ jobs:
             - name: Install dependencies
               run: upm install --frozen-lockfile
 
-            - name: Generate Prisma Client
-              run: upm exec prisma generate
-
             - name: Sync Astro
               run: upm exec astro sync
 
@@ -92,9 +89,6 @@ jobs:
 
             - name: Install dependencies
               run: upm install --frozen-lockfile
-
-            - name: Generate Prisma Client
-              run: upm exec prisma generate
 
             - name: Run node tests
               run: upm run test:node

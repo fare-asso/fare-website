@@ -3,7 +3,7 @@ import { useState, useTransition } from "react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
-import type { Permission } from "@/generated/prisma/client"
+import type { Permission } from "@/db/schema"
 
 import { PermissionCard } from "./permissionCard"
 

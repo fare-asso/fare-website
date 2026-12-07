@@ -1,4 +1,4 @@
-import type { Adhesion } from "@/generated/prisma/client"
+import type { Adhesion } from "@/db/schema"
 import type { BureauMember, TAdhesionForm } from "@/schemas/adhesion"
 
 import { imageFile, pdfFile } from "./files"

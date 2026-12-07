@@ -1,7 +1,9 @@
 import { type } from "arktype"
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db, type DbTx } from "@/db"
+import { elu } from "@/db/schema/elu"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -35,14 +37,15 @@ export async function updateEluOrderAction(
 
     // Update all élu·e·s' order in a transaction
     const result = await tryCatch(
-        prisma.$transaction(
-            data.map((item) =>
-                prisma.elu.update({
-                    where: { id: item.id },
-                    data: { order: item.order }
-                })
-            )
-        )
+        db.transaction(async (tx: DbTx) => {
+            for (const item of data) {
+                // oxlint-disable-next-line no-await-in-loop -- sequential order updates are intentional
+                await tx
+                    .update(elu)
+                    .set({ order: item.order })
+                    .where(eq(elu.id, item.id))
+            }
+        })
     )
     if (!result.success) {
         captureActionError(result.error)

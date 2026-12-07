@@ -22,7 +22,7 @@ import {
     TooltipContent,
     TooltipTrigger
 } from "@/components/ui/tooltip"
-import type { Association } from "@/generated/prisma/client"
+import type { Association } from "@/db/schema"
 import { useInitialNow } from "@/hooks/useInitialNow"
 import {
     ASSOCIATION_SOCIAL_KEYS,

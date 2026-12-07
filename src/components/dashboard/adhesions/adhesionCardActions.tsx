@@ -26,7 +26,7 @@ import {
     TooltipContent,
     TooltipTrigger
 } from "@/components/ui/tooltip"
-import type { Adhesion } from "@/generated/prisma/client"
+import type { Adhesion } from "@/db/schema"
 import { downloadBase64 } from "@/lib/download"
 
 import LoadingRing from "../loadingRing"

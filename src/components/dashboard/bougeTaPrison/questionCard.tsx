@@ -32,7 +32,7 @@ import {
     TooltipContent,
     TooltipTrigger
 } from "@/components/ui/tooltip"
-import type { BTPTutorQuestion } from "@/generated/prisma/client"
+import type { BTPTutorQuestion } from "@/db/schema"
 
 export default function QuestionCard({
     question

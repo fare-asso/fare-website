@@ -3,8 +3,9 @@ import type { ActionAPIContext } from "astro:actions"
 import { render } from "react-email"
 import { isDevelopment } from "std-env"
 
+import { db } from "@/db"
+import { btpTutorApplication } from "@/db/schema/btpTutorApplication"
 import { verifyCaptcha } from "@/helpers/captcha/verify"
-import prisma from "@/helpers/db"
 import { sendEmail } from "@/helpers/email"
 import { sanitizeString } from "@/helpers/string"
 import { createClient } from "@/helpers/supabase/astro"
@@ -92,16 +93,14 @@ export async function submitTutorApplication(
 
     // Insert the application in the database
     const created = await tryCatch(
-        prisma.bTPTutorApplication.create({
-            data: {
-                firstName: parsedData.firstName,
-                lastName: parsedData.lastName,
-                email: parsedData.email,
-                major: parsedData.major,
-                studyYear: parsedData.studyYear,
-                cvPath: cvUploadData.path,
-                mlPath: lmUploadData.path
-            }
+        db.insert(btpTutorApplication).values({
+            firstName: parsedData.firstName,
+            lastName: parsedData.lastName,
+            email: parsedData.email,
+            major: parsedData.major,
+            studyYear: parsedData.studyYear,
+            cvPath: cvUploadData.path,
+            mlPath: lmUploadData.path
         })
     )
     if (!created.success) {

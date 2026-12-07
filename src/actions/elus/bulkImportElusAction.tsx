@@ -1,7 +1,10 @@
 import { type } from "arktype"
 import type { ActionAPIContext } from "astro:actions"
+import { and, eq, isNull, max } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { conseil } from "@/db/schema/conseil"
+import { elu } from "@/db/schema/elu"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -32,28 +35,33 @@ export async function bulkImportElusAction(
         }
     }
 
-    const conseil = await tryCatch(
-        prisma.conseil.findUnique({
-            where: { id: data.conseilId },
-            select: { id: true }
-        })
+    const conseilResult = await tryCatch(
+        db
+            .select({ id: conseil.id })
+            .from(conseil)
+            .where(eq(conseil.id, data.conseilId))
+            .limit(1)
     )
 
-    if (!conseil.success) {
-        captureActionError(conseil.error)
+    if (!conseilResult.success) {
+        captureActionError(conseilResult.error)
         return { success: false, error: "Échec de l'import des éluEs" }
     }
 
-    if (conseil.value == null) {
+    const foundConseil = conseilResult.value[0] ?? null
+    if (foundConseil == null) {
         return { success: false, error: "Conseil non trouvé" }
     }
 
+    // Parmi les élus, on récupère le plus grand numéro d'ordre pour coller
+    // les nouveaux élus à la suite
     const maxOrder = await tryCatch(
-        prisma.elu.aggregate({
-            // Parmi les élus, on récupère le plus grand numéro d'ordre pour coller les nouveaux élus à la suite
-            where: { conseilId: data.conseilId, deletedAt: null },
-            _max: { order: true }
-        })
+        db
+            .select({ value: max(elu.order) })
+            .from(elu)
+            .where(
+                and(eq(elu.conseilId, data.conseilId), isNull(elu.deletedAt))
+            )
     )
 
     if (!maxOrder.success) {
@@ -63,18 +71,22 @@ export async function bulkImportElusAction(
             error: "Erreur lors de la recherche du dernier élu"
         }
     }
-    const startOrder = (maxOrder.value._max.order ?? -1) + 1
+    const [maxRow] = maxOrder.value
+    const startOrder = (maxRow?.value ?? -1) + 1
 
     const created = await tryCatch(
-        prisma.elu.createMany({
-            data: data.elus.map((elu, index) => ({
-                name: elu.name,
-                position: elu.position,
-                description: elu.description ?? null,
-                conseilId: data.conseilId,
-                order: startOrder + index
-            }))
-        })
+        db
+            .insert(elu)
+            .values(
+                data.elus.map((eluItem, index) => ({
+                    name: eluItem.name,
+                    position: eluItem.position,
+                    description: eluItem.description ?? null,
+                    conseilId: data.conseilId,
+                    order: startOrder + index
+                }))
+            )
+            .returning({ id: elu.id })
     )
 
     if (!created.success) {
@@ -82,5 +94,5 @@ export async function bulkImportElusAction(
         return { success: false, error: "Erreur lors de la création des élus" }
     }
 
-    return { success: true, value: { count: created.value.count } }
+    return { success: true, value: { count: created.value.length } }
 }

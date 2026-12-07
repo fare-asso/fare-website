@@ -1,15 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
-    updateMany: vi.fn(),
+    update: vi.fn(),
+    set: vi.fn(),
     getUser: vi.fn(),
     captureActionError: vi.fn()
 }))
 
-vi.mock("@/helpers/db", () => dbModule({ user: { updateMany: h.updateMany } }))
+vi.mock("@/db", () => dbModule({ update: h.update }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({ getUserWithPermissions: h.getUser })
 )
@@ -19,7 +25,8 @@ import { bulkDeleteUsers } from "../bulkDeleteUsers"
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["delete:user"]))
-    h.updateMany.mockResolvedValue({ count: 1 })
+    h.update.mockImplementation(() => ({ set: h.set }))
+    h.set.mockImplementation(() => chain({}))
 })
 
 describe("bulkDeleteUsers", () => {
@@ -42,11 +49,19 @@ describe("bulkDeleteUsers", () => {
     it("rejects when only the current user would be deleted", async () => {
         const res = await bulkDeleteUsers(["user-1"])
         expect(res.success).toBe(false)
-        expect(h.updateMany).not.toHaveBeenCalled()
+        expect(h.update).not.toHaveBeenCalled()
     })
 
-    it("captures and fails when updateMany throws", async () => {
-        h.updateMany.mockRejectedValue(new Error("db down"))
+    it("captures and fails when the update throws", async () => {
+        h.update.mockImplementationOnce(() => ({
+            set: () => {
+                const c = chain({})
+                c.where.mockReturnValueOnce(
+                    Promise.reject(new Error("db down"))
+                )
+                return c
+            }
+        }))
         expect(await bulkDeleteUsers(["u2"])).toEqual({
             success: false,
             error: "Une erreur s'est produite lors de la suppression"
@@ -61,9 +76,7 @@ describe("bulkDeleteUsers", () => {
             deletedCount: 1,
             skippedSelf: true
         })
-        expect(h.updateMany).toHaveBeenCalledWith({
-            where: { id: { in: ["u2"] } },
-            data: { deletedAt: expect.any(Date) }
-        })
+        expect(h.update).toHaveBeenCalledOnce()
+        expect(h.set).toHaveBeenCalledWith({ deletedAt: expect.any(Date) })
     })
 })

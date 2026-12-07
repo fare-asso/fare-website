@@ -1,14 +1,17 @@
 import { type } from "arktype"
 import type { ActionAPIContext } from "astro:actions"
+import { and, eq, inArray, isNull } from "drizzle-orm"
 import { render } from "react-email"
 
 import BagadAssoContractEmail from "@/../emails/bagadasso/contract"
+import { db, type DbTx } from "@/db"
+import { bagadAssoTicket } from "@/db/schema/bagadAssoTicket"
+import { bagadAssoTicketEquipment } from "@/db/schema/bagadAssoTicketEquipment"
 import {
     generateContractPdf,
     type ContractEquipment
 } from "@/helpers/bagadAsso/generateContractPdf"
 import { ticketEquipmentInclude } from "@/helpers/bagadAsso/ticketEquipment"
-import prisma from "@/helpers/db"
 import { sendEmail } from "@/helpers/email"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
@@ -48,17 +51,17 @@ export async function sendContractAction(
         }
     }
 
-    const found = await tryCatch(
-        prisma.bagadAssoTicket.findUnique({
+    const found = await tryCatch(() =>
+        db.query.bagadAssoTicket.findFirst({
             where: { id: data.ticketId },
-            include: ticketEquipmentInclude
+            with: ticketEquipmentInclude
         })
     )
     if (!found.success) {
         captureActionError(found.error)
         return { success: false, error: "Echec de la récupération du ticket" }
     }
-    const ticket = found.value
+    const ticket = found.value ?? null
     if (!ticket || ticket.deleted || ticket.validated) {
         return {
             success: false,
@@ -132,37 +135,51 @@ export async function sendContractAction(
     }
 
     const saved = await tryCatch(() =>
-        prisma.$transaction(async (tx): Promise<ActionResult> => {
-            const claim = await tx.bagadAssoTicket.updateMany({
-                where: {
-                    id: ticket.id,
-                    deleted: null,
-                    validated: null,
-                    equipmentRevision: ticket.equipmentRevision
-                },
-                data: {
+        db.transaction(async (tx: DbTx): Promise<ActionResult> => {
+            const claim = await tx
+                .update(bagadAssoTicket)
+                .set({
                     validated: new Date(),
-                    equipmentRevision: { increment: 1 }
-                }
-            })
-            if (claim.count !== 1) {
+                    equipmentRevision: ticket.equipmentRevision + 1
+                })
+                .where(
+                    and(
+                        eq(bagadAssoTicket.id, ticket.id),
+                        isNull(bagadAssoTicket.deleted),
+                        isNull(bagadAssoTicket.validated),
+                        eq(
+                            bagadAssoTicket.equipmentRevision,
+                            ticket.equipmentRevision
+                        )
+                    )
+                )
+                .returning({ id: bagadAssoTicket.id })
+            if (claim.length !== 1) {
                 return {
                     success: false,
                     error: "Le contrat a été envoyé, mais le ticket a été modifié entre-temps. Vérifiez les informations avant un nouvel envoi."
                 }
             }
-            await tx.bagadAssoTicketEquipment.updateMany({
-                where: { ticketId: ticket.id },
-                data: { includedInContract: false }
-            })
-            const selected = await tx.bagadAssoTicketEquipment.updateMany({
-                where: {
-                    ticketId: ticket.id,
-                    equipmentId: { in: data.equipmentIds }
-                },
-                data: { includedInContract: true }
-            })
-            if (selected.count !== data.equipmentIds.length) {
+            await tx
+                .update(bagadAssoTicketEquipment)
+                .set({ includedInContract: false })
+                .where(eq(bagadAssoTicketEquipment.ticketId, ticket.id))
+            const selected = await tx
+                .update(bagadAssoTicketEquipment)
+                .set({ includedInContract: true })
+                .where(
+                    and(
+                        eq(bagadAssoTicketEquipment.ticketId, ticket.id),
+                        inArray(
+                            bagadAssoTicketEquipment.equipmentId,
+                            data.equipmentIds
+                        )
+                    )
+                )
+                .returning({
+                    id: bagadAssoTicketEquipment.equipmentId
+                })
+            if (selected.length !== data.equipmentIds.length) {
                 throw new Error(
                     "Contract equipment changed during finalization"
                 )

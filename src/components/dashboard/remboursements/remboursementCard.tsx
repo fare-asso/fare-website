@@ -20,7 +20,7 @@ import {
     CardHeader,
     CardTitle
 } from "@/components/ui/card"
-import type { Remboursement } from "@/generated/prisma/client"
+import type { Remboursement } from "@/db/schema"
 
 import RemboursementCardActions from "./remboursementCardActions"
 
@@ -36,11 +36,17 @@ export default function RemboursementCard({
     canDownload
 }: RemboursementCardProps) {
     const isArchived = remboursement.archived !== null
+    // Drizzle reflects the real DB nullability here (ARRAY[]::text[] defaults,
+    // no NOT NULL) — treat missing arrays as empty.
+    const justificatifsPaths = remboursement.justificatifsPaths ?? []
+    const piecesMetroBusPaths = remboursement.piecesMetroBusPaths ?? []
+    const justificatifsPassagersPaths =
+        remboursement.justificatifsPassagersPaths ?? []
     const filesCount =
         1 +
-        remboursement.justificatifsPaths.length +
-        remboursement.piecesMetroBusPaths.length +
-        remboursement.justificatifsPassagersPaths.length
+        justificatifsPaths.length +
+        piecesMetroBusPaths.length +
+        justificatifsPassagersPaths.length
 
     return (
         <Card
@@ -186,13 +192,13 @@ export default function RemboursementCard({
                     <span className="flex items-center gap-1.5">
                         <PaperclipIcon className="h-3.5 w-3.5" />
                         {filesCount} pièce{filesCount > 1 ? "s" : ""} (RIB +{" "}
-                        {remboursement.justificatifsPaths.length} justificatif
-                        {remboursement.justificatifsPaths.length > 1 ? "s" : ""}
-                        {remboursement.piecesMetroBusPaths.length > 0
-                            ? ` + ${remboursement.piecesMetroBusPaths.length} métro/bus`
+                        {justificatifsPaths.length} justificatif
+                        {justificatifsPaths.length > 1 ? "s" : ""}
+                        {piecesMetroBusPaths.length > 0
+                            ? ` + ${piecesMetroBusPaths.length} métro/bus`
                             : ""}
-                        {remboursement.justificatifsPassagersPaths.length > 0
-                            ? ` + ${remboursement.justificatifsPassagersPaths.length} passagers`
+                        {justificatifsPassagersPaths.length > 0
+                            ? ` + ${justificatifsPassagersPaths.length} passagers`
                             : ""}
                         )
                     </span>

@@ -2,17 +2,23 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { validAssociationFormData } from "@/test/factories/associations"
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
-    create: vi.fn(),
+    insert: vi.fn(),
+    values: vi.fn(),
     getUser: vi.fn(),
     upload: vi.fn(),
     captureActionError: vi.fn()
 }))
 const from = vi.hoisted(() => vi.fn(() => ({ upload: h.upload })))
 
-vi.mock("@/helpers/db", () => dbModule({ association: { create: h.create } }))
+vi.mock("@/db", () => dbModule({ insert: h.insert }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({
         storage: { from },
@@ -31,7 +37,8 @@ const bigImage = (): File =>
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["create:association"]))
     h.upload.mockResolvedValue({ data: { path: "logo-path" }, error: null })
-    h.create.mockResolvedValue({ id: 1 })
+    h.insert.mockImplementation(() => ({ values: h.values }))
+    h.values.mockImplementation(() => chain({}))
 })
 
 describe("addAssociationAction", () => {
@@ -41,14 +48,14 @@ describe("addAssociationAction", () => {
             success: false,
             error: "Authentification requise"
         })
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("requires the create:association permission", async () => {
         h.getUser.mockResolvedValue(mockUser([]))
         const res = await addAssociationAction(validAssociationFormData())
         if (!res.success) expect(res.error).toMatch(/permission/)
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("rejects a payload missing required fields", async () => {
@@ -130,11 +137,13 @@ describe("addAssociationAction", () => {
             error: "Echec de l'envoi du logo"
         })
         expect(h.captureActionError).toHaveBeenCalledOnce()
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("captures and fails when the db insert throws", async () => {
-        h.create.mockRejectedValue(new Error("db down"))
+        h.values.mockImplementationOnce(() =>
+            Promise.reject(new Error("db down"))
+        )
         const res = await addAssociationAction(validAssociationFormData())
         expect(res).toEqual({
             success: false,
@@ -146,14 +155,15 @@ describe("addAssociationAction", () => {
     it("creates the association on the happy path", async () => {
         const res = await addAssociationAction(validAssociationFormData())
         expect(res).toEqual({ success: true })
-        expect(h.create).toHaveBeenCalledWith({
-            data: expect.objectContaining({
+        expect(h.insert).toHaveBeenCalledOnce()
+        expect(h.values).toHaveBeenCalledWith(
+            expect.objectContaining({
                 name: "Asso Test",
                 major: "Informatique",
                 desc: "Une association de test",
                 logoPath: "logo-path",
                 email: "asso@example.com"
             })
-        })
+        )
     })
 })

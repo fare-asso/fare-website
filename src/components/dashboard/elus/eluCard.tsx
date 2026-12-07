@@ -5,7 +5,7 @@ import { MdDragIndicator } from "react-icons/md"
 
 import DeleteEluButton from "@/components/dashboard/elus/deleteEluButton"
 import EditEluButton from "@/components/dashboard/elus/editEluButton"
-import type { Elu } from "@/generated/prisma/client"
+import type { Elu } from "@/db/schema"
 
 interface InstanceOption {
     id: number

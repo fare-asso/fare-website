@@ -1,7 +1,9 @@
 import type { ActionAPIContext } from "astro:actions"
+import { desc } from "drizzle-orm"
 
-import type { BagadAssoSuggestion } from "@/generated/prisma/client"
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import type { BagadAssoSuggestion } from "@/db/schema"
+import { bagadAssoSuggestion } from "@/db/schema/bagadAssoSuggestion"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -12,9 +14,10 @@ export async function fetchSuggestions(): Promise<
     BagadAssoSuggestion[] | null
 > {
     const suggestions = await tryCatch(
-        prisma.bagadAssoSuggestion.findMany({
-            orderBy: { creationDate: "desc" }
-        })
+        db
+            .select()
+            .from(bagadAssoSuggestion)
+            .orderBy(desc(bagadAssoSuggestion.creationDate))
     )
     if (!suggestions.success) {
         captureActionError(suggestions.error)

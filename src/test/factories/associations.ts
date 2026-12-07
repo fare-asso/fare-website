@@ -1,4 +1,4 @@
-import type { Association } from "@/generated/prisma/client"
+import type { Association } from "@/db/schema"
 
 import { imageFile } from "./files"
 

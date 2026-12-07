@@ -1,17 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
     update: vi.fn(),
+    set: vi.fn(),
     getUser: vi.fn(),
     captureActionError: vi.fn()
 }))
 
-vi.mock("@/helpers/db", () =>
-    dbModule({ bTPTutorQuestion: { update: h.update } })
-)
+vi.mock("@/db", () => dbModule({ update: h.update }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({ getUserWithPermissions: h.getUser })
 )
@@ -21,7 +25,8 @@ import { archiveTutorQuestion } from "../archiveTutorQuestion"
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["access:btp"]))
-    h.update.mockResolvedValue({ id: 1 })
+    h.update.mockImplementation(() => ({ set: h.set }))
+    h.set.mockImplementation(() => chain({}))
 })
 
 describe("archiveTutorQuestion", () => {
@@ -47,14 +52,20 @@ describe("archiveTutorQuestion", () => {
     it("archives the question and revalidates", async () => {
         const res = await archiveTutorQuestion(2)
         expect(res).toEqual({ success: true })
-        expect(h.update).toHaveBeenCalledWith({
-            where: { id: 2 },
-            data: { archived: expect.any(Date) }
-        })
+        expect(h.update).toHaveBeenCalledOnce()
+        expect(h.set).toHaveBeenCalledWith({ archived: expect.any(Date) })
     })
 
     it("captures and returns an error when the update throws", async () => {
-        h.update.mockRejectedValue(new Error("db down"))
+        h.update.mockImplementationOnce(() => ({
+            set: () => {
+                const c = chain({})
+                c.where.mockReturnValueOnce(
+                    Promise.reject(new Error("db down"))
+                )
+                return c
+            }
+        }))
         expect(await archiveTutorQuestion(2)).toEqual({
             success: false,
             error: "Echec de l'archivage de la question"

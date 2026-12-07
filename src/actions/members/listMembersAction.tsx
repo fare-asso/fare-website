@@ -1,7 +1,8 @@
 import type { ActionAPIContext } from "astro:actions"
+import { asc } from "drizzle-orm"
 
-import type { Member } from "@/generated/prisma/client"
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { member, type Member } from "@/db/schema/member"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import { StorageUtils } from "@/helpers/supabase/storageUtils"
@@ -19,7 +20,7 @@ export async function fetchMembersWithPictures(): Promise<
 > {
     const storage = new StorageUtils()
     const members = await tryCatch(
-        prisma.member.findMany({ orderBy: [{ order: "asc" }, { id: "asc" }] })
+        db.select().from(member).orderBy(asc(member.order), asc(member.id))
     )
     if (!members.success) {
         captureActionError(members.error)

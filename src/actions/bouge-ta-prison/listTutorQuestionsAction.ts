@@ -1,7 +1,11 @@
 import type { ActionAPIContext } from "astro:actions"
+import { desc } from "drizzle-orm"
 
-import type { BTPTutorQuestion } from "@/generated/prisma/client"
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import {
+    btpTutorQuestion,
+    type BTPTutorQuestion
+} from "@/db/schema/btpTutorQuestion"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -12,9 +16,10 @@ export async function fetchTutorQuestions(): Promise<
     BTPTutorQuestion[] | null
 > {
     const questions = await tryCatch(
-        prisma.bTPTutorQuestion.findMany({
-            orderBy: { createdAt: "desc" }
-        })
+        db
+            .select()
+            .from(btpTutorQuestion)
+            .orderBy(desc(btpTutorQuestion.createdAt))
     )
     if (!questions.success) {
         captureActionError(questions.error)

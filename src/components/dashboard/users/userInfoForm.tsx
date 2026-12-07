@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import type { User } from "@/generated/prisma/client"
+import type { User } from "@/db/schema"
 
 const schema = z.object({
     name: z.string().min(1, "Le nom d'utilisateur est requis").nullable(),

@@ -1,7 +1,7 @@
 import { createContext, useContext, useReducer, useState } from "react"
 import type { Dispatch, ReactNode, SetStateAction } from "react"
 
-import type { BagadAssoTicket } from "@/generated/prisma/client"
+import type { BagadAssoTicket } from "@/db/schema"
 import type { TicketEquipmentLine } from "@/helpers/bagadAsso/ticketEquipment"
 
 export interface TicketDetails {

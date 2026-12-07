@@ -16,7 +16,7 @@ import {
     CardHeader,
     CardTitle
 } from "@/components/ui/card"
-import type { Adhesion } from "@/generated/prisma/client"
+import type { Adhesion } from "@/db/schema"
 import { locationDisplayName } from "@/helpers/location"
 
 import AdhesionCardActions from "./adhesionCardActions"

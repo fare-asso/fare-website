@@ -4,10 +4,10 @@ import { parseEnv } from "node:util"
 import { env } from "std-env"
 
 /**
- * Prisma v7 no longer auto-loads `.env`, and the value resolved in
- * `prisma.config.ts` is not propagated to the spawned `db seed` process.
+ * CLI tools (drizzle-kit, seed scripts) run outside arkenv, and values
+ * resolved in their config files are not propagated to child processes.
  * Read from the process environment first (Docker `ENV`, CI secrets),
- * then fall back to a local `.env` parsed with Node's native `parseEnv`
+ * then fall back to a local `.env` parsed with Node's native `parseEnv`.
  */
 export function loadDbUrl(varName: string): string | undefined {
     let url = env[varName]

@@ -1,6 +1,8 @@
 import type { ActionAPIContext } from "astro:actions"
+import { inArray } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { user } from "@/db/schema/user"
 import { hasPermission, hasRole } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import { captureActionError } from "@/lib/sentry"
@@ -29,10 +31,10 @@ export async function bulkRestoreUsers(
 
     // Restore: clear deletedAt timestamp for all selected users
     const result = await tryCatch(
-        prisma.user.updateMany({
-            where: { id: { in: userIds } },
-            data: { deletedAt: null }
-        })
+        db
+            .update(user)
+            .set({ deletedAt: null })
+            .where(inArray(user.id, userIds))
     )
     if (!result.success) {
         captureActionError(result.error)

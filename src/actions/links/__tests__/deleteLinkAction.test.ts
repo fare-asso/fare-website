@@ -1,16 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { linkItem } from "@/db/schema"
 import { mockUser } from "@/test/factories/user"
 import { itIsGatedBy } from "@/test/gates"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
     getUser: vi.fn(),
-    deleteLink: vi.fn(),
+    deleteFn: vi.fn(),
     captureActionError: vi.fn()
 }))
 
-vi.mock("@/helpers/db", () => dbModule({ linkItem: { delete: h.deleteLink } }))
+vi.mock("@/db", () => dbModule({ delete: h.deleteFn }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({ getUserWithPermissions: h.getUser })
 )
@@ -20,7 +26,7 @@ import { deleteLinkAction } from "../deleteLinkAction"
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["delete:lien"]))
-    h.deleteLink.mockResolvedValue({ id: 1 })
+    h.deleteFn.mockImplementation(() => ({ where: () => chain({}) }))
 })
 
 describe("deleteLinkAction", () => {
@@ -28,11 +34,13 @@ describe("deleteLinkAction", () => {
         action: () => deleteLinkAction(1),
         permission: "delete:lien",
         getUser: h.getUser,
-        writes: [h.deleteLink]
+        writes: [h.deleteFn]
     })
 
     it("captures and fails when the delete throws", async () => {
-        h.deleteLink.mockRejectedValue(new Error("db down"))
+        h.deleteFn.mockImplementationOnce(() => ({
+            where: () => Promise.reject(new Error("db down"))
+        }))
         const res = await deleteLinkAction(1)
         expect(res).toEqual({
             success: false,
@@ -41,9 +49,9 @@ describe("deleteLinkAction", () => {
         expect(h.captureActionError).toHaveBeenCalledOnce()
     })
 
-    it("deletes the link and revalidates on the happy path", async () => {
+    it("deletes the link on the happy path", async () => {
         const res = await deleteLinkAction(9)
         expect(res).toEqual({ success: true })
-        expect(h.deleteLink).toHaveBeenCalledWith({ where: { id: 9 } })
+        expect(h.deleteFn).toHaveBeenCalledWith(linkItem)
     })
 })

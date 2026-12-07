@@ -3,10 +3,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { validEquipmentInput } from "@/test/factories/bagadAsso"
 import { imageFile } from "@/test/factories/files"
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
-    create: vi.fn(),
+    insert: vi.fn(),
+    values: vi.fn(),
     getUser: vi.fn(),
     upload: vi.fn(),
     remove: vi.fn(),
@@ -16,9 +22,7 @@ const from = vi.hoisted(() =>
     vi.fn(() => ({ upload: h.upload, remove: h.remove }))
 )
 
-vi.mock("@/helpers/db", () =>
-    dbModule({ bagadAssoEquipment: { create: h.create } })
-)
+vi.mock("@/db", () => dbModule({ insert: h.insert }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({
         storage: { from },
@@ -32,7 +36,8 @@ import { addEquipmentAction } from "../addEquipmentAction"
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["create:bagad-equipment"]))
     h.upload.mockResolvedValue({ path: "equip.png" })
-    h.create.mockResolvedValue({ id: 1 })
+    h.insert.mockImplementation(() => ({ values: h.values }))
+    h.values.mockImplementation(() => chain({}))
 })
 
 describe("addEquipmentAction", () => {
@@ -42,7 +47,7 @@ describe("addEquipmentAction", () => {
             success: false,
             error: "Authentification requise"
         })
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("requires the create:bagad-equipment permission", async () => {
@@ -52,7 +57,7 @@ describe("addEquipmentAction", () => {
             success: false,
             error: expect.stringMatching(/permission/)
         })
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("rejects an invalid payload", async () => {
@@ -61,7 +66,7 @@ describe("addEquipmentAction", () => {
             success: false,
             error: "Un ou plusieurs champs sont invalides."
         })
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("rejects a missing or empty category", async () => {
@@ -86,7 +91,7 @@ describe("addEquipmentAction", () => {
             success: false,
             error: "Un ou plusieurs champs sont invalides."
         })
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("rejects an unsupported image type", async () => {
@@ -114,11 +119,13 @@ describe("addEquipmentAction", () => {
             error: "Échec de l'upload de l'image."
         })
         expect(h.captureActionError).toHaveBeenCalledOnce()
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("cleans up the image and fails when the db insert throws", async () => {
-        h.create.mockRejectedValue(new Error("db down"))
+        h.values.mockImplementationOnce(() =>
+            Promise.reject(new Error("db down"))
+        )
         const res = await addEquipmentAction(
             validEquipmentInput({ image: imageFile("tent.png") })
         )
@@ -134,14 +141,13 @@ describe("addEquipmentAction", () => {
         const res = await addEquipmentAction(validEquipmentInput())
         expect(res).toEqual({ success: true })
         expect(h.upload).not.toHaveBeenCalled()
-        expect(h.create).toHaveBeenCalledWith({
-            data: {
-                name: "Barnum",
-                category: "Sonorisation",
-                deposit: 50,
-                quantity: 2,
-                imagePath: null
-            }
+        expect(h.insert).toHaveBeenCalledOnce()
+        expect(h.values).toHaveBeenCalledWith({
+            name: "Barnum",
+            category: "Sonorisation",
+            deposit: 50,
+            quantity: 2,
+            imagePath: null
         })
     })
 
@@ -150,9 +156,9 @@ describe("addEquipmentAction", () => {
             validEquipmentInput({ category: "  Sonorisation  " })
         )
         expect(res).toEqual({ success: true })
-        expect(h.create).toHaveBeenCalledWith({
-            data: expect.objectContaining({ category: "Sonorisation" })
-        })
+        expect(h.values).toHaveBeenCalledWith(
+            expect.objectContaining({ category: "Sonorisation" })
+        )
     })
 
     it("uploads the image and stores its path on the happy path", async () => {
@@ -161,8 +167,8 @@ describe("addEquipmentAction", () => {
         )
         expect(res).toEqual({ success: true })
         expect(h.upload).toHaveBeenCalledOnce()
-        expect(h.create).toHaveBeenCalledWith({
-            data: expect.objectContaining({ imagePath: "equip.png" })
-        })
+        expect(h.values).toHaveBeenCalledWith(
+            expect.objectContaining({ imagePath: "equip.png" })
+        )
     })
 })

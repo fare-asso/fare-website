@@ -1,6 +1,8 @@
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { user } from "@/db/schema/user"
 import { hasPermission, hasRole } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import { captureActionError } from "@/lib/sentry"
@@ -17,27 +19,27 @@ export async function updateUserInfo(
     context?: ActionAPIContext
 ) {
     const { userId, data } = input
-    const user = await getUserWithPermissions(context)
-    if (!user) {
+    const currentUser = await getUserWithPermissions(context)
+    if (!currentUser) {
         throw new Error("Unauthorized: User not found")
     }
 
-    if (!hasRole(user, "ADMIN")) {
+    if (!hasRole(currentUser, "ADMIN")) {
         throw new Error("Forbidden: Admin only")
     }
 
-    if (!hasPermission(user, "edit:user")) {
+    if (!hasPermission(currentUser, "edit:user")) {
         throw new Error("Forbidden: Insufficient permissions")
     }
 
     const result = await tryCatch(
-        prisma.user.update({
-            where: { id: userId },
-            data: {
+        db
+            .update(user)
+            .set({
                 name: data.name,
                 email: data.email
-            }
-        })
+            })
+            .where(eq(user.id, userId))
     )
     if (!result.success) {
         captureActionError(result.error)

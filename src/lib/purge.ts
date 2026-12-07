@@ -1,4 +1,13 @@
-import prisma from "@/helpers/db"
+import { and, inArray, lt, ne } from "drizzle-orm"
+
+import { db } from "@/db"
+import {
+    adhesion,
+    association,
+    bagadAssoTicket,
+    btpTutorApplication,
+    btpTutorQuestion
+} from "@/db/schema"
 import { createAdminClient } from "@/helpers/supabase/astro"
 import { captureActionError } from "@/lib/sentry"
 import { tryCatch } from "@/lib/utils"
@@ -39,15 +48,16 @@ async function removeFiles(
 /** BTP questions: kept 1 year from submission, then deleted. Base only. */
 async function purgeBtpQuestions(): Promise<number> {
     const res = await tryCatch(
-        prisma.bTPTutorQuestion.deleteMany({
-            where: { createdAt: { lt: yearsAgo(1) } }
-        })
+        db
+            .delete(btpTutorQuestion)
+            .where(lt(btpTutorQuestion.createdAt, yearsAgo(1)))
+            .returning({ id: btpTutorQuestion.id })
     )
     if (!res.success) {
         captureActionError(res.error)
         return 0
     }
-    return res.value.count
+    return res.value.length
 }
 
 /**
@@ -58,12 +68,9 @@ async function purgeBtpQuestions(): Promise<number> {
  */
 async function anonymiseBagadTickets(): Promise<number> {
     const res = await tryCatch(
-        prisma.bagadAssoTicket.updateMany({
-            where: {
-                eventDate: { lt: yearsAgo(1) },
-                firstName: { not: "<redacted>" }
-            },
-            data: {
+        db
+            .update(bagadAssoTicket)
+            .set({
                 firstName: "<redacted>",
                 lastName: "<redacted>",
                 position: "<redacted>",
@@ -71,14 +78,20 @@ async function anonymiseBagadTickets(): Promise<number> {
                 associationEmail: "<redacted>",
                 representativeEmail: "<redacted>",
                 eventAddr: "<redacted>"
-            }
-        })
+            })
+            .where(
+                and(
+                    lt(bagadAssoTicket.eventDate, yearsAgo(1)),
+                    ne(bagadAssoTicket.firstName, "<redacted>")
+                )
+            )
+            .returning({ id: bagadAssoTicket.id })
     )
     if (!res.success) {
         captureActionError(res.error)
         return 0
     }
-    return res.value.count
+    return res.value.length
 }
 
 /**
@@ -90,13 +103,19 @@ async function anonymiseBtpApplications(
     supabase: AdminClient
 ): Promise<number> {
     const expired = await tryCatch(
-        prisma.bTPTutorApplication.findMany({
-            where: {
-                createdAt: { lt: yearsAgo(2) },
-                cvPath: { not: "<redacted>" }
-            },
-            select: { id: true, cvPath: true, mlPath: true }
-        })
+        db
+            .select({
+                id: btpTutorApplication.id,
+                cvPath: btpTutorApplication.cvPath,
+                mlPath: btpTutorApplication.mlPath
+            })
+            .from(btpTutorApplication)
+            .where(
+                and(
+                    lt(btpTutorApplication.createdAt, yearsAgo(2)),
+                    ne(btpTutorApplication.cvPath, "<redacted>")
+                )
+            )
     )
     if (!expired.success) {
         captureActionError(expired.error)
@@ -110,22 +129,28 @@ async function anonymiseBtpApplications(
     await removeFiles(supabase, BTP_BUCKET, paths)
 
     const res = await tryCatch(
-        prisma.bTPTutorApplication.updateMany({
-            where: { id: { in: expired.value.map((r) => r.id) } },
-            data: {
+        db
+            .update(btpTutorApplication)
+            .set({
                 firstName: "<redacted>",
                 lastName: "<redacted>",
                 email: "<redacted>",
                 cvPath: "<redacted>",
                 mlPath: "<redacted>"
-            }
-        })
+            })
+            .where(
+                inArray(
+                    btpTutorApplication.id,
+                    expired.value.map((r) => r.id)
+                )
+            )
+            .returning({ id: btpTutorApplication.id })
     )
     if (!res.success) {
         captureActionError(res.error)
         return 0
     }
-    return res.value.count
+    return res.value.length
 }
 
 /**
@@ -135,20 +160,20 @@ async function anonymiseBtpApplications(
  */
 async function purgeAdhesions(supabase: AdminClient): Promise<number> {
     const expired = await tryCatch(
-        prisma.adhesion.findMany({
-            where: { createdAt: { lt: yearsAgo(3) } },
-            select: {
-                id: true,
-                logoPath: true,
-                statutsPath: true,
-                recepissePath: true,
-                extraitPVPath: true,
-                lettreEngagementPath: true,
-                reglementInterieurPath: true,
-                bilanFinancierPath: true,
-                photosPaths: true
-            }
-        })
+        db
+            .select({
+                id: adhesion.id,
+                logoPath: adhesion.logoPath,
+                statutsPath: adhesion.statutsPath,
+                recepissePath: adhesion.recepissePath,
+                extraitPVPath: adhesion.extraitPVPath,
+                lettreEngagementPath: adhesion.lettreEngagementPath,
+                reglementInterieurPath: adhesion.reglementInterieurPath,
+                bilanFinancierPath: adhesion.bilanFinancierPath,
+                photosPaths: adhesion.photosPaths
+            })
+            .from(adhesion)
+            .where(lt(adhesion.createdAt, yearsAgo(3)))
     )
     if (!expired.success) {
         captureActionError(expired.error)
@@ -166,17 +191,17 @@ async function purgeAdhesions(supabase: AdminClient): Promise<number> {
             r.lettreEngagementPath,
             r.reglementInterieurPath,
             r.bilanFinancierPath,
-            ...r.photosPaths
+            ...(r.photosPaths ?? [])
         ])
         .filter((p): p is string => Boolean(p))
     await removeFiles(supabase, ADHESION_BUCKET, paths)
 
     // Detach the dossier from any active association (kept), then delete it.
     const unlink = await tryCatch(
-        prisma.association.updateMany({
-            where: { adhesionId: { in: ids } },
-            data: { adhesionId: null }
-        })
+        db
+            .update(association)
+            .set({ adhesionId: null })
+            .where(inArray(association.adhesionId, ids))
     )
     if (!unlink.success) {
         captureActionError(unlink.error)
@@ -184,13 +209,16 @@ async function purgeAdhesions(supabase: AdminClient): Promise<number> {
     }
 
     const del = await tryCatch(
-        prisma.adhesion.deleteMany({ where: { id: { in: ids } } })
+        db
+            .delete(adhesion)
+            .where(inArray(adhesion.id, ids))
+            .returning({ id: adhesion.id })
     )
     if (!del.success) {
         captureActionError(del.error)
         return 0
     }
-    return del.value.count
+    return del.value.length
 }
 
 /**

@@ -110,7 +110,7 @@ function wrap<T, E>(value: T): SyncResult<UnwrapValue<T>, UnwrapError<T> | E> {
  *     expression (`JSON.parse`, `cookieStore.set`, `localStorage.…`).
  *   - `tryCatch(() => asyncOp())` → `Promise<Result<T>>` — async thunk;
  *     catches synchronous throws inside the thunk too. Non-native thenables
- *     (e.g. Prisma queries) are resolved using native Promise semantics.
+ *     (e.g. Drizzle queries) are resolved using native Promise semantics.
  *
  * @example
  * // supabase — non-throwing { data, error } result is unwrapped
@@ -120,7 +120,7 @@ function wrap<T, E>(value: T): SyncResult<UnwrapValue<T>, UnwrapError<T> | E> {
  *
  * @example
  * // async — Promise input
- * const r = await tryCatch(prisma.user.update({ ... }))
+ * const r = await tryCatch(db.update(user).set({ ... }))
  * if (!r.success) {
  *   captureActionError(r.error)
  *   return { success: false, error: "..." }

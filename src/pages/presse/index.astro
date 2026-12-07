@@ -1,14 +1,16 @@
 ---
+import { desc } from "drizzle-orm"
+
 import CommuniquesCard from "@/components/public/presse/cdpCard"
 import DossierDePresseCard from "@/components/public/presse/ddpCard"
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { communiqueDePresse } from "@/db/schema"
 import Public from "@/layouts/Public.astro"
 
-const communiques = await prisma.communiqueDePresse.findMany({
-    orderBy: {
-        createdAt: "desc"
-    }
-})
+const communiques = await db
+    .select()
+    .from(communiqueDePresse)
+    .orderBy(desc(communiqueDePresse.createdAt))
 ---
 
 <Public title="Presse">

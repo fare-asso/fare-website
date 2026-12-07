@@ -47,7 +47,7 @@ import {
     SelectTrigger,
     SelectValue
 } from "@/components/ui/select"
-import type { BagadAssoEquipment } from "@/generated/prisma/client"
+import type { BagadAssoEquipment } from "@/db/schema"
 import { toUtcMidnight } from "@/helpers/eventDate"
 import { useInitialNow } from "@/hooks/useInitialNow"
 import { cn } from "@/lib/utils"

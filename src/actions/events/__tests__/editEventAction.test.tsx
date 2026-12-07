@@ -2,11 +2,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { validEventFormData } from "@/test/factories/events"
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
-    findCategory: vi.fn(),
+    select: vi.fn(),
     update: vi.fn(),
+    setEvent: vi.fn(),
     getUser: vi.fn(),
     upload: vi.fn(),
     remove: vi.fn(),
@@ -16,12 +22,7 @@ const from = vi.hoisted(() =>
     vi.fn(() => ({ upload: h.upload, remove: h.remove }))
 )
 
-vi.mock("@/helpers/db", () =>
-    dbModule({
-        category: { findUniqueOrThrow: h.findCategory },
-        event: { update: h.update }
-    })
-)
+vi.mock("@/db", () => dbModule({ select: h.select, update: h.update }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({
         storage: { from },
@@ -35,18 +36,15 @@ import { editEventAction } from "../editEventAction"
 const fd = (o: Record<string, string | File> = {}): FormData =>
     validEventFormData({ id: "1", previousPath: "old-path", ...o })
 
-const p2025 = (): Error => {
-    const e = new Error("not found") as Error & { code: string }
-    e.code = "P2025"
-    return e
-}
-
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["edit:event"]))
-    h.findCategory.mockResolvedValue({ id: 1, name: "Soiree" })
+    h.select.mockImplementation(() => ({
+        from: () => chain([{ id: 1, name: "Soiree" }])
+    }))
+    h.update.mockImplementation(() => ({ set: h.setEvent }))
+    h.setEvent.mockImplementation(() => chain({}))
     h.upload.mockResolvedValue({ data: { path: "event-path" }, error: null })
     h.remove.mockResolvedValue({ error: null })
-    h.update.mockResolvedValue({ id: 1 })
 })
 
 describe("editEventAction", () => {
@@ -83,14 +81,16 @@ describe("editEventAction", () => {
     })
 
     it("rejects an unknown category", async () => {
-        h.findCategory.mockRejectedValue(p2025())
+        h.select.mockImplementationOnce(() => ({ from: () => chain([]) }))
         const res = await editEventAction(fd())
         if (!res.success) expect(res.error).toMatch(/catégorie/)
         expect(h.update).not.toHaveBeenCalled()
     })
 
     it("captures and fails when the db update throws", async () => {
-        h.update.mockRejectedValue(new Error("db down"))
+        h.setEvent.mockImplementationOnce(() => ({
+            where: () => Promise.reject(new Error("db down"))
+        }))
         expect(await editEventAction(fd())).toEqual({
             success: false,
             error: "La modification de l'évènement à échoué, veuillez réessayer"
@@ -101,12 +101,11 @@ describe("editEventAction", () => {
     it("updates the event on the happy path", async () => {
         const res = await editEventAction(fd())
         expect(res).toEqual({ success: true })
-        expect(h.update).toHaveBeenCalledWith({
-            where: { id: 1 },
-            data: expect.objectContaining({
+        expect(h.setEvent).toHaveBeenCalledWith(
+            expect.objectContaining({
                 name: "Soiree test",
                 categoryId: 1
             })
-        })
+        )
     })
 })

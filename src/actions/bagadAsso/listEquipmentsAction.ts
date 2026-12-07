@@ -1,9 +1,11 @@
 import type { ActionAPIContext } from "astro:actions"
+import { asc, isNull } from "drizzle-orm"
 
-import type { BagadAssoEquipment } from "@/generated/prisma/client"
+import { db } from "@/db"
+import type { BagadAssoEquipment } from "@/db/schema"
+import { bagadAssoEquipment } from "@/db/schema/bagadAssoEquipment"
 import { getNextBookingsByEquipment } from "@/helpers/bagadAsso"
 import type { EquipmentNextBooking } from "@/helpers/bagadAsso"
-import prisma from "@/helpers/db"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import { StorageUtils } from "@/helpers/supabase/storageUtils"
@@ -23,10 +25,11 @@ export async function fetchEquipments(): Promise<
     const storage = new StorageUtils()
     const result = await tryCatch(
         Promise.all([
-            prisma.bagadAssoEquipment.findMany({
-                where: { deletedAt: null },
-                orderBy: { name: "asc" }
-            }),
+            db
+                .select()
+                .from(bagadAssoEquipment)
+                .where(isNull(bagadAssoEquipment.deletedAt))
+                .orderBy(asc(bagadAssoEquipment.name)),
             getNextBookingsByEquipment()
         ])
     )

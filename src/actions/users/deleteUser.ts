@@ -1,6 +1,8 @@
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { user } from "@/db/schema/user"
 import { hasPermission, hasRole } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import { captureActionError } from "@/lib/sentry"
@@ -30,10 +32,10 @@ export async function deleteUser(userId: string, context?: ActionAPIContext) {
 
     // Soft delete: set deletedAt timestamp
     const result = await tryCatch(
-        prisma.user.update({
-            where: { id: userId },
-            data: { deletedAt: new Date() }
-        })
+        db
+            .update(user)
+            .set({ deletedAt: new Date() })
+            .where(eq(user.id, userId))
     )
     if (!result.success) {
         captureActionError(result.error)

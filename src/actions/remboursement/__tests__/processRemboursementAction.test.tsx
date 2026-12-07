@@ -4,6 +4,7 @@ import { imageFile } from "@/test/factories/files"
 import { validRemboursementForm } from "@/test/factories/remboursement"
 import {
     captchaModule,
+    chain,
     dbModule,
     emailModule,
     reactEmailRenderModule,
@@ -16,7 +17,8 @@ const stdenv = vi.hoisted(() => ({ isDevelopment: false }))
 const h = vi.hoisted(() => ({
     upload: vi.fn(),
     remove: vi.fn(),
-    create: vi.fn(),
+    insert: vi.fn(),
+    values: vi.fn(),
     sendEmail: vi.fn(),
     verifyCaptcha: vi.fn(),
     captureActionError: vi.fn()
@@ -31,7 +33,7 @@ vi.mock("@/helpers/supabase/astro", () =>
         storage: { from }
     })
 )
-vi.mock("@/helpers/db", () => dbModule({ remboursement: { create: h.create } }))
+vi.mock("@/db", () => dbModule({ insert: h.insert }))
 vi.mock("@/helpers/email", () => emailModule(h.sendEmail))
 vi.mock("@/helpers/captcha/verify", () => captchaModule(h.verifyCaptcha))
 vi.mock("react-email", () => reactEmailRenderModule())
@@ -50,7 +52,8 @@ beforeEach(() => {
         error: null
     }))
     h.remove.mockResolvedValue({ data: null, error: null })
-    h.create.mockResolvedValue({ id: 1 })
+    h.insert.mockImplementation(() => ({ values: h.values }))
+    h.values.mockImplementation(() => chain([{ id: 1 }]))
     h.sendEmail.mockResolvedValue({ success: true })
     vi.spyOn(crypto, "randomUUID").mockReturnValue(
         uuid as ReturnType<typeof crypto.randomUUID>
@@ -64,7 +67,7 @@ describe("processRemboursement — validation & captcha", () => {
         )
         expect(res.success).toBe(false)
         expect(h.upload).not.toHaveBeenCalled()
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
         expect(h.sendEmail).not.toHaveBeenCalled()
         expect(h.captureActionError).not.toHaveBeenCalled()
     })
@@ -79,7 +82,7 @@ describe("processRemboursement — validation & captcha", () => {
         )
         expect(res.success).toBe(false)
         expect(h.upload).not.toHaveBeenCalled()
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("skips captcha verification in development", async () => {
@@ -97,7 +100,7 @@ describe("processRemboursement — validation & captcha", () => {
             error: "La vérification du captcha a échoué. Veuillez réessayer."
         })
         expect(h.upload).not.toHaveBeenCalled()
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
         expect(h.captureActionError).not.toHaveBeenCalled()
     })
 })
@@ -114,27 +117,25 @@ describe("processRemboursement — storage & database", () => {
         )
         expect(res).toEqual({ success: true })
         expect(from).toHaveBeenCalledWith("remboursement")
-        expect(h.create).toHaveBeenCalledWith({
-            data: {
-                demandeur: "adminFARE",
-                association: "BDE Rennes",
-                prenom: "Marie",
-                nom: "Durand",
-                email: "marie.durand@fare-asso.fr",
-                telephone: "0612345678",
-                type: "voiture",
-                dateVoyage: new Date("2026-11-20T00:00:00.000Z"),
-                depart: "Rennes",
-                arrivee: "Paris",
-                personnes: "Marie Durand (BDE Rennes)",
-                objet: null,
-                montantTTC: null,
-                folderPath: folder,
-                ribPath: `${folder}/rib.pdf`,
-                justificatifsPaths: [`${folder}/justificatif-1.pdf`],
-                piecesMetroBusPaths: [`${folder}/metro-bus-1.png`],
-                justificatifsPassagersPaths: [`${folder}/passagers-1.png`]
-            }
+        expect(h.values).toHaveBeenCalledWith({
+            demandeur: "adminFARE",
+            association: "BDE Rennes",
+            prenom: "Marie",
+            nom: "Durand",
+            email: "marie.durand@fare-asso.fr",
+            telephone: "0612345678",
+            type: "voiture",
+            dateVoyage: new Date("2026-11-20T00:00:00.000Z"),
+            depart: "Rennes",
+            arrivee: "Paris",
+            personnes: "Marie Durand (BDE Rennes)",
+            objet: null,
+            montantTTC: null,
+            folderPath: folder,
+            ribPath: `${folder}/rib.pdf`,
+            justificatifsPaths: [`${folder}/justificatif-1.pdf`],
+            piecesMetroBusPaths: [`${folder}/metro-bus-1.png`],
+            justificatifsPassagersPaths: [`${folder}/passagers-1.png`]
         })
     })
 
@@ -161,12 +162,18 @@ describe("processRemboursement — storage & database", () => {
             `${folder}/justificatif-1.pdf`,
             `${folder}/metro-bus-1.png`
         ])
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
         expect(h.sendEmail).not.toHaveBeenCalled()
     })
 
     it("cleans up uploaded files and captures when the db insert throws", async () => {
-        h.create.mockRejectedValueOnce(new Error("db down"))
+        h.values.mockImplementationOnce(() => {
+            const c = chain([])
+            c.returning.mockReturnValueOnce(
+                Promise.reject(new Error("db down"))
+            )
+            return c
+        })
         const res = await processRemboursement(validRemboursementForm())
         expect(res).toEqual({
             success: false,
@@ -206,12 +213,10 @@ describe("processRemboursement — emails", () => {
             validRemboursementForm({ demandeur: "bureauTerritorial" })
         )
         expect(res).toEqual({ success: true })
-        expect(h.create).toHaveBeenCalledWith(
+        expect(h.values).toHaveBeenCalledWith(
             expect.objectContaining({
-                data: expect.objectContaining({
-                    demandeur: "bureauTerritorial",
-                    association: null
-                })
+                demandeur: "bureauTerritorial",
+                association: null
             })
         )
     })
@@ -220,7 +225,7 @@ describe("processRemboursement — emails", () => {
         h.sendEmail.mockResolvedValue({ success: false })
         const res = await processRemboursement(validRemboursementForm())
         expect(res).toEqual({ success: true })
-        expect(h.create).toHaveBeenCalledOnce()
+        expect(h.insert).toHaveBeenCalledOnce()
         expect(h.captureActionError).not.toHaveBeenCalled()
     })
 })

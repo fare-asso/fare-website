@@ -21,7 +21,7 @@ import {
     TooltipContent,
     TooltipTrigger
 } from "@/components/ui/tooltip"
-import type { Conseil } from "@/generated/prisma/client"
+import type { Conseil } from "@/db/schema"
 import { EditConseilSchema, type TEditConseil } from "@/schemas/conseil"
 
 interface InstanceOption {

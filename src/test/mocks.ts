@@ -12,7 +12,7 @@ import { vi } from "vitest"
  *         captureActionError: vi.fn(),
  *         revalidatePath: vi.fn()
  *     }))
- *     vi.mock("@/helpers/db", () => dbModule({ adhesion: { create: h.create } }))
+ *     vi.mock("@/db", () => dbModule({ insert: h.insert }))
  *     vi.mock("@/lib/sentry", () => sentryModule(h.captureActionError))
  *     vi.mock("next/cache", () => cacheModule(h.revalidatePath))
  */
@@ -43,9 +43,59 @@ export function sentryModule(captureActionError?: Fn) {
     return { captureActionError: spy }
 }
 
-/** `@/helpers/db` mock — pass the Prisma delegate subtree the action touches. */
-export function dbModule(client: Record<string, unknown>) {
-    return { default: client }
+/**
+ * `@/db` mock — pass the Drizzle surface (`select`/`insert`/`update`/
+ * `delete`/`query`/`transaction`) the action touches. Builder chains are
+ * assembled with `chain(rows)`; `db.query.x.findFirst/findMany` entries are
+ * plain `vi.fn()`s.
+ */
+export function dbModule(db: Record<string, unknown>) {
+    return { db }
+}
+
+export type MockChain = {
+    where: Fn
+    orderBy: Fn
+    limit: Fn
+    offset: Fn
+    for: Fn
+    returning: Fn
+    onConflictDoNothing: Fn
+    onConflictDoUpdate: Fn
+    then: (
+        onFulfilled: (value: unknown) => unknown,
+        onRejected: (reason: unknown) => unknown
+    ) => Promise<unknown>
+}
+
+/**
+ * A thenable chain covering the Drizzle builder methods the app uses.
+ * `where`/`orderBy`/`limit`/`offset`/`for`/`onConflictDoNothing`/
+ * `onConflictDoUpdate` return the chain itself and `await chain` resolves
+ * to `value` (e.g. the selected rows); `.returning()` resolves to `value`
+ * directly. Compose inside `mockImplementation`, e.g.
+ *
+ *     h.select.mockImplementation(() => ({ from: () => chain(rows) }))
+ */
+export function chain(value: unknown): MockChain {
+    const c = {
+        where: vi.fn(() => c),
+        orderBy: vi.fn(() => c),
+        limit: vi.fn(() => c),
+        offset: vi.fn(() => c),
+        for: vi.fn(() => c),
+        returning: vi.fn(() => Promise.resolve(value)),
+        onConflictDoNothing: vi.fn(() => c),
+
+        onConflictDoUpdate: vi.fn(() => c),
+        // A thenable by design — mimics Drizzle's awaitable query builders.
+        // oxlint-disable-next-line unicorn/no-thenable
+        then: (
+            onFulfilled: (v: unknown) => unknown,
+            onRejected: (r: unknown) => unknown
+        ) => Promise.resolve(value).then(onFulfilled, onRejected)
+    }
+    return c as MockChain
 }
 
 /**

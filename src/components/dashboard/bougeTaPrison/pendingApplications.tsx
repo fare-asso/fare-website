@@ -1,4 +1,4 @@
-import type { BTPTutorApplication } from "@/generated/prisma/client"
+import type { BTPTutorApplication } from "@/db/schema"
 
 import CandidaturesTable from "./candidaturesTable"
 

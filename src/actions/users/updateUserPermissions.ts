@@ -1,6 +1,8 @@
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db, type DbTx } from "@/db"
+import { userPermission } from "@/db/schema/userPermission"
 import { hasPermission, hasRole } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import { captureActionError } from "@/lib/sentry"
@@ -26,24 +28,26 @@ export async function updateUserPermissions(
 
     // Commencer une transaction pour supprimer les anciennes permissions et ajouter les nouvelles
     const result = await tryCatch(
-        prisma.$transaction(async (tx) => {
+        db.transaction(async (tx: DbTx) => {
             // Supprimer les permissions existantes pour cet utilisateur
-            await tx.userPermission.deleteMany({
-                where: {
-                    userId
-                }
-            })
+            await tx
+                .delete(userPermission)
+                .where(eq(userPermission.userId, userId))
 
-            // Ajouter les nouvelles permissions
+            // Ajouter les nouvelles permissions. Drizzle ne peut pas générer
+            // d'INSERT vide : sans cette garde, retirer la dernière
+            // permission d'un utilisateur ferait échouer toute la transaction.
             const newPermissions = permissions.map((permissionId) => ({
                 userId,
                 permissionId
             }))
 
-            await tx.userPermission.createMany({
-                data: newPermissions,
-                skipDuplicates: true
-            })
+            if (newPermissions.length > 0) {
+                await tx
+                    .insert(userPermission)
+                    .values(newPermissions)
+                    .onConflictDoNothing()
+            }
         })
     )
     if (!result.success) {

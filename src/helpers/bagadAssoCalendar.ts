@@ -1,4 +1,4 @@
-import type { BagadAssoTicket } from "@/generated/prisma/client"
+import type { BagadAssoTicket } from "@/db/schema"
 import { locationDisplayName } from "@/helpers/location"
 
 const PRODID = "-//FARE//Bagad'Asso//FR"

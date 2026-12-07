@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import type { Partenaire } from "@/generated/prisma/client"
+import type { Partenaire } from "@/db/schema"
 import { renderWithClient as render } from "@/test/browser"
 
 const h = vi.hoisted(() => ({ action: vi.fn() }))

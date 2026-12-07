@@ -2,9 +2,8 @@
 *
 
 # except these files
+!drizzle
 !emails
-!migrations
-!prisma
 !public
 !scripts
 !src
@@ -15,9 +14,8 @@
 !upm.lock
 !pnpm-workspace.yaml
 !astro.config.ts
+!drizzle.config.ts
 !evlog.config.ts
-!prisma.config.ts
-!schema.prisma
 !sentry.client.config.ts
 !sentry.server.config.ts
 !tsconfig.json

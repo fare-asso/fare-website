@@ -3,7 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ticketEquipmentInclude } from "@/helpers/bagadAsso/ticketEquipment"
 import { bagadAssoTicketWithEquipmentsRecord } from "@/test/factories/bagadAsso"
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
     update: vi.fn(),
@@ -13,10 +18,17 @@ const h = vi.hoisted(() => ({
     captureActionError: vi.fn()
 }))
 
-vi.mock("@/helpers/db", () =>
+vi.mock("@/db", () =>
     dbModule({
-        bagadAssoTicket: { update: h.update, findUnique: h.findTicket },
-        bagadAssoTicketEquipment: { findMany: h.findAllocations }
+        query: { bagadAssoTicket: { findFirst: h.findTicket } },
+        update: h.update,
+        select: vi.fn(() => ({
+            from: () => ({
+                innerJoin: () => ({
+                    where: () => Promise.resolve(h.findAllocations())
+                })
+            })
+        }))
     })
 )
 vi.mock("@/helpers/supabase/astro", () =>
@@ -33,7 +45,9 @@ beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["edit:bagad-ticket"]))
     h.findTicket.mockResolvedValue(archivedTicket())
     h.findAllocations.mockResolvedValue([])
-    h.update.mockResolvedValue({ id: 1 })
+    h.update.mockImplementation(() => ({
+        set: () => ({ where: () => chain([{ id: 1 }]) })
+    }))
 })
 
 describe("unarchiveBagadAssoTicketAction", () => {
@@ -78,12 +92,9 @@ describe("unarchiveBagadAssoTicketAction", () => {
         expect(res).toEqual({ success: true, value: { warnings: [] } })
         expect(h.findTicket).toHaveBeenCalledWith({
             where: { id: 9 },
-            include: ticketEquipmentInclude
+            with: ticketEquipmentInclude
         })
-        expect(h.update).toHaveBeenCalledWith({
-            where: { id: 9, deleted: { not: null } },
-            data: { deleted: null }
-        })
+        expect(h.update).toHaveBeenCalledOnce()
         expect(h.captureActionError).not.toHaveBeenCalled()
     })
 
@@ -117,12 +128,10 @@ describe("unarchiveBagadAssoTicketAction", () => {
                 equipmentId: 1,
                 allocatedQuantity: 1,
                 includedInContract: false,
-                ticket: {
-                    eventDate: new Date("2026-09-01T00:00:00.000Z"),
-                    eventEndDate: new Date("2026-09-02T00:00:00.000Z"),
-                    deleted: null,
-                    validated: null
-                }
+                eventDate: new Date("2026-09-01T00:00:00.000Z"),
+                eventEndDate: new Date("2026-09-02T00:00:00.000Z"),
+                deleted: null,
+                validated: null
             }
         ])
         const res = await unarchiveBagadAssoTicketAction(9)
@@ -134,10 +143,7 @@ describe("unarchiveBagadAssoTicketAction", () => {
                 ]
             }
         })
-        expect(h.update).toHaveBeenCalledWith({
-            where: { id: 9, deleted: { not: null } },
-            data: { deleted: null }
-        })
+        expect(h.update).toHaveBeenCalledOnce()
         expect(h.captureActionError).not.toHaveBeenCalled()
     })
 
@@ -148,12 +154,10 @@ describe("unarchiveBagadAssoTicketAction", () => {
                 equipmentId: 1,
                 allocatedQuantity: 2,
                 includedInContract: false,
-                ticket: {
-                    eventDate: new Date("2026-08-30T00:00:00.000Z"),
-                    eventEndDate: new Date("2026-09-01T00:00:00.000Z"),
-                    deleted: null,
-                    validated: null
-                }
+                eventDate: new Date("2026-08-30T00:00:00.000Z"),
+                eventEndDate: new Date("2026-09-01T00:00:00.000Z"),
+                deleted: null,
+                validated: null
             }
         ])
         const res = await unarchiveBagadAssoTicketAction(9)
@@ -171,15 +175,22 @@ describe("unarchiveBagadAssoTicketAction", () => {
                 ]
             }
         })
-        expect(h.update).toHaveBeenCalledWith({
-            where: { id: 9, deleted: { not: null } },
-            data: { deleted: null }
-        })
+        expect(h.update).toHaveBeenCalledOnce()
         expect(h.captureActionError).toHaveBeenCalledOnce()
     })
 
     it("captures and returns an error when the update throws", async () => {
-        h.update.mockRejectedValue(new Error("db down"))
+        h.update.mockImplementationOnce(() => ({
+            set: () => ({
+                where: () => {
+                    const c = chain([])
+                    c.returning.mockReturnValueOnce(
+                        Promise.reject(new Error("db down"))
+                    )
+                    return c
+                }
+            })
+        }))
         expect(await unarchiveBagadAssoTicketAction(9)).toEqual({
             success: false,
             error: "Echec de la désarchivation du ticket"

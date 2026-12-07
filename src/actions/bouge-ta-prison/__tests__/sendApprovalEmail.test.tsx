@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { validTutorApplicationRecord } from "@/test/factories/bougeTaPrison"
 import { mockUser } from "@/test/factories/user"
 import {
+    chain,
     dbModule,
     emailModule,
     reactEmailRenderModule,
@@ -11,18 +12,15 @@ import {
 } from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
-    findUnique: vi.fn(),
+    select: vi.fn(),
     update: vi.fn(),
+    set: vi.fn(),
     getUser: vi.fn(),
     sendEmail: vi.fn(),
     captureActionError: vi.fn()
 }))
 
-vi.mock("@/helpers/db", () =>
-    dbModule({
-        bTPTutorApplication: { findUnique: h.findUnique, update: h.update }
-    })
-)
+vi.mock("@/db", () => dbModule({ select: h.select, update: h.update }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({ getUserWithPermissions: h.getUser })
 )
@@ -34,9 +32,12 @@ import { sendApprovalEmail } from "../sendApprovalEmail"
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["access:btp"]))
-    h.findUnique.mockResolvedValue(validTutorApplicationRecord({ id: 5 }))
+    h.select.mockImplementation(() => ({
+        from: () => chain([validTutorApplicationRecord({ id: 5 })])
+    }))
     h.sendEmail.mockResolvedValue({ success: true })
-    h.update.mockResolvedValue({ id: 5 })
+    h.update.mockImplementation(() => ({ set: h.set }))
+    h.set.mockImplementation(() => chain({}))
 })
 
 describe("sendApprovalEmail", () => {
@@ -57,7 +58,7 @@ describe("sendApprovalEmail", () => {
     })
 
     it("fails when the application is not found", async () => {
-        h.findUnique.mockResolvedValue(null)
+        h.select.mockImplementationOnce(() => ({ from: () => chain([]) }))
         const res = await sendApprovalEmail(5)
         expect(res).toEqual({
             success: false,
@@ -75,7 +76,15 @@ describe("sendApprovalEmail", () => {
     })
 
     it("captures and fails when the approval update throws", async () => {
-        h.update.mockRejectedValue(new Error("db down"))
+        h.update.mockImplementationOnce(() => ({
+            set: () => {
+                const c = chain({})
+                c.where.mockReturnValueOnce(
+                    Promise.reject(new Error("db down"))
+                )
+                return c
+            }
+        }))
         const res = await sendApprovalEmail(5)
         expect(res).toEqual({
             success: false,
@@ -93,9 +102,7 @@ describe("sendApprovalEmail", () => {
                 subject: "Bouge Ta Prison - Informations sur votre candidature"
             })
         )
-        expect(h.update).toHaveBeenCalledWith({
-            where: { id: 5 },
-            data: { approved: true }
-        })
+        expect(h.update).toHaveBeenCalledOnce()
+        expect(h.set).toHaveBeenCalledWith({ approved: true })
     })
 })
