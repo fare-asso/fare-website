@@ -19,6 +19,7 @@ const h = vi.hoisted(() => ({
     remove: vi.fn(),
     insert: vi.fn(),
     values: vi.fn(),
+    select: vi.fn(),
     sendEmail: vi.fn(),
     verifyCaptcha: vi.fn(),
     captureActionError: vi.fn()
@@ -33,7 +34,7 @@ vi.mock("@/helpers/supabase/astro", () =>
         storage: { from }
     })
 )
-vi.mock("@/db", () => dbModule({ insert: h.insert }))
+vi.mock("@/db", () => dbModule({ insert: h.insert, select: h.select }))
 vi.mock("@/helpers/email", () => emailModule(h.sendEmail))
 vi.mock("@/helpers/captcha/verify", () => captchaModule(h.verifyCaptcha))
 vi.mock("react-email", () => reactEmailRenderModule())
@@ -43,6 +44,9 @@ import { processRemboursement } from "../processRemboursementAction"
 
 const uuid = "11111111-1111-1111-1111-111111111111"
 const folder = `marie-durand-${uuid}`
+// Math.random() = 0.0421 -> "0421" suffix; the YYMM prefix depends on the
+// system clock, so expectations match on the pattern.
+const fdrPattern = /^FDR-\d{4}-0421$/
 
 beforeEach(() => {
     stdenv.isDevelopment = false
@@ -54,7 +58,9 @@ beforeEach(() => {
     h.remove.mockResolvedValue({ data: null, error: null })
     h.insert.mockImplementation(() => ({ values: h.values }))
     h.values.mockImplementation(() => chain([{ id: 1 }]))
+    h.select.mockImplementation(() => ({ from: () => chain([]) }))
     h.sendEmail.mockResolvedValue({ success: true })
+    vi.spyOn(Math, "random").mockReturnValue(0.0421)
     vi.spyOn(crypto, "randomUUID").mockReturnValue(
         uuid as ReturnType<typeof crypto.randomUUID>
     )
@@ -70,6 +76,15 @@ describe("processRemboursement — validation & captcha", () => {
         expect(h.insert).not.toHaveBeenCalled()
         expect(h.sendEmail).not.toHaveBeenCalled()
         expect(h.captureActionError).not.toHaveBeenCalled()
+    })
+
+    it("rejects a request without dépenses", async () => {
+        const res = await processRemboursement(
+            validRemboursementForm({ depenses: [] })
+        )
+        expect(res.success).toBe(false)
+        expect(h.upload).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("rejects a voiture request without passenger proof (narrow-enforced)", async () => {
@@ -89,7 +104,10 @@ describe("processRemboursement — validation & captcha", () => {
         stdenv.isDevelopment = true
         const res = await processRemboursement(validRemboursementForm())
         expect(h.verifyCaptcha).not.toHaveBeenCalled()
-        expect(res.success).toBe(true)
+        expect(res).toEqual({
+            success: true,
+            value: { numeroFDR: expect.stringMatching(fdrPattern) }
+        })
     })
 
     it("fails when the captcha is invalid in non-dev", async () => {
@@ -106,31 +124,62 @@ describe("processRemboursement — validation & captcha", () => {
 })
 
 describe("processRemboursement — storage & database", () => {
-    it("uploads RIB and files to the remboursement bucket and persists all paths in db", async () => {
+    it("uploads RIB and files, generates an FDR number and persists the record", async () => {
         const res = await processRemboursement(
             validRemboursementForm({
                 type: "voiture",
                 personnes: "Marie Durand (BDE Rennes)",
+                depenses: [
+                    {
+                        date: new Date("2026-11-20T12:00:00.000Z"),
+                        objet: "Rennes → Paris",
+                        montant: "79,50",
+                        commentaire: "TGV Max"
+                    },
+                    {
+                        date: new Date("2026-11-21T12:00:00.000Z"),
+                        objet: "Paris → Rennes",
+                        montant: "79",
+                        commentaire: ""
+                    }
+                ],
                 piecesMetroBus: [imageFile("ticket.png")],
                 justificatifsPassagers: [imageFile("groupe.png")]
             })
         )
-        expect(res).toEqual({ success: true })
+        expect(res).toEqual({
+            success: true,
+            value: { numeroFDR: expect.stringMatching(fdrPattern) }
+        })
         expect(from).toHaveBeenCalledWith("remboursement")
         expect(h.values).toHaveBeenCalledWith({
+            numeroFDR: expect.stringMatching(fdrPattern),
             demandeur: "adminFARE",
             association: "BDE Rennes",
             prenom: "Marie",
             nom: "Durand",
             email: "marie.durand@fare-asso.fr",
             telephone: "0612345678",
+            adresse: "12 rue des Lilas",
+            ville: "Rennes",
+            codePostal: "35000",
+            virementOrdre: "Marie Durand",
             type: "voiture",
-            dateVoyage: new Date("2026-11-20T00:00:00.000Z"),
-            depart: "Rennes",
-            arrivee: "Paris",
             personnes: "Marie Durand (BDE Rennes)",
-            objet: null,
-            montantTTC: null,
+            depenses: [
+                {
+                    date: "2026-11-20",
+                    objet: "Rennes → Paris",
+                    montant: 79.5,
+                    commentaire: "TGV Max"
+                },
+                {
+                    date: "2026-11-21",
+                    objet: "Paris → Rennes",
+                    montant: 79,
+                    commentaire: null
+                }
+            ],
             folderPath: folder,
             ribPath: `${folder}/rib.pdf`,
             justificatifsPaths: [`${folder}/justificatif-1.pdf`],
@@ -189,10 +238,13 @@ describe("processRemboursement — storage & database", () => {
 })
 
 describe("processRemboursement — emails", () => {
-    it("sends the notification email without attachments to trésorerie and acks the requester", async () => {
+    it("sends the notification email with the FDR number to trésorerie and acks the requester", async () => {
         const res = await processRemboursement(validRemboursementForm())
 
-        expect(res).toEqual({ success: true })
+        expect(res).toEqual({
+            success: true,
+            value: { numeroFDR: expect.stringMatching(fdrPattern) }
+        })
         expect(h.verifyCaptcha).toHaveBeenCalledWith("token-123")
         expect(h.sendEmail).toHaveBeenCalledTimes(2)
 
@@ -200,11 +252,13 @@ describe("processRemboursement — emails", () => {
         const ack = h.sendEmail.mock.calls[1][0]
         expect(internal.to).toBe("tresorerie@fare-asso.fr")
         expect(internal.replyTo).toBe("marie.durand@fare-asso.fr")
-        expect(internal.subject).toBe("Demande de remboursement — Marie Durand")
+        expect(internal.subject).toMatch(
+            /^Demande de remboursement FDR-\d{4}-0421 — Marie Durand$/
+        )
         expect(internal.attachments).toBeUndefined()
         expect(ack.to).toBe("marie.durand@fare-asso.fr")
-        expect(ack.subject).toBe(
-            "Votre demande de remboursement a bien été reçue"
+        expect(ack.subject).toMatch(
+            /^Votre demande de remboursement FDR-\d{4}-0421 a bien été reçue$/
         )
     })
 
@@ -212,7 +266,10 @@ describe("processRemboursement — emails", () => {
         const res = await processRemboursement(
             validRemboursementForm({ demandeur: "bureauTerritorial" })
         )
-        expect(res).toEqual({ success: true })
+        expect(res).toEqual({
+            success: true,
+            value: { numeroFDR: expect.stringMatching(fdrPattern) }
+        })
         expect(h.values).toHaveBeenCalledWith(
             expect.objectContaining({
                 demandeur: "bureauTerritorial",
@@ -224,7 +281,10 @@ describe("processRemboursement — emails", () => {
     it("still succeeds when sending emails fails (already persisted in db)", async () => {
         h.sendEmail.mockResolvedValue({ success: false })
         const res = await processRemboursement(validRemboursementForm())
-        expect(res).toEqual({ success: true })
+        expect(res).toEqual({
+            success: true,
+            value: { numeroFDR: expect.stringMatching(fdrPattern) }
+        })
         expect(h.insert).toHaveBeenCalledOnce()
         expect(h.captureActionError).not.toHaveBeenCalled()
     })

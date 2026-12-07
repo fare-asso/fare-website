@@ -1,0 +1,471 @@
+{
+    "type": "diff",
+    "version": "10",
+    "dialect": "postgres",
+    "id": "9fcb2e57-d8e8-48e6-8ef6-41ccaab7239a",
+    "prevIds": ["e91ab14f-2b86-42ae-9e99-5ae342b4550e"],
+    "footprints": [
+        {
+            "statementType": "add_column",
+            "statementTarget": [
+                "column",
+                "public",
+                "Remboursement",
+                "numeroFDR"
+            ],
+            "writes": [
+                "s|col|public.Remboursement.numeroFDR",
+                "n|col|public.Remboursement.numeroFDR",
+                "e|col|public.Remboursement.numeroFDR"
+            ],
+            "reads": ["n|tbl|public.Remboursement", "n|sch|public"]
+        },
+        {
+            "statementType": "add_column",
+            "statementTarget": ["column", "public", "Remboursement", "adresse"],
+            "writes": [
+                "s|col|public.Remboursement.adresse",
+                "n|col|public.Remboursement.adresse",
+                "e|col|public.Remboursement.adresse"
+            ],
+            "reads": ["n|tbl|public.Remboursement", "n|sch|public"]
+        },
+        {
+            "statementType": "add_column",
+            "statementTarget": ["column", "public", "Remboursement", "ville"],
+            "writes": [
+                "s|col|public.Remboursement.ville",
+                "n|col|public.Remboursement.ville",
+                "e|col|public.Remboursement.ville"
+            ],
+            "reads": ["n|tbl|public.Remboursement", "n|sch|public"]
+        },
+        {
+            "statementType": "add_column",
+            "statementTarget": [
+                "column",
+                "public",
+                "Remboursement",
+                "codePostal"
+            ],
+            "writes": [
+                "s|col|public.Remboursement.codePostal",
+                "n|col|public.Remboursement.codePostal",
+                "e|col|public.Remboursement.codePostal"
+            ],
+            "reads": ["n|tbl|public.Remboursement", "n|sch|public"]
+        },
+        {
+            "statementType": "add_column",
+            "statementTarget": [
+                "column",
+                "public",
+                "Remboursement",
+                "virementOrdre"
+            ],
+            "writes": [
+                "s|col|public.Remboursement.virementOrdre",
+                "n|col|public.Remboursement.virementOrdre",
+                "e|col|public.Remboursement.virementOrdre"
+            ],
+            "reads": ["n|tbl|public.Remboursement", "n|sch|public"]
+        },
+        {
+            "statementType": "add_column",
+            "statementTarget": [
+                "column",
+                "public",
+                "Remboursement",
+                "depenses"
+            ],
+            "writes": [
+                "s|col|public.Remboursement.depenses",
+                "n|col|public.Remboursement.depenses",
+                "e|col|public.Remboursement.depenses"
+            ],
+            "reads": ["n|tbl|public.Remboursement", "n|sch|public"]
+        },
+        {
+            "statementType": "drop_column",
+            "statementTarget": [
+                "column",
+                "public",
+                "Remboursement",
+                "dateVoyage"
+            ],
+            "writes": [
+                "s|col|public.Remboursement.dateVoyage",
+                "n|col|public.Remboursement.dateVoyage",
+                "e|col|public.Remboursement.dateVoyage"
+            ],
+            "reads": ["n|tbl|public.Remboursement", "n|sch|public"]
+        },
+        {
+            "statementType": "drop_column",
+            "statementTarget": ["column", "public", "Remboursement", "depart"],
+            "writes": [
+                "s|col|public.Remboursement.depart",
+                "n|col|public.Remboursement.depart",
+                "e|col|public.Remboursement.depart"
+            ],
+            "reads": ["n|tbl|public.Remboursement", "n|sch|public"]
+        },
+        {
+            "statementType": "drop_column",
+            "statementTarget": ["column", "public", "Remboursement", "arrivee"],
+            "writes": [
+                "s|col|public.Remboursement.arrivee",
+                "n|col|public.Remboursement.arrivee",
+                "e|col|public.Remboursement.arrivee"
+            ],
+            "reads": ["n|tbl|public.Remboursement", "n|sch|public"]
+        },
+        {
+            "statementType": "drop_column",
+            "statementTarget": ["column", "public", "Remboursement", "objet"],
+            "writes": [
+                "s|col|public.Remboursement.objet",
+                "n|col|public.Remboursement.objet",
+                "e|col|public.Remboursement.objet"
+            ],
+            "reads": ["n|tbl|public.Remboursement", "n|sch|public"]
+        },
+        {
+            "statementType": "drop_column",
+            "statementTarget": [
+                "column",
+                "public",
+                "Remboursement",
+                "montantTTC"
+            ],
+            "writes": [
+                "s|col|public.Remboursement.montantTTC",
+                "n|col|public.Remboursement.montantTTC",
+                "e|col|public.Remboursement.montantTTC"
+            ],
+            "reads": ["n|tbl|public.Remboursement", "n|sch|public"]
+        },
+        {
+            "statementType": "create_index",
+            "statementTarget": [
+                "index",
+                "public",
+                "Remboursement",
+                "Remboursement_numeroFDR_key"
+            ],
+            "writes": [
+                "s|idx|public.Remboursement_numeroFDR_key",
+                "n|idx|public.Remboursement_numeroFDR_key",
+                "e|idx|public.Remboursement_numeroFDR_key",
+                "n|rel|public.Remboursement_numeroFDR_key"
+            ],
+            "reads": [
+                "n|tbl|public.Remboursement",
+                "n|sch|public",
+                "n|col|public.Remboursement.numeroFDR"
+            ]
+        }
+    ],
+    "deltas": [
+        {
+            "op": "create",
+            "row": {
+                "schema": "public",
+                "table": "Remboursement",
+                "name": "numeroFDR",
+                "type": "text",
+                "typeSchema": null,
+                "notNull": true,
+                "dimensions": 0,
+                "default": null,
+                "generated": null,
+                "identity": null,
+                "entityType": "columns"
+            }
+        },
+        {
+            "op": "create",
+            "row": {
+                "schema": "public",
+                "table": "Remboursement",
+                "name": "adresse",
+                "type": "text",
+                "typeSchema": null,
+                "notNull": true,
+                "dimensions": 0,
+                "default": null,
+                "generated": null,
+                "identity": null,
+                "entityType": "columns"
+            }
+        },
+        {
+            "op": "create",
+            "row": {
+                "schema": "public",
+                "table": "Remboursement",
+                "name": "ville",
+                "type": "text",
+                "typeSchema": null,
+                "notNull": true,
+                "dimensions": 0,
+                "default": null,
+                "generated": null,
+                "identity": null,
+                "entityType": "columns"
+            }
+        },
+        {
+            "op": "create",
+            "row": {
+                "schema": "public",
+                "table": "Remboursement",
+                "name": "codePostal",
+                "type": "text",
+                "typeSchema": null,
+                "notNull": true,
+                "dimensions": 0,
+                "default": null,
+                "generated": null,
+                "identity": null,
+                "entityType": "columns"
+            }
+        },
+        {
+            "op": "create",
+            "row": {
+                "schema": "public",
+                "table": "Remboursement",
+                "name": "virementOrdre",
+                "type": "text",
+                "typeSchema": null,
+                "notNull": true,
+                "dimensions": 0,
+                "default": null,
+                "generated": null,
+                "identity": null,
+                "entityType": "columns"
+            }
+        },
+        {
+            "op": "create",
+            "row": {
+                "schema": "public",
+                "table": "Remboursement",
+                "name": "depenses",
+                "type": "jsonb",
+                "typeSchema": null,
+                "notNull": true,
+                "dimensions": 0,
+                "default": "'[]'",
+                "generated": null,
+                "identity": null,
+                "entityType": "columns"
+            }
+        },
+        {
+            "op": "create",
+            "row": {
+                "schema": "public",
+                "table": "Remboursement",
+                "name": "Remboursement_numeroFDR_key",
+                "nameExplicit": true,
+                "columns": [
+                    {
+                        "value": "numeroFDR",
+                        "isExpression": false,
+                        "asc": true,
+                        "nullsFirst": false,
+                        "opclass": null
+                    }
+                ],
+                "isUnique": true,
+                "where": null,
+                "with": "",
+                "method": "btree",
+                "entityType": "indexes"
+            }
+        },
+        {
+            "op": "drop",
+            "key": "columns\u0000[\"public\",\"Remboursement\",\"dateVoyage\"]"
+        },
+        {
+            "op": "drop",
+            "key": "columns\u0000[\"public\",\"Remboursement\",\"depart\"]"
+        },
+        {
+            "op": "drop",
+            "key": "columns\u0000[\"public\",\"Remboursement\",\"arrivee\"]"
+        },
+        {
+            "op": "drop",
+            "key": "columns\u0000[\"public\",\"Remboursement\",\"objet\"]"
+        },
+        {
+            "op": "drop",
+            "key": "columns\u0000[\"public\",\"Remboursement\",\"montantTTC\"]"
+        },
+        {
+            "op": "alter",
+            "key": "pks\u0000[\"public\",\"Adhesion\",\"Adhesion_pkey\"]",
+            "set": {
+                "nameExplicit": false
+            }
+        },
+        {
+            "op": "alter",
+            "key": "pks\u0000[\"public\",\"AssistanceConfig\",\"AssistanceConfig_pkey\"]",
+            "set": {
+                "nameExplicit": false
+            }
+        },
+        {
+            "op": "alter",
+            "key": "pks\u0000[\"public\",\"Association\",\"Association_pkey\"]",
+            "set": {
+                "nameExplicit": false
+            }
+        },
+        {
+            "op": "alter",
+            "key": "pks\u0000[\"public\",\"BTPTutorApplication\",\"BTPTutorApplication_pkey\"]",
+            "set": {
+                "nameExplicit": false
+            }
+        },
+        {
+            "op": "alter",
+            "key": "pks\u0000[\"public\",\"BTPTutorQuestion\",\"BTPTutorQuestion_pkey\"]",
+            "set": {
+                "nameExplicit": false
+            }
+        },
+        {
+            "op": "alter",
+            "key": "pks\u0000[\"public\",\"BagadAssoEquipment\",\"BagadAssoEquipment_pkey\"]",
+            "set": {
+                "nameExplicit": false
+            }
+        },
+        {
+            "op": "alter",
+            "key": "pks\u0000[\"public\",\"BagadAssoTicket\",\"BagadAssoTicket_pkey\"]",
+            "set": {
+                "nameExplicit": false
+            }
+        },
+        {
+            "op": "alter",
+            "key": "pks\u0000[\"public\",\"Category\",\"Category_pkey\"]",
+            "set": {
+                "nameExplicit": false
+            }
+        },
+        {
+            "op": "alter",
+            "key": "pks\u0000[\"public\",\"CommuniqueDePresse\",\"CommuniqueDePresse_pkey\"]",
+            "set": {
+                "nameExplicit": false
+            }
+        },
+        {
+            "op": "alter",
+            "key": "pks\u0000[\"public\",\"Event\",\"Event_pkey\"]",
+            "set": {
+                "nameExplicit": false
+            }
+        },
+        {
+            "op": "alter",
+            "key": "pks\u0000[\"public\",\"LocationCache\",\"LocationCache_pkey\"]",
+            "set": {
+                "nameExplicit": false
+            }
+        },
+        {
+            "op": "alter",
+            "key": "pks\u0000[\"public\",\"Member\",\"Member_pkey\"]",
+            "set": {
+                "nameExplicit": false
+            }
+        },
+        {
+            "op": "alter",
+            "key": "pks\u0000[\"public\",\"Partenaire\",\"Partenaire_pkey\"]",
+            "set": {
+                "nameExplicit": false
+            }
+        },
+        {
+            "op": "alter",
+            "key": "pks\u0000[\"public\",\"Permission\",\"Permission_pkey\"]",
+            "set": {
+                "nameExplicit": false
+            }
+        },
+        {
+            "op": "alter",
+            "key": "pks\u0000[\"public\",\"User\",\"User_pkey\"]",
+            "set": {
+                "nameExplicit": false
+            }
+        },
+        {
+            "op": "alter",
+            "key": "pks\u0000[\"public\",\"UserPermission\",\"UserPermission_pkey\"]",
+            "set": {
+                "nameExplicit": false
+            }
+        },
+        {
+            "op": "alter",
+            "key": "pks\u0000[\"public\",\"Instance\",\"Instance_pkey\"]",
+            "set": {
+                "nameExplicit": false
+            }
+        },
+        {
+            "op": "alter",
+            "key": "pks\u0000[\"public\",\"Conseil\",\"Conseil_pkey\"]",
+            "set": {
+                "nameExplicit": false
+            }
+        },
+        {
+            "op": "alter",
+            "key": "pks\u0000[\"public\",\"Elu\",\"Elu_pkey\"]",
+            "set": {
+                "nameExplicit": false
+            }
+        },
+        {
+            "op": "alter",
+            "key": "pks\u0000[\"public\",\"LinkCategory\",\"LinkCategory_pkey\"]",
+            "set": {
+                "nameExplicit": false
+            }
+        },
+        {
+            "op": "alter",
+            "key": "pks\u0000[\"public\",\"LinkItem\",\"LinkItem_pkey\"]",
+            "set": {
+                "nameExplicit": false
+            }
+        },
+        {
+            "op": "alter",
+            "key": "pks\u0000[\"public\",\"BagadAssoSuggestion\",\"BagadAssoSuggestion_pkey\"]",
+            "set": {
+                "nameExplicit": false
+            }
+        },
+        {
+            "op": "alter",
+            "key": "pks\u0000[\"public\",\"Remboursement\",\"Remboursement_pkey\"]",
+            "set": {
+                "nameExplicit": false
+            }
+        }
+    ]
+}

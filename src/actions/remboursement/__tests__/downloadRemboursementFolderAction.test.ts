@@ -131,7 +131,7 @@ describe("downloadRemboursementFolderAction", () => {
         }))
         const res = await downloadRemboursementFolderAction(1)
         if (!res.success) throw new Error(res.error)
-        expect(res.filename).toBe("marie-durand-uuid.zip")
+        expect(res.filename).toBe("FDR-2612-0421.zip")
         expect(isZip(res.zipData)).toBe(true)
         expect(from).toHaveBeenCalledWith("remboursement")
         expect(h.download).toHaveBeenCalledTimes(4)

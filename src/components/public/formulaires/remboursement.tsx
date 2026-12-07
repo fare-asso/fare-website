@@ -1,7 +1,7 @@
 import { type AnyFieldApi, useForm, useSelector } from "@tanstack/react-form"
 import { actions } from "astro:actions"
-import { Loader2Icon } from "lucide-react"
-import { type ReactNode, useCallback, useState } from "react"
+import { Loader2Icon, PlusIcon, Trash2Icon } from "lucide-react"
+import { type ReactNode, useCallback, useEffect, useState } from "react"
 
 import { Captcha } from "@/components/captcha"
 import FormSuccess from "@/components/public/formSuccess"
@@ -13,6 +13,7 @@ import {
     CardHeader,
     CardTitle
 } from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
     Field,
     FieldDescription,
@@ -24,6 +25,7 @@ import {
     FieldSet
 } from "@/components/ui/field"
 import { FilePondInput } from "@/components/ui/filepond"
+import { Input } from "@/components/ui/input"
 import DatePicker from "@/components/ui/input/datePicker"
 import {
     Select,
@@ -35,11 +37,27 @@ import {
 import { TextField } from "@/components/ui/text-field"
 import { encodeFormPayload } from "@/lib/formPayload"
 import {
+    MAX_DEPENSES,
     MAX_FILE_SIZE,
     MAX_JUSTIFICATIFS,
     RemboursementFormSchema,
     type TRemboursementForm
 } from "@/schemas/remboursement"
+
+/** One editable row of the "Dépense(s)" table (montant kept as raw input). */
+interface DepenseFormRow {
+    date: Date
+    objet: string
+    montant: string
+    commentaire: string
+}
+
+const emptyDepense = (): DepenseFormRow => ({
+    date: undefined as unknown as Date,
+    objet: "",
+    montant: "",
+    commentaire: ""
+})
 
 const emptyForm = {
     demandeur: "" as TRemboursementForm["demandeur"] | "",
@@ -48,19 +66,19 @@ const emptyForm = {
     nom: "",
     email: "",
     telephone: "",
+    adresse: "",
+    ville: "",
+    codePostal: "",
+    virementOrdre: "",
     rib: undefined as unknown as TRemboursementForm["rib"],
     type: "" as TRemboursementForm["type"] | "",
-    dateVoyage: undefined as TRemboursementForm["dateVoyage"],
-    depart: "",
-    arrivee: "",
+    depenses: [] as DepenseFormRow[],
     justificatifs: [] as TRemboursementForm["justificatifs"],
     piecesMetroBus: [] as NonNullable<TRemboursementForm["piecesMetroBus"]>,
     personnes: "",
     justificatifsPassagers: [] as NonNullable<
         TRemboursementForm["justificatifsPassagers"]
     >,
-    objet: "",
-    montantTTC: "",
     captchaToken: ""
 }
 
@@ -72,6 +90,29 @@ const ACCEPTED_MIMES = [
     "image/svg+xml",
     "application/pdf"
 ]
+
+const DEPENSES_HINTS: Record<string, ReactNode> = {
+    train: "Indiquez le trajet (ex. Rennes → Saint-Malo) dans l'objet de chaque dépense.",
+    voiture:
+        "Indiquez le trajet (ex. Rennes → Saint-Malo) dans l'objet de chaque dépense.",
+    car: "Indiquez le trajet (ex. Rennes → Saint-Malo) dans l'objet de chaque dépense.",
+    metroBus: "Une ligne par achat de tickets de métro / bus.",
+    achat: "Une ligne par achat facturé. Le montant demandé est le TTC de la facture."
+}
+
+const OBJET_PLACEHOLDERS: Record<string, string> = {
+    train: "Rennes → Saint-Malo",
+    voiture: "Rennes → Saint-Malo",
+    car: "Rennes → Saint-Malo",
+    metroBus: "10 tickets de métro",
+    achat: "Impression d'affiches"
+}
+
+const formatEuro = (montant: number): string =>
+    montant.toLocaleString("fr-FR", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    })
 
 function JustificatifsField({
     field,
@@ -120,6 +161,8 @@ export function RemboursementForm(): ReactNode {
     const [isSubmitted, setIsSubmitted] = useState(false)
     const [submitError, setSubmitError] = useState<string | null>(null)
     const [captchaKey, setCaptchaKey] = useState(0)
+    const [fdrNumber, setFdrNumber] = useState<string | null>(null)
+    const [virementMemeDemandeur, setVirementMemeDemandeur] = useState(false)
 
     const form = useForm({
         defaultValues: emptyForm,
@@ -131,10 +174,6 @@ export function RemboursementForm(): ReactNode {
             if (value.demandeur === "" || value.type === "") return
             setSubmitError(null)
             setIsPending(true)
-            const isDeplacement =
-                value.type === "train" ||
-                value.type === "voiture" ||
-                value.type === "car"
             const hasMetroBus =
                 (value.type === "train" || value.type === "voiture") &&
                 value.piecesMetroBus.length > 0
@@ -149,15 +188,13 @@ export function RemboursementForm(): ReactNode {
                         nom: value.nom,
                         email: value.email,
                         telephone: value.telephone,
+                        adresse: value.adresse,
+                        ville: value.ville,
+                        codePostal: value.codePostal,
+                        virementOrdre: value.virementOrdre,
                         rib: value.rib,
                         type: value.type,
-                        ...(isDeplacement
-                            ? {
-                                  dateVoyage: value.dateVoyage,
-                                  depart: value.depart,
-                                  arrivee: value.arrivee
-                              }
-                            : {}),
+                        depenses: value.depenses,
                         ...(hasMetroBus
                             ? { piecesMetroBus: value.piecesMetroBus }
                             : {}),
@@ -168,18 +205,13 @@ export function RemboursementForm(): ReactNode {
                                       value.justificatifsPassagers
                               }
                             : {}),
-                        ...(value.type === "achat"
-                            ? {
-                                  objet: value.objet,
-                                  montantTTC: value.montantTTC
-                              }
-                            : {}),
                         justificatifs: value.justificatifs,
                         captchaToken: value.captchaToken
                     } satisfies Partial<TRemboursementForm>)
                 )
             setIsPending(false)
             if (!error && data?.success) {
+                setFdrNumber(data.value.numeroFDR)
                 setIsSubmitted(true)
             } else {
                 form.setFieldValue("captchaToken", "")
@@ -194,8 +226,29 @@ export function RemboursementForm(): ReactNode {
 
     const demandeur = useSelector(form.store, (state) => state.values.demandeur)
     const type = useSelector(form.store, (state) => state.values.type)
-    const isDeplacement =
-        type === "train" || type === "voiture" || type === "car"
+    const prenom = useSelector(form.store, (state) => state.values.prenom)
+    const nom = useSelector(form.store, (state) => state.values.nom)
+    const depenses = useSelector(
+        form.store,
+        (state) => state.values.depenses
+    ) as DepenseFormRow[]
+
+    const totalDemande = depenses.reduce((acc, row) => {
+        const montant = Number(row.montant.trim().replace(",", "."))
+        return row.montant.trim() !== "" && Number.isFinite(montant)
+            ? acc + montant
+            : acc
+    }, 0)
+
+    // "Le compte est au nom du demandeur" — keep the beneficiary synced with
+    // the requester's name while the checkbox is checked.
+    useEffect(() => {
+        if (!virementMemeDemandeur) return
+        const name = `${prenom} ${nom}`.trim()
+        if (form.store.state.values.virementOrdre !== name) {
+            form.setFieldValue("virementOrdre", name)
+        }
+    }, [virementMemeDemandeur, prenom, nom, form])
 
     const handleCaptchaComplete = useCallback(
         (token: string) => {
@@ -207,6 +260,20 @@ export function RemboursementForm(): ReactNode {
         },
         [form]
     )
+
+    const addDepense = (): void => {
+        form.setFieldValue("depenses", [
+            ...form.store.state.values.depenses,
+            emptyDepense()
+        ])
+    }
+
+    const removeDepense = (index: number): void => {
+        form.setFieldValue(
+            "depenses",
+            form.store.state.values.depenses.filter((_, i) => i !== index)
+        )
+    }
 
     if (isSubmitted) {
         return (
@@ -221,6 +288,17 @@ export function RemboursementForm(): ReactNode {
                             transmise à la Trésorerie. Vous allez recevoir un
                             e-mail de confirmation.
                         </p>
+                        {fdrNumber && (
+                            <p className="mt-4">
+                                Votre référence :{" "}
+                                <span className="font-semibold">
+                                    {fdrNumber}
+                                </span>
+                                . Conservez ce numéro. Il figure sur votre fiche
+                                de remboursement et devra être cité pour toute
+                                correspondance avec la Trésorerie.
+                            </p>
+                        )}
                     </CardDescription>
                 </Card>
             </FormSuccess>
@@ -361,6 +439,45 @@ export function RemboursementForm(): ReactNode {
                                     />
                                 </div>
 
+                                <form.Field
+                                    name="adresse"
+                                    children={(field) => (
+                                        <TextField
+                                            field={field}
+                                            label="Adresse"
+                                            placeholder="12 rue des Lilas"
+                                            error="L'adresse est requise."
+                                        />
+                                    )}
+                                />
+
+                                <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
+                                    <form.Field
+                                        name="ville"
+                                        children={(field) => (
+                                            <TextField
+                                                field={field}
+                                                label="Ville"
+                                                placeholder="Rennes"
+                                                error="La ville est requise."
+                                            />
+                                        )}
+                                    />
+
+                                    <form.Field
+                                        name="codePostal"
+                                        children={(field) => (
+                                            <TextField
+                                                field={field}
+                                                inputMode="numeric"
+                                                label="Code postal"
+                                                placeholder="35000"
+                                                error="Code postal invalide (5 chiffres)."
+                                            />
+                                        )}
+                                    />
+                                </div>
+
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <form.Field
                                         name="email"
@@ -388,7 +505,14 @@ export function RemboursementForm(): ReactNode {
                                         )}
                                     />
                                 </div>
+                            </FieldGroup>
+                        </FieldSet>
 
+                        <FieldSeparator />
+
+                        <FieldSet>
+                            <FieldLegend>Virement</FieldLegend>
+                            <FieldGroup>
                                 <form.Field
                                     name="rib"
                                     children={(field) => {
@@ -424,6 +548,78 @@ export function RemboursementForm(): ReactNode {
                                                                 .errors
                                                         }
                                                     />
+                                                )}
+                                            </Field>
+                                        )
+                                    }}
+                                />
+
+                                <form.Field
+                                    name="virementOrdre"
+                                    children={(field) => {
+                                        const isInvalid =
+                                            field.state.meta.isTouched &&
+                                            !field.state.meta.isValid
+                                        return (
+                                            <Field data-invalid={isInvalid}>
+                                                <FieldLabel
+                                                    htmlFor={field.name}
+                                                >
+                                                    Virement à l'ordre de
+                                                </FieldLabel>
+                                                <FieldDescription>
+                                                    Nom du titulaire du compte à
+                                                    créditer. Il doit être
+                                                    identique à celui porté sur
+                                                    le RIB joint.
+                                                </FieldDescription>
+                                                <Field
+                                                    optional
+                                                    orientation="horizontal"
+                                                    className="mb-1"
+                                                >
+                                                    <Checkbox
+                                                        id="virement-meme-demandeur"
+                                                        checked={
+                                                            virementMemeDemandeur
+                                                        }
+                                                        onCheckedChange={(
+                                                            checked
+                                                        ) =>
+                                                            setVirementMemeDemandeur(
+                                                                checked === true
+                                                            )
+                                                        }
+                                                    />
+                                                    <FieldLabel
+                                                        htmlFor="virement-meme-demandeur"
+                                                        className="font-normal"
+                                                    >
+                                                        Le compte est au nom du
+                                                        demandeur
+                                                    </FieldLabel>
+                                                </Field>
+                                                <Input
+                                                    id={field.name}
+                                                    name={field.name}
+                                                    value={field.state.value}
+                                                    onBlur={field.handleBlur}
+                                                    onChange={(e) =>
+                                                        field.handleChange(
+                                                            e.target.value
+                                                        )
+                                                    }
+                                                    disabled={
+                                                        virementMemeDemandeur
+                                                    }
+                                                    placeholder="Nom du bénéficiaire du virement"
+                                                    aria-invalid={isInvalid}
+                                                />
+                                                {isInvalid && (
+                                                    <FieldError>
+                                                        Le bénéficiaire du
+                                                        virement est requis.
+                                                    </FieldError>
                                                 )}
                                             </Field>
                                         )
@@ -469,6 +665,16 @@ export function RemboursementForm(): ReactNode {
                                                             "justificatifsPassagers",
                                                             []
                                                         )
+                                                        if (
+                                                            form.store.state
+                                                                .values.depenses
+                                                                .length === 0
+                                                        ) {
+                                                            form.setFieldValue(
+                                                                "depenses",
+                                                                [emptyDepense()]
+                                                            )
+                                                        }
                                                         field.handleBlur()
                                                     }}
                                                 >
@@ -500,7 +706,9 @@ export function RemboursementForm(): ReactNode {
                                                     </SelectContent>
                                                 </Select>
                                                 <FieldDescription>
-                                                    {isDeplacement &&
+                                                    {(type === "train" ||
+                                                        type === "voiture" ||
+                                                        type === "car") &&
                                                         "Les justificatifs doivent montrer la date du voyage, le prix, les points de départ et d'arrivée, et le nom de la personne concernée."}
                                                     {type === "metroBus" &&
                                                         "Les justificatifs doivent montrer le prix et la quantité de tickets."}
@@ -520,82 +728,217 @@ export function RemboursementForm(): ReactNode {
                                     }}
                                 />
 
-                                {isDeplacement && (
-                                    <div className="grid gap-4 sm:grid-cols-3">
-                                        <form.Field
-                                            name="dateVoyage"
-                                            children={(field) => {
-                                                const isInvalid =
-                                                    field.state.meta
-                                                        .isTouched &&
-                                                    !field.state.meta.isValid
-                                                return (
-                                                    <Field
-                                                        data-invalid={isInvalid}
+                                {type !== "" && (
+                                    <form.Field
+                                        name="depenses"
+                                        children={(field) => {
+                                            const isInvalid =
+                                                field.state.meta.isTouched &&
+                                                !field.state.meta.isValid
+                                            return (
+                                                <Field data-invalid={isInvalid}>
+                                                    <FieldLegend variant="label">
+                                                        Dépense(s)
+                                                    </FieldLegend>
+                                                    <FieldDescription>
+                                                        {DEPENSES_HINTS[type]}{" "}
+                                                        Jusqu'à {MAX_DEPENSES}{" "}
+                                                        dépenses.
+                                                    </FieldDescription>
+
+                                                    <div className="space-y-4">
+                                                        {(
+                                                            field.state
+                                                                .value as DepenseFormRow[]
+                                                        ).map((_, index) => (
+                                                            <div
+                                                                key={index}
+                                                                className="space-y-4 rounded-lg border p-4"
+                                                            >
+                                                                <div className="flex items-center justify-between">
+                                                                    <p className="text-sm font-medium">
+                                                                        Dépense{" "}
+                                                                        {index +
+                                                                            1}
+                                                                    </p>
+                                                                    <Button
+                                                                        type="button"
+                                                                        variant="ghost"
+                                                                        size="icon"
+                                                                        onClick={() =>
+                                                                            removeDepense(
+                                                                                index
+                                                                            )
+                                                                        }
+                                                                    >
+                                                                        <Trash2Icon
+                                                                            aria-hidden="true"
+                                                                            className="size-4"
+                                                                        />
+                                                                        <span className="sr-only">
+                                                                            Supprimer
+                                                                            la
+                                                                            dépense{" "}
+                                                                            {index +
+                                                                                1}
+                                                                        </span>
+                                                                    </Button>
+                                                                </div>
+                                                                <div className="grid gap-4 sm:grid-cols-2">
+                                                                    <form.Field
+                                                                        name={`depenses[${index}].date`}
+                                                                        children={(
+                                                                            dateField
+                                                                        ) => {
+                                                                            const dateInvalid =
+                                                                                dateField
+                                                                                    .state
+                                                                                    .meta
+                                                                                    .isTouched &&
+                                                                                !dateField
+                                                                                    .state
+                                                                                    .meta
+                                                                                    .isValid
+                                                                            return (
+                                                                                <Field
+                                                                                    data-invalid={
+                                                                                        dateInvalid
+                                                                                    }
+                                                                                >
+                                                                                    <FieldLabel
+                                                                                        htmlFor={`depenses[${index}].date`}
+                                                                                    >
+                                                                                        Date
+                                                                                    </FieldLabel>
+                                                                                    <DatePicker
+                                                                                        id={`depenses[${index}].date`}
+                                                                                        name={`depenses[${index}].date`}
+                                                                                        value={
+                                                                                            dateField
+                                                                                                .state
+                                                                                                .value as
+                                                                                                | Date
+                                                                                                | undefined
+                                                                                        }
+                                                                                        ariaInvalid={
+                                                                                            dateInvalid
+                                                                                        }
+                                                                                        className="w-full justify-start text-left font-normal"
+                                                                                        onChange={(
+                                                                                            date
+                                                                                        ) => {
+                                                                                            dateField.handleChange(
+                                                                                                date as Date
+                                                                                            )
+                                                                                            dateField.handleBlur()
+                                                                                        }}
+                                                                                    />
+                                                                                    {dateInvalid && (
+                                                                                        <FieldError>
+                                                                                            La
+                                                                                            date
+                                                                                            de
+                                                                                            la
+                                                                                            dépense
+                                                                                            est
+                                                                                            requise.
+                                                                                        </FieldError>
+                                                                                    )}
+                                                                                </Field>
+                                                                            )
+                                                                        }}
+                                                                    />
+
+                                                                    <form.Field
+                                                                        name={`depenses[${index}].objet`}
+                                                                        children={(
+                                                                            objetField
+                                                                        ) => (
+                                                                            <TextField
+                                                                                field={
+                                                                                    objetField
+                                                                                }
+                                                                                label="Objet"
+                                                                                placeholder={
+                                                                                    OBJET_PLACEHOLDERS[
+                                                                                        type
+                                                                                    ]
+                                                                                }
+                                                                                error="L'objet de la dépense est requis."
+                                                                            />
+                                                                        )}
+                                                                    />
+
+                                                                    <form.Field
+                                                                        name={`depenses[${index}].montant`}
+                                                                        children={(
+                                                                            montantField
+                                                                        ) => (
+                                                                            <TextField
+                                                                                field={
+                                                                                    montantField
+                                                                                }
+                                                                                inputMode="decimal"
+                                                                                label="Montant demandé (en €)"
+                                                                                placeholder="79,00"
+                                                                                error="Le montant demandé est requis (ex. 79,00)."
+                                                                            />
+                                                                        )}
+                                                                    />
+
+                                                                    <form.Field
+                                                                        name={`depenses[${index}].commentaire`}
+                                                                        children={(
+                                                                            commentaireField
+                                                                        ) => (
+                                                                            <TextField
+                                                                                field={
+                                                                                    commentaireField
+                                                                                }
+                                                                                optional
+                                                                                label="Commentaire"
+                                                                                placeholder="TGV Max, aller-retour…"
+                                                                            />
+                                                                        )}
+                                                                    />
+                                                                </div>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        onClick={addDepense}
+                                                        disabled={
+                                                            depenses.length >=
+                                                            MAX_DEPENSES
+                                                        }
                                                     >
-                                                        <FieldLabel
-                                                            htmlFor={field.name}
-                                                        >
-                                                            Date du voyage
-                                                        </FieldLabel>
-                                                        <DatePicker
-                                                            id={field.name}
-                                                            name={field.name}
-                                                            value={
-                                                                field.state
-                                                                    .value
-                                                            }
-                                                            ariaInvalid={
-                                                                isInvalid
-                                                            }
-                                                            className="w-full justify-start text-left font-normal"
-                                                            onChange={(
-                                                                date
-                                                            ) => {
-                                                                field.handleChange(
-                                                                    date
-                                                                )
-                                                                field.handleBlur()
-                                                            }}
-                                                        />
-                                                        {isInvalid && (
+                                                        <PlusIcon aria-hidden="true" />
+                                                        Ajouter une dépense
+                                                    </Button>
+
+                                                    <p className="text-right text-sm font-medium">
+                                                        Total demandé :{" "}
+                                                        {formatEuro(
+                                                            totalDemande
+                                                        )}{" "}
+                                                        €
+                                                    </p>
+
+                                                    {isInvalid &&
+                                                        depenses.length ===
+                                                            0 && (
                                                             <FieldError>
-                                                                La date du
-                                                                voyage est
-                                                                requise.
+                                                                Ajoutez au moins
+                                                                une dépense.
                                                             </FieldError>
                                                         )}
-                                                    </Field>
-                                                )
-                                            }}
-                                        />
-
-                                        <form.Field
-                                            name="depart"
-                                            children={(field) => (
-                                                <TextField
-                                                    field={field}
-                                                    label="Point de départ"
-                                                    description="En Haute-Bretagne uniquement."
-                                                    placeholder="Rennes"
-                                                    error="Le point de départ est requis."
-                                                />
-                                            )}
-                                        />
-
-                                        <form.Field
-                                            name="arrivee"
-                                            children={(field) => (
-                                                <TextField
-                                                    field={field}
-                                                    label="Point d'arrivée"
-                                                    description="En Haute-Bretagne uniquement."
-                                                    placeholder="Saint-Malo"
-                                                    error="Le point d'arrivée est requis."
-                                                />
-                                            )}
-                                        />
-                                    </div>
+                                                </Field>
+                                            )
+                                        }}
+                                    />
                                 )}
 
                                 {type !== "" && (
@@ -692,35 +1035,6 @@ export function RemboursementForm(): ReactNode {
                                             />
                                         )}
                                     />
-                                )}
-
-                                {type === "achat" && (
-                                    <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
-                                        <form.Field
-                                            name="objet"
-                                            children={(field) => (
-                                                <TextField
-                                                    field={field}
-                                                    label="Objet de l'achat"
-                                                    placeholder="Impression d'affiches"
-                                                    error="L'objet de l'achat est requis."
-                                                />
-                                            )}
-                                        />
-
-                                        <form.Field
-                                            name="montantTTC"
-                                            children={(field) => (
-                                                <TextField
-                                                    field={field}
-                                                    inputMode="decimal"
-                                                    label="Montant TTC (en €)"
-                                                    placeholder="12,50"
-                                                    error="Le montant TTC est requis."
-                                                />
-                                            )}
-                                        />
-                                    </div>
                                 )}
                             </FieldGroup>
                         </FieldSet>

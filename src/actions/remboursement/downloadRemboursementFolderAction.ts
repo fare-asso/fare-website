@@ -54,7 +54,7 @@ export async function downloadRemboursementFolderAction(
         }
     }
 
-    const { folderPath, ribPath } = record
+    const { ribPath } = record
     const justificatifsPaths = record.justificatifsPaths ?? []
     const piecesMetroBusPaths = record.piecesMetroBusPaths ?? []
     const justificatifsPassagersPaths = record.justificatifsPassagersPaths ?? []
@@ -113,7 +113,7 @@ export async function downloadRemboursementFolderAction(
     for (const file of downloads.value) {
         entries[file.name] = file.data
     }
-    entries["formulaire-remboursement.pdf"] = pdf.value
+    entries[`${record.numeroFDR}.pdf`] = pdf.value
 
     const zipBuffer = await tryCatch(
         new Promise<Uint8Array>((resolve, reject) => {
@@ -134,6 +134,6 @@ export async function downloadRemboursementFolderAction(
     return {
         success: true,
         zipData: Buffer.from(zipBuffer.value).toString("base64"),
-        filename: `${folderPath}.zip`
+        filename: `${record.numeroFDR}.zip`
     }
 }

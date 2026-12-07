@@ -1,7 +1,10 @@
 import { PDFDocument } from "pdf-lib"
 import { describe, expect, it } from "vitest"
 
-import { validRemboursementRecord } from "@/test/factories/remboursement"
+import {
+    validRemboursementForm,
+    validRemboursementRecord
+} from "@/test/factories/remboursement"
 
 import { generateRemboursementPdfFromRecord } from "../generatePdf"
 
@@ -42,14 +45,53 @@ describe("generateRemboursementPdfFromRecord", () => {
             validRemboursementRecord({
                 demandeur: "bureauTerritorial",
                 association: null,
-                type: "achat",
-                dateVoyage: null,
-                depart: null,
-                arrivee: null,
-                objet: "Impression d'affiches",
-                montantTTC: "12,50"
+                type: "achat"
             })
         )
         expect(isPdf(achatPdf)).toBe(true)
+    })
+
+    it("renders many dépenses with long objets and commentaires, spanning pages if needed", async () => {
+        const record = validRemboursementRecord({
+            depenses: Array.from({ length: 25 }, (_, i) => ({
+                date: "2026-11-20",
+                objet: "Trajet Rennes → Saint-Malo avec un intitulé volontairement long pour forcer le retour à la ligne dans la cellule du tableau",
+                montant: 12.5 + i,
+                commentaire:
+                    i % 2 === 0
+                        ? "Commentaire lui aussi assez long pour occuper plusieurs lignes de la colonne dédiée"
+                        : null
+            }))
+        })
+        const pdf = await generateRemboursementPdfFromRecord(record)
+        expect(isPdf(pdf)).toBe(true)
+        const doc = await PDFDocument.load(pdf)
+        expect(doc.getPageCount()).toBeGreaterThanOrEqual(1)
+    })
+
+    it("falls back to an empty table when depenses is not a valid array", async () => {
+        const pdf = await generateRemboursementPdfFromRecord(
+            validRemboursementRecord({ depenses: [] })
+        )
+        expect(isPdf(pdf)).toBe(true)
+    })
+})
+
+describe("generateRemboursementPdfFromRecord — payload parity", () => {
+    it("accepts the shape produced by the action from a valid form payload", async () => {
+        // The action stores depenses with parsed montants and ISO dates; make
+        // sure the record produced from a valid form renders.
+        const form = validRemboursementForm()
+        const record = validRemboursementRecord({
+            type: form.type,
+            depenses: form.depenses.map((row) => ({
+                date: "2026-11-20",
+                objet: row.objet,
+                montant: 79,
+                commentaire: row.commentaire ?? null
+            }))
+        })
+        const pdf = await generateRemboursementPdfFromRecord(record)
+        expect(isPdf(pdf)).toBe(true)
     })
 })

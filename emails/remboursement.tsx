@@ -5,6 +5,7 @@ import type { TRemboursementForm } from "@/schemas/remboursement"
 import BaseTemplate, { APP_URL } from "./base"
 
 interface RemboursementTemplateProps {
+    numeroFDR: string
     prenom: string
     nom: string
     email: string
@@ -14,6 +15,7 @@ interface RemboursementTemplateProps {
 }
 
 export function RemboursementTemplate({
+    numeroFDR,
     prenom,
     nom,
     email,
@@ -31,6 +33,8 @@ export function RemboursementTemplate({
                 <span className="ml-2 text-stone-500">({email})</span>
             </Text>
             <Text>
+                <strong>Référence :</strong> {numeroFDR}
+                <br />
                 <strong>Profil :</strong>{" "}
                 {demandeur === "bureauTerritorial" &&
                     "Membre du Bureau Territorial"}
@@ -68,6 +72,7 @@ export function RemboursementTemplate({
 }
 
 RemboursementTemplate.PreviewProps = {
+    numeroFDR: "FDR-2612-0421",
     prenom: "Marie",
     nom: "Durand",
     email: "marie.durand@fare-asso.fr",
