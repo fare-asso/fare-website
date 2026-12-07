@@ -1,4 +1,4 @@
-import type { BTPTutorApplication } from "@/generated/prisma/client"
+import type { BTPTutorApplication } from "@/db/schema"
 import type { BTPTutorQuestion } from "@/schemas/bougeTaPrison"
 
 import { pdfFile } from "./files"

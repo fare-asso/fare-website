@@ -5,7 +5,7 @@ import { AlertTriangle } from "lucide-react"
 import { DashboardShell } from "@/components/dashboard/shell"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Separator } from "@/components/ui/separator"
-import type { Permission, User } from "@/generated/prisma/client"
+import type { Permission, User } from "@/db/schema"
 
 import { DeleteUserButton } from "./deleteUserButton"
 import { RestoreUserButton } from "./restoreUserButton"

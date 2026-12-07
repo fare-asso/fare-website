@@ -1,4 +1,4 @@
-import type { Remboursement } from "@/generated/prisma/client"
+import type { Remboursement } from "@/db/schema"
 import type { TRemboursementForm } from "@/schemas/remboursement"
 import { pdfFile } from "@/test/factories/files"
 

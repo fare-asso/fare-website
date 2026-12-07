@@ -1,7 +1,8 @@
 import { type } from "arktype"
 import type { ActionAPIContext } from "astro:actions"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { member } from "@/db/schema/member"
 import { hasPermission } from "@/helpers/permissions"
 import { uniqueFileName } from "@/helpers/storage"
 import {
@@ -50,17 +51,15 @@ export async function addMemberAction(
     const picturePath = upload.value.path
 
     const created = await tryCatch(
-        prisma.member.create({
-            data: {
-                firstName: data.firstName,
-                lastName: data.lastName,
-                position: data.position,
-                picturePath,
-                email: data.email,
-                facebookUrl: data.facebook || null,
-                instagramUrl: data.instagram || null,
-                twitterUrl: data.twitter || null
-            }
+        db.insert(member).values({
+            firstName: data.firstName,
+            lastName: data.lastName,
+            position: data.position,
+            picturePath,
+            email: data.email,
+            facebookUrl: data.facebook || null,
+            instagramUrl: data.instagram || null,
+            twitterUrl: data.twitter || null
         })
     )
     if (!created.success) {

@@ -19,7 +19,7 @@ import { useOptimistic, useTransition } from "react"
 import { toast } from "sonner"
 
 import type { MemberWithPicture } from "@/actions/members/listMembersAction"
-import type { Member } from "@/generated/prisma/client"
+import type { Member } from "@/db/schema"
 
 import SortableMemberCard from "./sortableMemberCard"
 

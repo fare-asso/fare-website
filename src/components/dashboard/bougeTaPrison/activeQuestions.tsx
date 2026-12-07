@@ -1,4 +1,4 @@
-import type { BTPTutorQuestion } from "@/generated/prisma/client"
+import type { BTPTutorQuestion } from "@/db/schema"
 
 import QuestionCard from "./questionCard"
 

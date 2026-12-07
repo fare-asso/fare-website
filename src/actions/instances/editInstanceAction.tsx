@@ -2,8 +2,10 @@ import { randomUUID } from "node:crypto"
 
 import { type } from "arktype"
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { instance } from "@/db/schema/instance"
 import { hasPermission } from "@/helpers/permissions"
 import { createClient, getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -35,10 +37,11 @@ export async function editInstanceAction(
     const supabase = createClient(context)
 
     const current = await tryCatch(
-        prisma.instance.findUnique({
-            where: { id: data.id },
-            select: { logoPaths: true }
-        })
+        db
+            .select({ logoPaths: instance.logoPaths })
+            .from(instance)
+            .where(eq(instance.id, data.id))
+            .limit(1)
     )
     if (!current.success) {
         captureActionError(current.error)
@@ -48,11 +51,14 @@ export async function editInstanceAction(
         }
     }
 
-    if (current.value === null) {
+    const currentInstance = current.value[0] ?? null
+    if (currentInstance === null) {
         return { success: false, error: "Instance introuvable." }
     }
 
-    const oldLogoPaths = current.value.logoPaths
+    // la colonne Drizzle est nullable là où Prisma la garantissait non
+    // nulle : normaliser pour conserver le comportement historique
+    const oldLogoPaths = currentInstance.logoPaths ?? []
     let logoPaths = oldLogoPaths
     let uploadedNew = false
 
@@ -100,15 +106,15 @@ export async function editInstanceAction(
     }
 
     const updated = await tryCatch(
-        prisma.instance.update({
-            where: { id: data.id },
-            data: {
+        db
+            .update(instance)
+            .set({
                 name: data.name,
                 contactEmail: data.contactEmail,
                 description: data.description ?? null,
                 logoPaths
-            }
-        })
+            })
+            .where(eq(instance.id, data.id))
     )
     if (!updated.success) {
         captureActionError(updated.error)

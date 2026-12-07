@@ -1,13 +1,22 @@
 ---
-import prisma from "@/helpers/db"
+import { and, gt, isNull } from "drizzle-orm"
+
+import { db } from "@/db"
+import { bagadAssoEquipment } from "@/db/schema/bagadAssoEquipment"
 import { tryCatch } from "@/lib/utils"
 
 import BagadAssoForm from "./form"
 
 const equipment = await tryCatch(
-    prisma.bagadAssoEquipment.findMany({
-        where: { deletedAt: null, quantity: { gt: 0 } }
-    })
+    db
+        .select()
+        .from(bagadAssoEquipment)
+        .where(
+            and(
+                isNull(bagadAssoEquipment.deletedAt),
+                gt(bagadAssoEquipment.quantity, 0)
+            )
+        )
 )
 const equipmentList = equipment.success ? equipment.value : []
 ---

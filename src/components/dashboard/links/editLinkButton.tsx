@@ -13,7 +13,7 @@ import {
     TooltipContent,
     TooltipTrigger
 } from "@/components/ui/tooltip"
-import type { LinkItem } from "@/generated/prisma/client"
+import type { LinkItem } from "@/db/schema"
 import { EditLinkSchema, type TEditLink } from "@/schemas/link"
 
 export default function EditLinkButton({ link }: { link: LinkItem }) {

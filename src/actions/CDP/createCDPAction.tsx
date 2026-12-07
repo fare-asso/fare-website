@@ -1,7 +1,10 @@
 import type { ActionAPIContext } from "astro:actions"
 
-import type { PresseType } from "@/generated/prisma/client"
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import {
+    communiqueDePresse,
+    type PresseType
+} from "@/db/schema/communiqueDePresse"
 import { hasPermission } from "@/helpers/permissions"
 import { sanitizeString } from "@/helpers/string"
 import {
@@ -73,14 +76,12 @@ export async function createCDPAction(
     const path = uploaded.value.path
 
     const created = await tryCatch(
-        prisma.communiqueDePresse.create({
-            data: {
-                name,
-                filePath: path,
-                size: file.size,
-                createdAt: date ? new Date(date) : new Date(),
-                type: typeValue
-            }
+        db.insert(communiqueDePresse).values({
+            name,
+            filePath: path,
+            size: file.size,
+            createdAt: date ? new Date(date) : new Date(),
+            type: typeValue
         })
     )
     if (!created.success) {

@@ -1,0 +1,5676 @@
+{
+    "type": "base",
+    "version": "10",
+    "dialect": "postgres",
+    "id": "e91ab14f-2b86-42ae-9e99-5ae342b4550e",
+    "prevIds": ["00000000-0000-0000-0000-000000000000"],
+    "footprints": [
+        {
+            "statementType": "create_enum",
+            "statementTarget": ["enum", "public", "PresseType"],
+            "writes": [
+                "s|enum|public.PresseType",
+                "n|enum|public.PresseType",
+                "e|enum|public.PresseType",
+                "n|type|public.PresseType"
+            ],
+            "reads": ["n|sch|public"]
+        },
+        {
+            "statementType": "create_enum",
+            "statementTarget": ["enum", "public", "Role"],
+            "writes": [
+                "s|enum|public.Role",
+                "n|enum|public.Role",
+                "e|enum|public.Role",
+                "n|type|public.Role"
+            ],
+            "reads": ["n|sch|public"]
+        },
+        {
+            "statementType": "create_table",
+            "statementTarget": ["table", "public", "Adhesion"],
+            "writes": [
+                "s|tbl|public.Adhesion",
+                "n|tbl|public.Adhesion",
+                "e|tbl|public.Adhesion",
+                "n|rel|public.Adhesion",
+                "n|type|public.Adhesion",
+                "n|rel|public.Adhesion_pkey"
+            ],
+            "reads": ["n|sch|public"]
+        },
+        {
+            "statementType": "create_table",
+            "statementTarget": ["table", "public", "AssistanceConfig"],
+            "writes": [
+                "s|tbl|public.AssistanceConfig",
+                "n|tbl|public.AssistanceConfig",
+                "e|tbl|public.AssistanceConfig",
+                "n|rel|public.AssistanceConfig",
+                "n|type|public.AssistanceConfig",
+                "n|rel|public.AssistanceConfig_pkey"
+            ],
+            "reads": ["n|sch|public"]
+        },
+        {
+            "statementType": "create_table",
+            "statementTarget": ["table", "public", "Association"],
+            "writes": [
+                "s|tbl|public.Association",
+                "n|tbl|public.Association",
+                "e|tbl|public.Association",
+                "n|rel|public.Association",
+                "n|type|public.Association",
+                "n|rel|public.Association_pkey"
+            ],
+            "reads": ["n|sch|public"]
+        },
+        {
+            "statementType": "create_table",
+            "statementTarget": ["table", "public", "BagadAssoEquipment"],
+            "writes": [
+                "s|tbl|public.BagadAssoEquipment",
+                "n|tbl|public.BagadAssoEquipment",
+                "e|tbl|public.BagadAssoEquipment",
+                "n|rel|public.BagadAssoEquipment",
+                "n|type|public.BagadAssoEquipment",
+                "n|rel|public.BagadAssoEquipment_pkey"
+            ],
+            "reads": ["n|sch|public"]
+        },
+        {
+            "statementType": "create_table",
+            "statementTarget": ["table", "public", "BagadAssoSuggestion"],
+            "writes": [
+                "s|tbl|public.BagadAssoSuggestion",
+                "n|tbl|public.BagadAssoSuggestion",
+                "e|tbl|public.BagadAssoSuggestion",
+                "n|rel|public.BagadAssoSuggestion",
+                "n|type|public.BagadAssoSuggestion",
+                "n|rel|public.BagadAssoSuggestion_pkey"
+            ],
+            "reads": ["n|sch|public"]
+        },
+        {
+            "statementType": "create_table",
+            "statementTarget": ["table", "public", "BagadAssoTicket"],
+            "writes": [
+                "s|tbl|public.BagadAssoTicket",
+                "n|tbl|public.BagadAssoTicket",
+                "e|tbl|public.BagadAssoTicket",
+                "n|rel|public.BagadAssoTicket",
+                "n|type|public.BagadAssoTicket",
+                "n|rel|public.BagadAssoTicket_pkey"
+            ],
+            "reads": ["n|sch|public"]
+        },
+        {
+            "statementType": "create_table",
+            "statementTarget": ["table", "public", "BagadAssoTicketEquipment"],
+            "writes": [
+                "s|tbl|public.BagadAssoTicketEquipment",
+                "n|tbl|public.BagadAssoTicketEquipment",
+                "e|tbl|public.BagadAssoTicketEquipment",
+                "n|rel|public.BagadAssoTicketEquipment",
+                "n|type|public.BagadAssoTicketEquipment",
+                "n|rel|public.BagadAssoTicketEquipment_pkey"
+            ],
+            "reads": ["n|sch|public"]
+        },
+        {
+            "statementType": "create_table",
+            "statementTarget": ["table", "public", "BTPTutorApplication"],
+            "writes": [
+                "s|tbl|public.BTPTutorApplication",
+                "n|tbl|public.BTPTutorApplication",
+                "e|tbl|public.BTPTutorApplication",
+                "n|rel|public.BTPTutorApplication",
+                "n|type|public.BTPTutorApplication",
+                "n|rel|public.BTPTutorApplication_pkey"
+            ],
+            "reads": ["n|sch|public"]
+        },
+        {
+            "statementType": "create_table",
+            "statementTarget": ["table", "public", "BTPTutorQuestion"],
+            "writes": [
+                "s|tbl|public.BTPTutorQuestion",
+                "n|tbl|public.BTPTutorQuestion",
+                "e|tbl|public.BTPTutorQuestion",
+                "n|rel|public.BTPTutorQuestion",
+                "n|type|public.BTPTutorQuestion",
+                "n|rel|public.BTPTutorQuestion_pkey"
+            ],
+            "reads": ["n|sch|public"]
+        },
+        {
+            "statementType": "create_table",
+            "statementTarget": ["table", "public", "Category"],
+            "writes": [
+                "s|tbl|public.Category",
+                "n|tbl|public.Category",
+                "e|tbl|public.Category",
+                "n|rel|public.Category",
+                "n|type|public.Category",
+                "n|rel|public.Category_pkey"
+            ],
+            "reads": ["n|sch|public"]
+        },
+        {
+            "statementType": "create_table",
+            "statementTarget": ["table", "public", "CommuniqueDePresse"],
+            "writes": [
+                "s|tbl|public.CommuniqueDePresse",
+                "n|tbl|public.CommuniqueDePresse",
+                "e|tbl|public.CommuniqueDePresse",
+                "n|rel|public.CommuniqueDePresse",
+                "n|type|public.CommuniqueDePresse",
+                "n|rel|public.CommuniqueDePresse_pkey"
+            ],
+            "reads": ["n|sch|public", "n|enum|public.PresseType"]
+        },
+        {
+            "statementType": "create_table",
+            "statementTarget": ["table", "public", "Conseil"],
+            "writes": [
+                "s|tbl|public.Conseil",
+                "n|tbl|public.Conseil",
+                "e|tbl|public.Conseil",
+                "n|rel|public.Conseil",
+                "n|type|public.Conseil",
+                "n|rel|public.Conseil_pkey"
+            ],
+            "reads": ["n|sch|public"]
+        },
+        {
+            "statementType": "create_table",
+            "statementTarget": ["table", "public", "Elu"],
+            "writes": [
+                "s|tbl|public.Elu",
+                "n|tbl|public.Elu",
+                "e|tbl|public.Elu",
+                "n|rel|public.Elu",
+                "n|type|public.Elu",
+                "n|rel|public.Elu_pkey"
+            ],
+            "reads": ["n|sch|public"]
+        },
+        {
+            "statementType": "create_table",
+            "statementTarget": ["table", "public", "Event"],
+            "writes": [
+                "s|tbl|public.Event",
+                "n|tbl|public.Event",
+                "e|tbl|public.Event",
+                "n|rel|public.Event",
+                "n|type|public.Event",
+                "n|rel|public.Event_pkey"
+            ],
+            "reads": ["n|sch|public"]
+        },
+        {
+            "statementType": "create_table",
+            "statementTarget": ["table", "public", "Instance"],
+            "writes": [
+                "s|tbl|public.Instance",
+                "n|tbl|public.Instance",
+                "e|tbl|public.Instance",
+                "n|rel|public.Instance",
+                "n|type|public.Instance",
+                "n|rel|public.Instance_pkey"
+            ],
+            "reads": ["n|sch|public"]
+        },
+        {
+            "statementType": "create_table",
+            "statementTarget": ["table", "public", "LinkCategory"],
+            "writes": [
+                "s|tbl|public.LinkCategory",
+                "n|tbl|public.LinkCategory",
+                "e|tbl|public.LinkCategory",
+                "n|rel|public.LinkCategory",
+                "n|type|public.LinkCategory",
+                "n|rel|public.LinkCategory_pkey"
+            ],
+            "reads": ["n|sch|public"]
+        },
+        {
+            "statementType": "create_table",
+            "statementTarget": ["table", "public", "LinkItem"],
+            "writes": [
+                "s|tbl|public.LinkItem",
+                "n|tbl|public.LinkItem",
+                "e|tbl|public.LinkItem",
+                "n|rel|public.LinkItem",
+                "n|type|public.LinkItem",
+                "n|rel|public.LinkItem_pkey"
+            ],
+            "reads": ["n|sch|public"]
+        },
+        {
+            "statementType": "create_table",
+            "statementTarget": ["table", "public", "LocationCache"],
+            "writes": [
+                "s|tbl|public.LocationCache",
+                "n|tbl|public.LocationCache",
+                "e|tbl|public.LocationCache",
+                "n|rel|public.LocationCache",
+                "n|type|public.LocationCache",
+                "n|rel|public.LocationCache_pkey"
+            ],
+            "reads": ["n|sch|public"]
+        },
+        {
+            "statementType": "create_table",
+            "statementTarget": ["table", "public", "Member"],
+            "writes": [
+                "s|tbl|public.Member",
+                "n|tbl|public.Member",
+                "e|tbl|public.Member",
+                "n|rel|public.Member",
+                "n|type|public.Member",
+                "n|rel|public.Member_pkey"
+            ],
+            "reads": ["n|sch|public"]
+        },
+        {
+            "statementType": "create_table",
+            "statementTarget": ["table", "public", "Partenaire"],
+            "writes": [
+                "s|tbl|public.Partenaire",
+                "n|tbl|public.Partenaire",
+                "e|tbl|public.Partenaire",
+                "n|rel|public.Partenaire",
+                "n|type|public.Partenaire",
+                "n|rel|public.Partenaire_pkey"
+            ],
+            "reads": ["n|sch|public"]
+        },
+        {
+            "statementType": "create_table",
+            "statementTarget": ["table", "public", "Permission"],
+            "writes": [
+                "s|tbl|public.Permission",
+                "n|tbl|public.Permission",
+                "e|tbl|public.Permission",
+                "n|rel|public.Permission",
+                "n|type|public.Permission",
+                "n|rel|public.Permission_pkey"
+            ],
+            "reads": ["n|sch|public"]
+        },
+        {
+            "statementType": "create_table",
+            "statementTarget": ["table", "public", "Remboursement"],
+            "writes": [
+                "s|tbl|public.Remboursement",
+                "n|tbl|public.Remboursement",
+                "e|tbl|public.Remboursement",
+                "n|rel|public.Remboursement",
+                "n|type|public.Remboursement",
+                "n|rel|public.Remboursement_pkey"
+            ],
+            "reads": ["n|sch|public"]
+        },
+        {
+            "statementType": "create_table",
+            "statementTarget": ["table", "public", "User"],
+            "writes": [
+                "s|tbl|public.User",
+                "n|tbl|public.User",
+                "e|tbl|public.User",
+                "n|rel|public.User",
+                "n|type|public.User",
+                "n|rel|public.User_pkey"
+            ],
+            "reads": ["n|sch|public", "n|enum|public.Role"]
+        },
+        {
+            "statementType": "create_table",
+            "statementTarget": ["table", "public", "UserPermission"],
+            "writes": [
+                "s|tbl|public.UserPermission",
+                "n|tbl|public.UserPermission",
+                "e|tbl|public.UserPermission",
+                "n|rel|public.UserPermission",
+                "n|type|public.UserPermission",
+                "n|rel|public.UserPermission_pkey"
+            ],
+            "reads": ["n|sch|public"]
+        },
+        {
+            "statementType": "create_index",
+            "statementTarget": [
+                "index",
+                "public",
+                "Association",
+                "Association_adhesionId_key"
+            ],
+            "writes": [
+                "s|idx|public.Association_adhesionId_key",
+                "n|idx|public.Association_adhesionId_key",
+                "e|idx|public.Association_adhesionId_key",
+                "n|rel|public.Association_adhesionId_key"
+            ],
+            "reads": [
+                "n|tbl|public.Association",
+                "n|sch|public",
+                "n|col|public.Association.adhesionId"
+            ]
+        },
+        {
+            "statementType": "create_index",
+            "statementTarget": [
+                "index",
+                "public",
+                "Association",
+                "Association_representativeId_key"
+            ],
+            "writes": [
+                "s|idx|public.Association_representativeId_key",
+                "n|idx|public.Association_representativeId_key",
+                "e|idx|public.Association_representativeId_key",
+                "n|rel|public.Association_representativeId_key"
+            ],
+            "reads": [
+                "n|tbl|public.Association",
+                "n|sch|public",
+                "n|col|public.Association.representativeId"
+            ]
+        },
+        {
+            "statementType": "create_index",
+            "statementTarget": [
+                "index",
+                "public",
+                "BagadAssoTicketEquipment",
+                "BagadAssoTicketEquipment_equipmentId_idx"
+            ],
+            "writes": [
+                "s|idx|public.BagadAssoTicketEquipment_equipmentId_idx",
+                "n|idx|public.BagadAssoTicketEquipment_equipmentId_idx",
+                "e|idx|public.BagadAssoTicketEquipment_equipmentId_idx",
+                "n|rel|public.BagadAssoTicketEquipment_equipmentId_idx"
+            ],
+            "reads": [
+                "n|tbl|public.BagadAssoTicketEquipment",
+                "n|sch|public",
+                "n|col|public.BagadAssoTicketEquipment.equipmentId"
+            ]
+        },
+        {
+            "statementType": "create_index",
+            "statementTarget": [
+                "index",
+                "public",
+                "Category",
+                "Category_name_key"
+            ],
+            "writes": [
+                "s|idx|public.Category_name_key",
+                "n|idx|public.Category_name_key",
+                "e|idx|public.Category_name_key",
+                "n|rel|public.Category_name_key"
+            ],
+            "reads": [
+                "n|tbl|public.Category",
+                "n|sch|public",
+                "n|col|public.Category.name"
+            ]
+        },
+        {
+            "statementType": "create_index",
+            "statementTarget": [
+                "index",
+                "public",
+                "Conseil",
+                "Conseil_instanceId_idx"
+            ],
+            "writes": [
+                "s|idx|public.Conseil_instanceId_idx",
+                "n|idx|public.Conseil_instanceId_idx",
+                "e|idx|public.Conseil_instanceId_idx",
+                "n|rel|public.Conseil_instanceId_idx"
+            ],
+            "reads": [
+                "n|tbl|public.Conseil",
+                "n|sch|public",
+                "n|col|public.Conseil.instanceId"
+            ]
+        },
+        {
+            "statementType": "create_index",
+            "statementTarget": ["index", "public", "Elu", "Elu_conseilId_idx"],
+            "writes": [
+                "s|idx|public.Elu_conseilId_idx",
+                "n|idx|public.Elu_conseilId_idx",
+                "e|idx|public.Elu_conseilId_idx",
+                "n|rel|public.Elu_conseilId_idx"
+            ],
+            "reads": [
+                "n|tbl|public.Elu",
+                "n|sch|public",
+                "n|col|public.Elu.conseilId"
+            ]
+        },
+        {
+            "statementType": "create_index",
+            "statementTarget": [
+                "index",
+                "public",
+                "Event",
+                "Event_categoryId_idx"
+            ],
+            "writes": [
+                "s|idx|public.Event_categoryId_idx",
+                "n|idx|public.Event_categoryId_idx",
+                "e|idx|public.Event_categoryId_idx",
+                "n|rel|public.Event_categoryId_idx"
+            ],
+            "reads": [
+                "n|tbl|public.Event",
+                "n|sch|public",
+                "n|col|public.Event.categoryId"
+            ]
+        },
+        {
+            "statementType": "create_index",
+            "statementTarget": [
+                "index",
+                "public",
+                "Event",
+                "Event_creatorId_idx"
+            ],
+            "writes": [
+                "s|idx|public.Event_creatorId_idx",
+                "n|idx|public.Event_creatorId_idx",
+                "e|idx|public.Event_creatorId_idx",
+                "n|rel|public.Event_creatorId_idx"
+            ],
+            "reads": [
+                "n|tbl|public.Event",
+                "n|sch|public",
+                "n|col|public.Event.creatorId"
+            ]
+        },
+        {
+            "statementType": "create_index",
+            "statementTarget": [
+                "index",
+                "public",
+                "Event",
+                "idx_event_visibility"
+            ],
+            "writes": [
+                "s|idx|public.idx_event_visibility",
+                "n|idx|public.idx_event_visibility",
+                "e|idx|public.idx_event_visibility",
+                "n|rel|public.idx_event_visibility"
+            ],
+            "reads": [
+                "n|tbl|public.Event",
+                "n|sch|public",
+                "n|col|public.Event.visibility"
+            ]
+        },
+        {
+            "statementType": "create_index",
+            "statementTarget": [
+                "index",
+                "public",
+                "User",
+                "idx_user_role_active"
+            ],
+            "writes": [
+                "s|idx|public.idx_user_role_active",
+                "n|idx|public.idx_user_role_active",
+                "e|idx|public.idx_user_role_active",
+                "n|rel|public.idx_user_role_active"
+            ],
+            "reads": [
+                "n|tbl|public.User",
+                "n|sch|public",
+                "n|col|public.User.role"
+            ]
+        },
+        {
+            "statementType": "create_index",
+            "statementTarget": [
+                "index",
+                "public",
+                "User",
+                "User_calendarToken_key"
+            ],
+            "writes": [
+                "s|idx|public.User_calendarToken_key",
+                "n|idx|public.User_calendarToken_key",
+                "e|idx|public.User_calendarToken_key",
+                "n|rel|public.User_calendarToken_key"
+            ],
+            "reads": [
+                "n|tbl|public.User",
+                "n|sch|public",
+                "n|col|public.User.calendarToken"
+            ]
+        },
+        {
+            "statementType": "create_index",
+            "statementTarget": [
+                "index",
+                "public",
+                "LinkItem",
+                "LinkItem_categoryId_idx"
+            ],
+            "writes": [
+                "s|idx|public.LinkItem_categoryId_idx",
+                "n|idx|public.LinkItem_categoryId_idx",
+                "e|idx|public.LinkItem_categoryId_idx",
+                "n|rel|public.LinkItem_categoryId_idx"
+            ],
+            "reads": [
+                "n|tbl|public.LinkItem",
+                "n|sch|public",
+                "n|col|public.LinkItem.categoryId"
+            ]
+        },
+        {
+            "statementType": "create_index",
+            "statementTarget": [
+                "index",
+                "public",
+                "LocationCache",
+                "LocationCache_query_key"
+            ],
+            "writes": [
+                "s|idx|public.LocationCache_query_key",
+                "n|idx|public.LocationCache_query_key",
+                "e|idx|public.LocationCache_query_key",
+                "n|rel|public.LocationCache_query_key"
+            ],
+            "reads": [
+                "n|tbl|public.LocationCache",
+                "n|sch|public",
+                "n|col|public.LocationCache.query"
+            ]
+        },
+        {
+            "statementType": "create_index",
+            "statementTarget": [
+                "index",
+                "public",
+                "Permission",
+                "Permission_name_key"
+            ],
+            "writes": [
+                "s|idx|public.Permission_name_key",
+                "n|idx|public.Permission_name_key",
+                "e|idx|public.Permission_name_key",
+                "n|rel|public.Permission_name_key"
+            ],
+            "reads": [
+                "n|tbl|public.Permission",
+                "n|sch|public",
+                "n|col|public.Permission.name"
+            ]
+        },
+        {
+            "statementType": "create_index",
+            "statementTarget": [
+                "index",
+                "public",
+                "UserPermission",
+                "UserPermission_permissionId_idx"
+            ],
+            "writes": [
+                "s|idx|public.UserPermission_permissionId_idx",
+                "n|idx|public.UserPermission_permissionId_idx",
+                "e|idx|public.UserPermission_permissionId_idx",
+                "n|rel|public.UserPermission_permissionId_idx"
+            ],
+            "reads": [
+                "n|tbl|public.UserPermission",
+                "n|sch|public",
+                "n|col|public.UserPermission.permissionId"
+            ]
+        },
+        {
+            "statementType": "create_index",
+            "statementTarget": [
+                "index",
+                "public",
+                "UserPermission",
+                "UserPermission_userId_permissionId_key"
+            ],
+            "writes": [
+                "s|idx|public.UserPermission_userId_permissionId_key",
+                "n|idx|public.UserPermission_userId_permissionId_key",
+                "e|idx|public.UserPermission_userId_permissionId_key",
+                "n|rel|public.UserPermission_userId_permissionId_key"
+            ],
+            "reads": [
+                "n|tbl|public.UserPermission",
+                "n|sch|public",
+                "n|col|public.UserPermission.userId",
+                "n|col|public.UserPermission.permissionId"
+            ]
+        },
+        {
+            "statementType": "create_fk",
+            "statementTarget": ["table", "public", "Association"],
+            "writes": [
+                "s|fk|public.Association.Association_adhesionId_fkey",
+                "n|fk|public.Association.Association_adhesionId_fkey",
+                "e|fk|public.Association.Association_adhesionId_fkey",
+                "n|con|public.Association.Association_adhesionId_fkey"
+            ],
+            "reads": [
+                "n|tbl|public.Association",
+                "n|sch|public",
+                "n|tbl|public.Adhesion",
+                "n|sch|public",
+                "n|col|public.Association.adhesionId",
+                "n|col|public.Adhesion.id",
+                "e|uniqueness|public.Adhesion.id"
+            ]
+        },
+        {
+            "statementType": "create_fk",
+            "statementTarget": ["table", "public", "Association"],
+            "writes": [
+                "s|fk|public.Association.Association_representativeId_fkey",
+                "n|fk|public.Association.Association_representativeId_fkey",
+                "e|fk|public.Association.Association_representativeId_fkey",
+                "n|con|public.Association.Association_representativeId_fkey"
+            ],
+            "reads": [
+                "n|tbl|public.Association",
+                "n|sch|public",
+                "n|tbl|public.User",
+                "n|sch|public",
+                "n|col|public.Association.representativeId",
+                "n|col|public.User.id",
+                "e|uniqueness|public.User.id"
+            ]
+        },
+        {
+            "statementType": "create_fk",
+            "statementTarget": ["table", "public", "Event"],
+            "writes": [
+                "s|fk|public.Event.Event_categoryId_fkey",
+                "n|fk|public.Event.Event_categoryId_fkey",
+                "e|fk|public.Event.Event_categoryId_fkey",
+                "n|con|public.Event.Event_categoryId_fkey"
+            ],
+            "reads": [
+                "n|tbl|public.Event",
+                "n|sch|public",
+                "n|tbl|public.Category",
+                "n|sch|public",
+                "n|col|public.Event.categoryId",
+                "n|col|public.Category.id",
+                "e|uniqueness|public.Category.id"
+            ]
+        },
+        {
+            "statementType": "create_fk",
+            "statementTarget": ["table", "public", "Event"],
+            "writes": [
+                "s|fk|public.Event.Event_creatorId_fkey",
+                "n|fk|public.Event.Event_creatorId_fkey",
+                "e|fk|public.Event.Event_creatorId_fkey",
+                "n|con|public.Event.Event_creatorId_fkey"
+            ],
+            "reads": [
+                "n|tbl|public.Event",
+                "n|sch|public",
+                "n|tbl|public.User",
+                "n|sch|public",
+                "n|col|public.Event.creatorId",
+                "n|col|public.User.id",
+                "e|uniqueness|public.User.id"
+            ]
+        },
+        {
+            "statementType": "create_fk",
+            "statementTarget": ["table", "public", "UserPermission"],
+            "writes": [
+                "s|fk|public.UserPermission.UserPermission_permissionId_fkey",
+                "n|fk|public.UserPermission.UserPermission_permissionId_fkey",
+                "e|fk|public.UserPermission.UserPermission_permissionId_fkey",
+                "n|con|public.UserPermission.UserPermission_permissionId_fkey"
+            ],
+            "reads": [
+                "n|tbl|public.UserPermission",
+                "n|sch|public",
+                "n|tbl|public.Permission",
+                "n|sch|public",
+                "n|col|public.UserPermission.permissionId",
+                "n|col|public.Permission.id",
+                "e|uniqueness|public.Permission.id"
+            ]
+        },
+        {
+            "statementType": "create_fk",
+            "statementTarget": ["table", "public", "UserPermission"],
+            "writes": [
+                "s|fk|public.UserPermission.UserPermission_userId_fkey",
+                "n|fk|public.UserPermission.UserPermission_userId_fkey",
+                "e|fk|public.UserPermission.UserPermission_userId_fkey",
+                "n|con|public.UserPermission.UserPermission_userId_fkey"
+            ],
+            "reads": [
+                "n|tbl|public.UserPermission",
+                "n|sch|public",
+                "n|tbl|public.User",
+                "n|sch|public",
+                "n|col|public.UserPermission.userId",
+                "n|col|public.User.id",
+                "e|uniqueness|public.User.id"
+            ]
+        },
+        {
+            "statementType": "create_fk",
+            "statementTarget": ["table", "public", "Conseil"],
+            "writes": [
+                "s|fk|public.Conseil.Conseil_instanceId_fkey",
+                "n|fk|public.Conseil.Conseil_instanceId_fkey",
+                "e|fk|public.Conseil.Conseil_instanceId_fkey",
+                "n|con|public.Conseil.Conseil_instanceId_fkey"
+            ],
+            "reads": [
+                "n|tbl|public.Conseil",
+                "n|sch|public",
+                "n|tbl|public.Instance",
+                "n|sch|public",
+                "n|col|public.Conseil.instanceId",
+                "n|col|public.Instance.id",
+                "e|uniqueness|public.Instance.id"
+            ]
+        },
+        {
+            "statementType": "create_fk",
+            "statementTarget": ["table", "public", "Elu"],
+            "writes": [
+                "s|fk|public.Elu.Elu_conseilId_fkey",
+                "n|fk|public.Elu.Elu_conseilId_fkey",
+                "e|fk|public.Elu.Elu_conseilId_fkey",
+                "n|con|public.Elu.Elu_conseilId_fkey"
+            ],
+            "reads": [
+                "n|tbl|public.Elu",
+                "n|sch|public",
+                "n|tbl|public.Conseil",
+                "n|sch|public",
+                "n|col|public.Elu.conseilId",
+                "n|col|public.Conseil.id",
+                "e|uniqueness|public.Conseil.id"
+            ]
+        },
+        {
+            "statementType": "create_fk",
+            "statementTarget": ["table", "public", "LinkItem"],
+            "writes": [
+                "s|fk|public.LinkItem.LinkItem_categoryId_fkey",
+                "n|fk|public.LinkItem.LinkItem_categoryId_fkey",
+                "e|fk|public.LinkItem.LinkItem_categoryId_fkey",
+                "n|con|public.LinkItem.LinkItem_categoryId_fkey"
+            ],
+            "reads": [
+                "n|tbl|public.LinkItem",
+                "n|sch|public",
+                "n|tbl|public.LinkCategory",
+                "n|sch|public",
+                "n|col|public.LinkItem.categoryId",
+                "n|col|public.LinkCategory.id",
+                "e|uniqueness|public.LinkCategory.id"
+            ]
+        },
+        {
+            "statementType": "create_fk",
+            "statementTarget": ["table", "public", "BagadAssoTicketEquipment"],
+            "writes": [
+                "s|fk|public.BagadAssoTicketEquipment.BagadAssoTicketEquipment_equipmentId_fkey",
+                "n|fk|public.BagadAssoTicketEquipment.BagadAssoTicketEquipment_equipmentId_fkey",
+                "e|fk|public.BagadAssoTicketEquipment.BagadAssoTicketEquipment_equipmentId_fkey",
+                "n|con|public.BagadAssoTicketEquipment.BagadAssoTicketEquipment_equipmentId_fkey"
+            ],
+            "reads": [
+                "n|tbl|public.BagadAssoTicketEquipment",
+                "n|sch|public",
+                "n|tbl|public.BagadAssoEquipment",
+                "n|sch|public",
+                "n|col|public.BagadAssoTicketEquipment.equipmentId",
+                "n|col|public.BagadAssoEquipment.id",
+                "e|uniqueness|public.BagadAssoEquipment.id"
+            ]
+        },
+        {
+            "statementType": "create_fk",
+            "statementTarget": ["table", "public", "BagadAssoTicketEquipment"],
+            "writes": [
+                "s|fk|public.BagadAssoTicketEquipment.BagadAssoTicketEquipment_ticketId_fkey",
+                "n|fk|public.BagadAssoTicketEquipment.BagadAssoTicketEquipment_ticketId_fkey",
+                "e|fk|public.BagadAssoTicketEquipment.BagadAssoTicketEquipment_ticketId_fkey",
+                "n|con|public.BagadAssoTicketEquipment.BagadAssoTicketEquipment_ticketId_fkey"
+            ],
+            "reads": [
+                "n|tbl|public.BagadAssoTicketEquipment",
+                "n|sch|public",
+                "n|tbl|public.BagadAssoTicket",
+                "n|sch|public",
+                "n|col|public.BagadAssoTicketEquipment.ticketId",
+                "n|col|public.BagadAssoTicket.id",
+                "e|uniqueness|public.BagadAssoTicket.id"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "Adhesion"],
+            "writes": [
+                "s|pol|public.Adhesion.ADMINs can delete adhesions",
+                "n|pol|public.Adhesion.ADMINs can delete adhesions",
+                "e|pol|public.Adhesion.ADMINs can delete adhesions"
+            ],
+            "reads": [
+                "n|tbl|public.Adhesion",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.Adhesion"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "Adhesion"],
+            "writes": [
+                "s|pol|public.Adhesion.ADMINs can update adhesions",
+                "n|pol|public.Adhesion.ADMINs can update adhesions",
+                "e|pol|public.Adhesion.ADMINs can update adhesions"
+            ],
+            "reads": [
+                "n|tbl|public.Adhesion",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.Adhesion"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "Adhesion"],
+            "writes": [
+                "s|pol|public.Adhesion.ADMINs with permission can read adhesions",
+                "n|pol|public.Adhesion.ADMINs with permission can read adhesions",
+                "e|pol|public.Adhesion.ADMINs with permission can read adhesions"
+            ],
+            "reads": [
+                "n|tbl|public.Adhesion",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.Adhesion"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "Adhesion"],
+            "writes": [
+                "s|pol|public.Adhesion.Anyone can submit adhesion",
+                "n|pol|public.Adhesion.Anyone can submit adhesion",
+                "e|pol|public.Adhesion.Anyone can submit adhesion"
+            ],
+            "reads": [
+                "n|tbl|public.Adhesion",
+                "n|sch|public",
+                "n|role|anon",
+                "n|role|authenticated",
+                "e|rls|public.Adhesion"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "Association"],
+            "writes": [
+                "s|pol|public.Association.ADMINs can delete associations",
+                "n|pol|public.Association.ADMINs can delete associations",
+                "e|pol|public.Association.ADMINs can delete associations"
+            ],
+            "reads": [
+                "n|tbl|public.Association",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.Association"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "Association"],
+            "writes": [
+                "s|pol|public.Association.ADMINs can insert associations",
+                "n|pol|public.Association.ADMINs can insert associations",
+                "e|pol|public.Association.ADMINs can insert associations"
+            ],
+            "reads": [
+                "n|tbl|public.Association",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.Association"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "Association"],
+            "writes": [
+                "s|pol|public.Association.ADMINs can update associations",
+                "n|pol|public.Association.ADMINs can update associations",
+                "e|pol|public.Association.ADMINs can update associations"
+            ],
+            "reads": [
+                "n|tbl|public.Association",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.Association"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "Association"],
+            "writes": [
+                "s|pol|public.Association.Anyone can read associations",
+                "n|pol|public.Association.Anyone can read associations",
+                "e|pol|public.Association.Anyone can read associations"
+            ],
+            "reads": [
+                "n|tbl|public.Association",
+                "n|sch|public",
+                "n|role|anon",
+                "n|role|authenticated",
+                "e|rls|public.Association"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "BagadAssoEquipment"],
+            "writes": [
+                "s|pol|public.BagadAssoEquipment.ADMINs can delete equipment",
+                "n|pol|public.BagadAssoEquipment.ADMINs can delete equipment",
+                "e|pol|public.BagadAssoEquipment.ADMINs can delete equipment"
+            ],
+            "reads": [
+                "n|tbl|public.BagadAssoEquipment",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.BagadAssoEquipment"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "BagadAssoEquipment"],
+            "writes": [
+                "s|pol|public.BagadAssoEquipment.ADMINs can insert equipment",
+                "n|pol|public.BagadAssoEquipment.ADMINs can insert equipment",
+                "e|pol|public.BagadAssoEquipment.ADMINs can insert equipment"
+            ],
+            "reads": [
+                "n|tbl|public.BagadAssoEquipment",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.BagadAssoEquipment"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "BagadAssoEquipment"],
+            "writes": [
+                "s|pol|public.BagadAssoEquipment.ADMINs can update equipment",
+                "n|pol|public.BagadAssoEquipment.ADMINs can update equipment",
+                "e|pol|public.BagadAssoEquipment.ADMINs can update equipment"
+            ],
+            "reads": [
+                "n|tbl|public.BagadAssoEquipment",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.BagadAssoEquipment"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "BagadAssoEquipment"],
+            "writes": [
+                "s|pol|public.BagadAssoEquipment.Anyone can read equipment",
+                "n|pol|public.BagadAssoEquipment.Anyone can read equipment",
+                "e|pol|public.BagadAssoEquipment.Anyone can read equipment"
+            ],
+            "reads": [
+                "n|tbl|public.BagadAssoEquipment",
+                "n|sch|public",
+                "n|role|anon",
+                "n|role|authenticated",
+                "e|rls|public.BagadAssoEquipment"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "BagadAssoTicket"],
+            "writes": [
+                "s|pol|public.BagadAssoTicket.ADMINs can delete tickets",
+                "n|pol|public.BagadAssoTicket.ADMINs can delete tickets",
+                "e|pol|public.BagadAssoTicket.ADMINs can delete tickets"
+            ],
+            "reads": [
+                "n|tbl|public.BagadAssoTicket",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.BagadAssoTicket"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "BagadAssoTicket"],
+            "writes": [
+                "s|pol|public.BagadAssoTicket.ADMINs can update tickets",
+                "n|pol|public.BagadAssoTicket.ADMINs can update tickets",
+                "e|pol|public.BagadAssoTicket.ADMINs can update tickets"
+            ],
+            "reads": [
+                "n|tbl|public.BagadAssoTicket",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.BagadAssoTicket"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "BagadAssoTicket"],
+            "writes": [
+                "s|pol|public.BagadAssoTicket.ADMINs with permission can read tickets",
+                "n|pol|public.BagadAssoTicket.ADMINs with permission can read tickets",
+                "e|pol|public.BagadAssoTicket.ADMINs with permission can read tickets"
+            ],
+            "reads": [
+                "n|tbl|public.BagadAssoTicket",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.BagadAssoTicket"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "BagadAssoTicket"],
+            "writes": [
+                "s|pol|public.BagadAssoTicket.Anyone can submit ticket",
+                "n|pol|public.BagadAssoTicket.Anyone can submit ticket",
+                "e|pol|public.BagadAssoTicket.Anyone can submit ticket"
+            ],
+            "reads": [
+                "n|tbl|public.BagadAssoTicket",
+                "n|sch|public",
+                "n|role|anon",
+                "n|role|authenticated",
+                "e|rls|public.BagadAssoTicket"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "BTPTutorApplication"],
+            "writes": [
+                "s|pol|public.BTPTutorApplication.ADMINs can delete applications",
+                "n|pol|public.BTPTutorApplication.ADMINs can delete applications",
+                "e|pol|public.BTPTutorApplication.ADMINs can delete applications"
+            ],
+            "reads": [
+                "n|tbl|public.BTPTutorApplication",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.BTPTutorApplication"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "BTPTutorApplication"],
+            "writes": [
+                "s|pol|public.BTPTutorApplication.ADMINs can update applications",
+                "n|pol|public.BTPTutorApplication.ADMINs can update applications",
+                "e|pol|public.BTPTutorApplication.ADMINs can update applications"
+            ],
+            "reads": [
+                "n|tbl|public.BTPTutorApplication",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.BTPTutorApplication"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "BTPTutorApplication"],
+            "writes": [
+                "s|pol|public.BTPTutorApplication.ADMINs with permission can read applications",
+                "n|pol|public.BTPTutorApplication.ADMINs with permission can read applications",
+                "e|pol|public.BTPTutorApplication.ADMINs with permission can read applications"
+            ],
+            "reads": [
+                "n|tbl|public.BTPTutorApplication",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.BTPTutorApplication"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "BTPTutorApplication"],
+            "writes": [
+                "s|pol|public.BTPTutorApplication.Anyone can submit application",
+                "n|pol|public.BTPTutorApplication.Anyone can submit application",
+                "e|pol|public.BTPTutorApplication.Anyone can submit application"
+            ],
+            "reads": [
+                "n|tbl|public.BTPTutorApplication",
+                "n|sch|public",
+                "n|role|anon",
+                "n|role|authenticated",
+                "e|rls|public.BTPTutorApplication"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "BTPTutorQuestion"],
+            "writes": [
+                "s|pol|public.BTPTutorQuestion.ADMINs can delete questions",
+                "n|pol|public.BTPTutorQuestion.ADMINs can delete questions",
+                "e|pol|public.BTPTutorQuestion.ADMINs can delete questions"
+            ],
+            "reads": [
+                "n|tbl|public.BTPTutorQuestion",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.BTPTutorQuestion"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "BTPTutorQuestion"],
+            "writes": [
+                "s|pol|public.BTPTutorQuestion.ADMINs can update questions",
+                "n|pol|public.BTPTutorQuestion.ADMINs can update questions",
+                "e|pol|public.BTPTutorQuestion.ADMINs can update questions"
+            ],
+            "reads": [
+                "n|tbl|public.BTPTutorQuestion",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.BTPTutorQuestion"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "BTPTutorQuestion"],
+            "writes": [
+                "s|pol|public.BTPTutorQuestion.ADMINs with permission can read questions",
+                "n|pol|public.BTPTutorQuestion.ADMINs with permission can read questions",
+                "e|pol|public.BTPTutorQuestion.ADMINs with permission can read questions"
+            ],
+            "reads": [
+                "n|tbl|public.BTPTutorQuestion",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.BTPTutorQuestion"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "BTPTutorQuestion"],
+            "writes": [
+                "s|pol|public.BTPTutorQuestion.Anyone can submit question",
+                "n|pol|public.BTPTutorQuestion.Anyone can submit question",
+                "e|pol|public.BTPTutorQuestion.Anyone can submit question"
+            ],
+            "reads": [
+                "n|tbl|public.BTPTutorQuestion",
+                "n|sch|public",
+                "n|role|anon",
+                "n|role|authenticated",
+                "e|rls|public.BTPTutorQuestion"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "Category"],
+            "writes": [
+                "s|pol|public.Category.ADMINs can delete categories",
+                "n|pol|public.Category.ADMINs can delete categories",
+                "e|pol|public.Category.ADMINs can delete categories"
+            ],
+            "reads": [
+                "n|tbl|public.Category",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.Category"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "Category"],
+            "writes": [
+                "s|pol|public.Category.ADMINs can insert categories",
+                "n|pol|public.Category.ADMINs can insert categories",
+                "e|pol|public.Category.ADMINs can insert categories"
+            ],
+            "reads": [
+                "n|tbl|public.Category",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.Category"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "Category"],
+            "writes": [
+                "s|pol|public.Category.ADMINs can update categories",
+                "n|pol|public.Category.ADMINs can update categories",
+                "e|pol|public.Category.ADMINs can update categories"
+            ],
+            "reads": [
+                "n|tbl|public.Category",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.Category"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "Category"],
+            "writes": [
+                "s|pol|public.Category.Anyone can read categories",
+                "n|pol|public.Category.Anyone can read categories",
+                "e|pol|public.Category.Anyone can read categories"
+            ],
+            "reads": [
+                "n|tbl|public.Category",
+                "n|sch|public",
+                "n|role|anon",
+                "n|role|authenticated",
+                "e|rls|public.Category"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "CommuniqueDePresse"],
+            "writes": [
+                "s|pol|public.CommuniqueDePresse.ADMINs can delete press releases",
+                "n|pol|public.CommuniqueDePresse.ADMINs can delete press releases",
+                "e|pol|public.CommuniqueDePresse.ADMINs can delete press releases"
+            ],
+            "reads": [
+                "n|tbl|public.CommuniqueDePresse",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.CommuniqueDePresse"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "CommuniqueDePresse"],
+            "writes": [
+                "s|pol|public.CommuniqueDePresse.ADMINs can insert press releases",
+                "n|pol|public.CommuniqueDePresse.ADMINs can insert press releases",
+                "e|pol|public.CommuniqueDePresse.ADMINs can insert press releases"
+            ],
+            "reads": [
+                "n|tbl|public.CommuniqueDePresse",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.CommuniqueDePresse"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "CommuniqueDePresse"],
+            "writes": [
+                "s|pol|public.CommuniqueDePresse.ADMINs can update press releases",
+                "n|pol|public.CommuniqueDePresse.ADMINs can update press releases",
+                "e|pol|public.CommuniqueDePresse.ADMINs can update press releases"
+            ],
+            "reads": [
+                "n|tbl|public.CommuniqueDePresse",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.CommuniqueDePresse"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "CommuniqueDePresse"],
+            "writes": [
+                "s|pol|public.CommuniqueDePresse.Anyone can read press releases",
+                "n|pol|public.CommuniqueDePresse.Anyone can read press releases",
+                "e|pol|public.CommuniqueDePresse.Anyone can read press releases"
+            ],
+            "reads": [
+                "n|tbl|public.CommuniqueDePresse",
+                "n|sch|public",
+                "n|role|anon",
+                "n|role|authenticated",
+                "e|rls|public.CommuniqueDePresse"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "Event"],
+            "writes": [
+                "s|pol|public.Event.ADMINs can delete events",
+                "n|pol|public.Event.ADMINs can delete events",
+                "e|pol|public.Event.ADMINs can delete events"
+            ],
+            "reads": [
+                "n|tbl|public.Event",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.Event"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "Event"],
+            "writes": [
+                "s|pol|public.Event.ADMINs can insert events",
+                "n|pol|public.Event.ADMINs can insert events",
+                "e|pol|public.Event.ADMINs can insert events"
+            ],
+            "reads": [
+                "n|tbl|public.Event",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.Event"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "Event"],
+            "writes": [
+                "s|pol|public.Event.ADMINs can update events",
+                "n|pol|public.Event.ADMINs can update events",
+                "e|pol|public.Event.ADMINs can update events"
+            ],
+            "reads": [
+                "n|tbl|public.Event",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.Event"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "Event"],
+            "writes": [
+                "s|pol|public.Event.Anyone can read visible events",
+                "n|pol|public.Event.Anyone can read visible events",
+                "e|pol|public.Event.Anyone can read visible events"
+            ],
+            "reads": [
+                "n|tbl|public.Event",
+                "n|sch|public",
+                "n|role|anon",
+                "n|role|authenticated",
+                "e|rls|public.Event"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "Member"],
+            "writes": [
+                "s|pol|public.Member.ADMINs can delete members",
+                "n|pol|public.Member.ADMINs can delete members",
+                "e|pol|public.Member.ADMINs can delete members"
+            ],
+            "reads": [
+                "n|tbl|public.Member",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.Member"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "Member"],
+            "writes": [
+                "s|pol|public.Member.ADMINs can insert members",
+                "n|pol|public.Member.ADMINs can insert members",
+                "e|pol|public.Member.ADMINs can insert members"
+            ],
+            "reads": [
+                "n|tbl|public.Member",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.Member"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "Member"],
+            "writes": [
+                "s|pol|public.Member.ADMINs can update members",
+                "n|pol|public.Member.ADMINs can update members",
+                "e|pol|public.Member.ADMINs can update members"
+            ],
+            "reads": [
+                "n|tbl|public.Member",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.Member"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "Member"],
+            "writes": [
+                "s|pol|public.Member.Anyone can read members",
+                "n|pol|public.Member.Anyone can read members",
+                "e|pol|public.Member.Anyone can read members"
+            ],
+            "reads": [
+                "n|tbl|public.Member",
+                "n|sch|public",
+                "n|role|anon",
+                "n|role|authenticated",
+                "e|rls|public.Member"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "Permission"],
+            "writes": [
+                "s|pol|public.Permission.ADMINs can read permissions",
+                "n|pol|public.Permission.ADMINs can read permissions",
+                "e|pol|public.Permission.ADMINs can read permissions"
+            ],
+            "reads": [
+                "n|tbl|public.Permission",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.Permission"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "User"],
+            "writes": [
+                "s|pol|public.User.ADMINs can update users",
+                "n|pol|public.User.ADMINs can update users",
+                "e|pol|public.User.ADMINs can update users"
+            ],
+            "reads": [
+                "n|tbl|public.User",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.User"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "User"],
+            "writes": [
+                "s|pol|public.User.Users can read own profile",
+                "n|pol|public.User.Users can read own profile",
+                "e|pol|public.User.Users can read own profile"
+            ],
+            "reads": [
+                "n|tbl|public.User",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.User"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "UserPermission"],
+            "writes": [
+                "s|pol|public.UserPermission.ADMINs can delete permissions",
+                "n|pol|public.UserPermission.ADMINs can delete permissions",
+                "e|pol|public.UserPermission.ADMINs can delete permissions"
+            ],
+            "reads": [
+                "n|tbl|public.UserPermission",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.UserPermission"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "UserPermission"],
+            "writes": [
+                "s|pol|public.UserPermission.ADMINs can insert permissions",
+                "n|pol|public.UserPermission.ADMINs can insert permissions",
+                "e|pol|public.UserPermission.ADMINs can insert permissions"
+            ],
+            "reads": [
+                "n|tbl|public.UserPermission",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.UserPermission"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "UserPermission"],
+            "writes": [
+                "s|pol|public.UserPermission.ADMINs can update permissions",
+                "n|pol|public.UserPermission.ADMINs can update permissions",
+                "e|pol|public.UserPermission.ADMINs can update permissions"
+            ],
+            "reads": [
+                "n|tbl|public.UserPermission",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.UserPermission"
+            ]
+        },
+        {
+            "statementType": "create_policy",
+            "statementTarget": ["table", "public", "UserPermission"],
+            "writes": [
+                "s|pol|public.UserPermission.Users can read own permissions",
+                "n|pol|public.UserPermission.Users can read own permissions",
+                "e|pol|public.UserPermission.Users can read own permissions"
+            ],
+            "reads": [
+                "n|tbl|public.UserPermission",
+                "n|sch|public",
+                "n|role|authenticated",
+                "e|rls|public.UserPermission"
+            ]
+        }
+    ],
+    "ddl": [
+        {
+            "schema": "public",
+            "name": "Adhesion",
+            "isRlsEnabled": true,
+            "entityType": "tables"
+        },
+        {
+            "schema": "public",
+            "name": "AssistanceConfig",
+            "isRlsEnabled": false,
+            "entityType": "tables"
+        },
+        {
+            "schema": "public",
+            "name": "Association",
+            "isRlsEnabled": true,
+            "entityType": "tables"
+        },
+        {
+            "schema": "public",
+            "name": "BagadAssoEquipment",
+            "isRlsEnabled": true,
+            "entityType": "tables"
+        },
+        {
+            "schema": "public",
+            "name": "BagadAssoSuggestion",
+            "isRlsEnabled": false,
+            "entityType": "tables"
+        },
+        {
+            "schema": "public",
+            "name": "BagadAssoTicket",
+            "isRlsEnabled": true,
+            "entityType": "tables"
+        },
+        {
+            "schema": "public",
+            "name": "BagadAssoTicketEquipment",
+            "isRlsEnabled": false,
+            "entityType": "tables"
+        },
+        {
+            "schema": "public",
+            "name": "BTPTutorApplication",
+            "isRlsEnabled": true,
+            "entityType": "tables"
+        },
+        {
+            "schema": "public",
+            "name": "BTPTutorQuestion",
+            "isRlsEnabled": true,
+            "entityType": "tables"
+        },
+        {
+            "schema": "public",
+            "name": "Category",
+            "isRlsEnabled": true,
+            "entityType": "tables"
+        },
+        {
+            "schema": "public",
+            "name": "CommuniqueDePresse",
+            "isRlsEnabled": true,
+            "entityType": "tables"
+        },
+        {
+            "schema": "public",
+            "name": "Conseil",
+            "isRlsEnabled": false,
+            "entityType": "tables"
+        },
+        {
+            "schema": "public",
+            "name": "Elu",
+            "isRlsEnabled": false,
+            "entityType": "tables"
+        },
+        {
+            "schema": "public",
+            "name": "Event",
+            "isRlsEnabled": true,
+            "entityType": "tables"
+        },
+        {
+            "schema": "public",
+            "name": "Instance",
+            "isRlsEnabled": false,
+            "entityType": "tables"
+        },
+        {
+            "schema": "public",
+            "name": "LinkCategory",
+            "isRlsEnabled": false,
+            "entityType": "tables"
+        },
+        {
+            "schema": "public",
+            "name": "LinkItem",
+            "isRlsEnabled": false,
+            "entityType": "tables"
+        },
+        {
+            "schema": "public",
+            "name": "LocationCache",
+            "isRlsEnabled": true,
+            "entityType": "tables"
+        },
+        {
+            "schema": "public",
+            "name": "Member",
+            "isRlsEnabled": true,
+            "entityType": "tables"
+        },
+        {
+            "schema": "public",
+            "name": "Partenaire",
+            "isRlsEnabled": false,
+            "entityType": "tables"
+        },
+        {
+            "schema": "public",
+            "name": "Permission",
+            "isRlsEnabled": true,
+            "entityType": "tables"
+        },
+        {
+            "schema": "public",
+            "name": "Remboursement",
+            "isRlsEnabled": false,
+            "entityType": "tables"
+        },
+        {
+            "schema": "public",
+            "name": "User",
+            "isRlsEnabled": true,
+            "entityType": "tables"
+        },
+        {
+            "schema": "public",
+            "name": "UserPermission",
+            "isRlsEnabled": true,
+            "entityType": "tables"
+        },
+        {
+            "schema": "public",
+            "name": "PresseType",
+            "values": ["CDP", "DDP"],
+            "entityType": "enums"
+        },
+        {
+            "schema": "public",
+            "name": "Role",
+            "values": ["ADMIN"],
+            "entityType": "enums"
+        },
+        {
+            "schema": "public",
+            "table": "AssistanceConfig",
+            "name": "id",
+            "type": "serial",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Conseil",
+            "name": "id",
+            "type": "serial",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "LinkCategory",
+            "name": "id",
+            "type": "serial",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Association",
+            "name": "id",
+            "type": "serial",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Remboursement",
+            "name": "id",
+            "type": "serial",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Permission",
+            "name": "id",
+            "type": "serial",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "User",
+            "name": "id",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "UserPermission",
+            "name": "id",
+            "type": "serial",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "LinkItem",
+            "name": "id",
+            "type": "serial",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicketEquipment",
+            "name": "ticketId",
+            "type": "integer",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Partenaire",
+            "name": "id",
+            "type": "serial",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoSuggestion",
+            "name": "id",
+            "type": "serial",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Member",
+            "name": "id",
+            "type": "serial",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "LocationCache",
+            "name": "id",
+            "type": "serial",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Event",
+            "name": "id",
+            "type": "serial",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "CommuniqueDePresse",
+            "name": "id",
+            "type": "serial",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Category",
+            "name": "id",
+            "type": "serial",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicket",
+            "name": "id",
+            "type": "serial",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoEquipment",
+            "name": "id",
+            "type": "serial",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Elu",
+            "name": "id",
+            "type": "serial",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorQuestion",
+            "name": "id",
+            "type": "serial",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorApplication",
+            "name": "id",
+            "type": "serial",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Instance",
+            "name": "id",
+            "type": "serial",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "id",
+            "type": "serial",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Event",
+            "name": "name",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "LinkCategory",
+            "name": "name",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoSuggestion",
+            "name": "equipmentName",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "LinkItem",
+            "name": "label",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "UserPermission",
+            "name": "userId",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "LocationCache",
+            "name": "query",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Member",
+            "name": "firstName",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Partenaire",
+            "name": "name",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Permission",
+            "name": "name",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "User",
+            "name": "name",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "createdAt",
+            "type": "timestamp(3)",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "CURRENT_TIMESTAMP",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "AssistanceConfig",
+            "name": "recipientEmail",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "'defense-des-droits@fare-asso.fr'",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Association",
+            "name": "name",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Remboursement",
+            "name": "createdAt",
+            "type": "timestamp(3)",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "CURRENT_TIMESTAMP",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorApplication",
+            "name": "firstName",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicketEquipment",
+            "name": "equipmentId",
+            "type": "integer",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorQuestion",
+            "name": "firstName",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Elu",
+            "name": "name",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoEquipment",
+            "name": "name",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicket",
+            "name": "association",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Category",
+            "name": "name",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "CommuniqueDePresse",
+            "name": "name",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Instance",
+            "name": "name",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Conseil",
+            "name": "name",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "LinkCategory",
+            "name": "order",
+            "type": "integer",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "0",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "LinkItem",
+            "name": "url",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Conseil",
+            "name": "description",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "association",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "AssistanceConfig",
+            "name": "delay",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "'48h'",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Association",
+            "name": "major",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Remboursement",
+            "name": "archived",
+            "type": "timestamp(3)",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicketEquipment",
+            "name": "requestedQuantity",
+            "type": "integer",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorApplication",
+            "name": "lastName",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorQuestion",
+            "name": "lastName",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoEquipment",
+            "name": "imagePath",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Elu",
+            "name": "position",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicket",
+            "name": "firstName",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "CommuniqueDePresse",
+            "name": "filePath",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Event",
+            "name": "image",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoSuggestion",
+            "name": "equipmentType",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "LocationCache",
+            "name": "response",
+            "type": "jsonb",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 1,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Member",
+            "name": "lastName",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Partenaire",
+            "name": "description",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Permission",
+            "name": "description",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "User",
+            "name": "image",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "UserPermission",
+            "name": "permissionId",
+            "type": "integer",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Instance",
+            "name": "contactEmail",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Event",
+            "name": "desc",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "CommuniqueDePresse",
+            "name": "createdAt",
+            "type": "timestamp(3)",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "CURRENT_TIMESTAMP",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Elu",
+            "name": "description",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicket",
+            "name": "lastName",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoEquipment",
+            "name": "deposit",
+            "type": "double precision",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "0",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorQuestion",
+            "name": "major",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Conseil",
+            "name": "order",
+            "type": "integer",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "0",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorApplication",
+            "name": "email",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicketEquipment",
+            "name": "allocatedQuantity",
+            "type": "integer",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Remboursement",
+            "name": "demandeur",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Association",
+            "name": "desc",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Instance",
+            "name": "description",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "folderPath",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "LinkItem",
+            "name": "order",
+            "type": "integer",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "0",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "User",
+            "name": "createdAt",
+            "type": "timestamp(3)",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "CURRENT_TIMESTAMP",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Permission",
+            "name": "category",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "''",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Partenaire",
+            "name": "logoPath",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Member",
+            "name": "email",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "LocationCache",
+            "name": "lastAccessedAt",
+            "type": "timestamp(3)",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "CURRENT_TIMESTAMP",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoSuggestion",
+            "name": "referenceUrl",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Instance",
+            "name": "logoPaths",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 1,
+            "default": "ARRAY[]",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Conseil",
+            "name": "instanceId",
+            "type": "integer",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Elu",
+            "name": "order",
+            "type": "integer",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "0",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "LinkItem",
+            "name": "categoryId",
+            "type": "integer",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "adresseAdministrative",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "''",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Association",
+            "name": "location",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorApplication",
+            "name": "major",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorQuestion",
+            "name": "studyYear",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoEquipment",
+            "name": "quantity",
+            "type": "integer",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "1",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicket",
+            "name": "phoneNumber",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "CommuniqueDePresse",
+            "name": "size",
+            "type": "integer",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "0",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Event",
+            "name": "createdAt",
+            "type": "timestamp(3)",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "CURRENT_TIMESTAMP",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoSuggestion",
+            "name": "associationName",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Member",
+            "name": "facebookUrl",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Permission",
+            "name": "title",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "'Permission'",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "User",
+            "name": "role",
+            "type": "Role",
+            "typeSchema": "public",
+            "notNull": true,
+            "dimensions": 0,
+            "default": "'ADMIN'",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicketEquipment",
+            "name": "includedInContract",
+            "type": "boolean",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": "false",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Remboursement",
+            "name": "association",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Elu",
+            "name": "deletedAt",
+            "type": "timestamp(3)",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Member",
+            "name": "instagramUrl",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoSuggestion",
+            "name": "firstName",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorQuestion",
+            "name": "question",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "archived",
+            "type": "timestamp(3)",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicket",
+            "name": "eventName",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Association",
+            "name": "discord",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Instance",
+            "name": "order",
+            "type": "integer",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "0",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "CommuniqueDePresse",
+            "name": "type",
+            "type": "PresseType",
+            "typeSchema": "public",
+            "notNull": true,
+            "dimensions": 0,
+            "default": "'CDP'",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Remboursement",
+            "name": "prenom",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoEquipment",
+            "name": "deletedAt",
+            "type": "timestamp(3)",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Event",
+            "name": "startTime",
+            "type": "timestamp(3)",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorApplication",
+            "name": "studyYear",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "User",
+            "name": "email",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "User",
+            "name": "deletedAt",
+            "type": "timestamp(3)",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Association",
+            "name": "facebook",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Elu",
+            "name": "conseilId",
+            "type": "integer",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "bureau",
+            "type": "jsonb",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoSuggestion",
+            "name": "lastName",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Member",
+            "name": "twitterUrl",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorQuestion",
+            "name": "createdAt",
+            "type": "timestamp(3)",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "CURRENT_TIMESTAMP",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicket",
+            "name": "eventType",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Event",
+            "name": "endTime",
+            "type": "timestamp(3)",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorApplication",
+            "name": "mlPath",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Remboursement",
+            "name": "nom",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoSuggestion",
+            "name": "position",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Event",
+            "name": "location",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "college",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "''",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Association",
+            "name": "instagram",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoEquipment",
+            "name": "category",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Remboursement",
+            "name": "email",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "User",
+            "name": "calendarToken",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Member",
+            "name": "picturePath",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorApplication",
+            "name": "cvPath",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorQuestion",
+            "name": "read",
+            "type": "boolean",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "false",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicket",
+            "name": "eventDate",
+            "type": "timestamp(3)",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Member",
+            "name": "position",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "'membre actif'",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Association",
+            "name": "logoPath",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Remboursement",
+            "name": "telephone",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "dateAG",
+            "type": "timestamp(3)",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorApplication",
+            "name": "createdAt",
+            "type": "timestamp(3)",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "CURRENT_TIMESTAMP",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorQuestion",
+            "name": "email",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoSuggestion",
+            "name": "contactEmail",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicket",
+            "name": "eventAddr",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Event",
+            "name": "categoryId",
+            "type": "integer",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Remboursement",
+            "name": "type",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Member",
+            "name": "order",
+            "type": "integer",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "0",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoSuggestion",
+            "name": "details",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "''",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Event",
+            "name": "creatorId",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicket",
+            "name": "estimatedParticipants",
+            "type": "integer",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "0",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorQuestion",
+            "name": "archived",
+            "type": "timestamp(3)",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorApplication",
+            "name": "approved",
+            "type": "boolean",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "false",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Association",
+            "name": "twitter",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "email",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "''",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Event",
+            "name": "visibility",
+            "type": "boolean",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "false",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "nomComplet",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "''",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorApplication",
+            "name": "archived",
+            "type": "timestamp(3)",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoSuggestion",
+            "name": "creationDate",
+            "type": "timestamp(3)",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "CURRENT_TIMESTAMP",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Remboursement",
+            "name": "dateVoyage",
+            "type": "timestamp(3)",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Association",
+            "name": "website",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicket",
+            "name": "creationDate",
+            "type": "timestamp(3)",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "CURRENT_TIMESTAMP",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "nombreAdherents",
+            "type": "integer",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "0",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Remboursement",
+            "name": "depart",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Association",
+            "name": "birthdate",
+            "type": "timestamp(3)",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "CURRENT_TIMESTAMP",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoSuggestion",
+            "name": "archived",
+            "type": "timestamp(3)",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicket",
+            "name": "associationEmail",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Association",
+            "name": "representativeId",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Remboursement",
+            "name": "arrivee",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "nombreEtudiantsRepresentes",
+            "type": "integer",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "0",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Remboursement",
+            "name": "personnes",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Association",
+            "name": "email",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "''",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicket",
+            "name": "representativeEmail",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "objetPrincipal",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "''",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Remboursement",
+            "name": "objet",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicket",
+            "name": "deleted",
+            "type": "timestamp(3)",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Association",
+            "name": "officePath",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "sigle",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "''",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Association",
+            "name": "adhesionId",
+            "type": "integer",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "telephoneFixe",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Remboursement",
+            "name": "montantTTC",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicket",
+            "name": "position",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "''",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Association",
+            "name": "approved",
+            "type": "timestamp(3)",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Remboursement",
+            "name": "folderPath",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicket",
+            "name": "eventEndDate",
+            "type": "timestamp(3)",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "telephonePortable",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "''",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicket",
+            "name": "validated",
+            "type": "timestamp(3)",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Remboursement",
+            "name": "ribPath",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "bilanFinancierPath",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "engagementCotisation",
+            "type": "boolean",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "false",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Remboursement",
+            "name": "justificatifsPaths",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 1,
+            "default": "ARRAY[]",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicket",
+            "name": "equipmentRevision",
+            "type": "integer",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "0",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "extraitPVPath",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "''",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Remboursement",
+            "name": "piecesMetroBusPaths",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 1,
+            "default": "ARRAY[]",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "filiere",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "''",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Remboursement",
+            "name": "justificatifsPassagersPaths",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 1,
+            "default": "ARRAY[]",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "lettreEngagementPath",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "logoPath",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "''",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "numeroSalle",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "''",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "recepissePath",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "''",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "reglementInterieurPath",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 0,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "siegeSocial",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "''",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "statutsPath",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": true,
+            "dimensions": 0,
+            "default": "''",
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "photosPaths",
+            "type": "text",
+            "typeSchema": null,
+            "notNull": false,
+            "dimensions": 1,
+            "default": null,
+            "generated": null,
+            "identity": null,
+            "entityType": "columns"
+        },
+        {
+            "schema": "public",
+            "table": "Association",
+            "name": "Association_adhesionId_key",
+            "nameExplicit": true,
+            "columns": [
+                {
+                    "asc": true,
+                    "nullsFirst": false,
+                    "opclass": null,
+                    "isExpression": false,
+                    "value": "adhesionId"
+                }
+            ],
+            "isUnique": true,
+            "where": null,
+            "with": "",
+            "method": "btree",
+            "entityType": "indexes"
+        },
+        {
+            "schema": "public",
+            "table": "Association",
+            "name": "Association_representativeId_key",
+            "nameExplicit": true,
+            "columns": [
+                {
+                    "asc": true,
+                    "nullsFirst": false,
+                    "opclass": null,
+                    "isExpression": false,
+                    "value": "representativeId"
+                }
+            ],
+            "isUnique": true,
+            "where": null,
+            "with": "",
+            "method": "btree",
+            "entityType": "indexes"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicketEquipment",
+            "name": "BagadAssoTicketEquipment_equipmentId_idx",
+            "nameExplicit": true,
+            "columns": [
+                {
+                    "asc": true,
+                    "nullsFirst": false,
+                    "opclass": null,
+                    "isExpression": false,
+                    "value": "equipmentId"
+                }
+            ],
+            "isUnique": false,
+            "where": null,
+            "with": "",
+            "method": "btree",
+            "entityType": "indexes"
+        },
+        {
+            "schema": "public",
+            "table": "Category",
+            "name": "Category_name_key",
+            "nameExplicit": true,
+            "columns": [
+                {
+                    "asc": true,
+                    "nullsFirst": false,
+                    "opclass": null,
+                    "isExpression": false,
+                    "value": "name"
+                }
+            ],
+            "isUnique": true,
+            "where": null,
+            "with": "",
+            "method": "btree",
+            "entityType": "indexes"
+        },
+        {
+            "schema": "public",
+            "table": "Conseil",
+            "name": "Conseil_instanceId_idx",
+            "nameExplicit": true,
+            "columns": [
+                {
+                    "asc": true,
+                    "nullsFirst": false,
+                    "opclass": null,
+                    "isExpression": false,
+                    "value": "instanceId"
+                }
+            ],
+            "isUnique": false,
+            "where": null,
+            "with": "",
+            "method": "btree",
+            "entityType": "indexes"
+        },
+        {
+            "schema": "public",
+            "table": "Elu",
+            "name": "Elu_conseilId_idx",
+            "nameExplicit": true,
+            "columns": [
+                {
+                    "asc": true,
+                    "nullsFirst": false,
+                    "opclass": null,
+                    "isExpression": false,
+                    "value": "conseilId"
+                }
+            ],
+            "isUnique": false,
+            "where": null,
+            "with": "",
+            "method": "btree",
+            "entityType": "indexes"
+        },
+        {
+            "schema": "public",
+            "table": "Event",
+            "name": "Event_categoryId_idx",
+            "nameExplicit": true,
+            "columns": [
+                {
+                    "asc": true,
+                    "nullsFirst": false,
+                    "opclass": null,
+                    "isExpression": false,
+                    "value": "categoryId"
+                }
+            ],
+            "isUnique": false,
+            "where": null,
+            "with": "",
+            "method": "btree",
+            "entityType": "indexes"
+        },
+        {
+            "schema": "public",
+            "table": "Event",
+            "name": "Event_creatorId_idx",
+            "nameExplicit": true,
+            "columns": [
+                {
+                    "asc": true,
+                    "nullsFirst": false,
+                    "opclass": null,
+                    "isExpression": false,
+                    "value": "creatorId"
+                }
+            ],
+            "isUnique": false,
+            "where": null,
+            "with": "",
+            "method": "btree",
+            "entityType": "indexes"
+        },
+        {
+            "schema": "public",
+            "table": "Event",
+            "name": "idx_event_visibility",
+            "nameExplicit": true,
+            "columns": [
+                {
+                    "asc": true,
+                    "nullsFirst": false,
+                    "opclass": null,
+                    "isExpression": false,
+                    "value": "visibility"
+                }
+            ],
+            "isUnique": false,
+            "where": "(visibility = true)",
+            "with": "",
+            "method": "btree",
+            "entityType": "indexes"
+        },
+        {
+            "schema": "public",
+            "table": "User",
+            "name": "idx_user_role_active",
+            "nameExplicit": true,
+            "columns": [
+                {
+                    "asc": true,
+                    "nullsFirst": false,
+                    "opclass": null,
+                    "isExpression": false,
+                    "value": "role"
+                }
+            ],
+            "isUnique": false,
+            "where": "(\"deletedAt\" IS NULL)",
+            "with": "",
+            "method": "btree",
+            "entityType": "indexes"
+        },
+        {
+            "schema": "public",
+            "table": "LinkItem",
+            "name": "LinkItem_categoryId_idx",
+            "nameExplicit": true,
+            "columns": [
+                {
+                    "asc": true,
+                    "nullsFirst": false,
+                    "opclass": null,
+                    "isExpression": false,
+                    "value": "categoryId"
+                }
+            ],
+            "isUnique": false,
+            "where": null,
+            "with": "",
+            "method": "btree",
+            "entityType": "indexes"
+        },
+        {
+            "schema": "public",
+            "table": "LocationCache",
+            "name": "LocationCache_query_key",
+            "nameExplicit": true,
+            "columns": [
+                {
+                    "asc": true,
+                    "nullsFirst": false,
+                    "opclass": null,
+                    "isExpression": false,
+                    "value": "query"
+                }
+            ],
+            "isUnique": true,
+            "where": null,
+            "with": "",
+            "method": "btree",
+            "entityType": "indexes"
+        },
+        {
+            "schema": "public",
+            "table": "Permission",
+            "name": "Permission_name_key",
+            "nameExplicit": true,
+            "columns": [
+                {
+                    "asc": true,
+                    "nullsFirst": false,
+                    "opclass": null,
+                    "isExpression": false,
+                    "value": "name"
+                }
+            ],
+            "isUnique": true,
+            "where": null,
+            "with": "",
+            "method": "btree",
+            "entityType": "indexes"
+        },
+        {
+            "schema": "public",
+            "table": "User",
+            "name": "User_calendarToken_key",
+            "nameExplicit": true,
+            "columns": [
+                {
+                    "asc": true,
+                    "nullsFirst": false,
+                    "opclass": null,
+                    "isExpression": false,
+                    "value": "calendarToken"
+                }
+            ],
+            "isUnique": true,
+            "where": null,
+            "with": "",
+            "method": "btree",
+            "entityType": "indexes"
+        },
+        {
+            "schema": "public",
+            "table": "UserPermission",
+            "name": "UserPermission_permissionId_idx",
+            "nameExplicit": true,
+            "columns": [
+                {
+                    "asc": true,
+                    "nullsFirst": false,
+                    "opclass": null,
+                    "isExpression": false,
+                    "value": "permissionId"
+                }
+            ],
+            "isUnique": false,
+            "where": null,
+            "with": "",
+            "method": "btree",
+            "entityType": "indexes"
+        },
+        {
+            "schema": "public",
+            "table": "UserPermission",
+            "name": "UserPermission_userId_permissionId_key",
+            "nameExplicit": true,
+            "columns": [
+                {
+                    "asc": true,
+                    "nullsFirst": false,
+                    "opclass": null,
+                    "isExpression": false,
+                    "value": "userId"
+                },
+                {
+                    "asc": true,
+                    "nullsFirst": false,
+                    "opclass": null,
+                    "isExpression": false,
+                    "value": "permissionId"
+                }
+            ],
+            "isUnique": true,
+            "where": null,
+            "with": "",
+            "method": "btree",
+            "entityType": "indexes"
+        },
+        {
+            "schema": "public",
+            "table": "Association",
+            "name": "Association_adhesionId_fkey",
+            "nameExplicit": true,
+            "columns": ["adhesionId"],
+            "schemaTo": "public",
+            "tableTo": "Adhesion",
+            "columnsTo": ["id"],
+            "onUpdate": "CASCADE",
+            "onDelete": "SET NULL",
+            "entityType": "fks"
+        },
+        {
+            "schema": "public",
+            "table": "Association",
+            "name": "Association_representativeId_fkey",
+            "nameExplicit": true,
+            "columns": ["representativeId"],
+            "schemaTo": "public",
+            "tableTo": "User",
+            "columnsTo": ["id"],
+            "onUpdate": "CASCADE",
+            "onDelete": "SET NULL",
+            "entityType": "fks"
+        },
+        {
+            "schema": "public",
+            "table": "Event",
+            "name": "Event_categoryId_fkey",
+            "nameExplicit": true,
+            "columns": ["categoryId"],
+            "schemaTo": "public",
+            "tableTo": "Category",
+            "columnsTo": ["id"],
+            "onUpdate": "CASCADE",
+            "onDelete": "RESTRICT",
+            "entityType": "fks"
+        },
+        {
+            "schema": "public",
+            "table": "Event",
+            "name": "Event_creatorId_fkey",
+            "nameExplicit": true,
+            "columns": ["creatorId"],
+            "schemaTo": "public",
+            "tableTo": "User",
+            "columnsTo": ["id"],
+            "onUpdate": "CASCADE",
+            "onDelete": "RESTRICT",
+            "entityType": "fks"
+        },
+        {
+            "schema": "public",
+            "table": "UserPermission",
+            "name": "UserPermission_permissionId_fkey",
+            "nameExplicit": true,
+            "columns": ["permissionId"],
+            "schemaTo": "public",
+            "tableTo": "Permission",
+            "columnsTo": ["id"],
+            "onUpdate": "CASCADE",
+            "onDelete": "RESTRICT",
+            "entityType": "fks"
+        },
+        {
+            "schema": "public",
+            "table": "UserPermission",
+            "name": "UserPermission_userId_fkey",
+            "nameExplicit": true,
+            "columns": ["userId"],
+            "schemaTo": "public",
+            "tableTo": "User",
+            "columnsTo": ["id"],
+            "onUpdate": "CASCADE",
+            "onDelete": "RESTRICT",
+            "entityType": "fks"
+        },
+        {
+            "schema": "public",
+            "table": "Conseil",
+            "name": "Conseil_instanceId_fkey",
+            "nameExplicit": true,
+            "columns": ["instanceId"],
+            "schemaTo": "public",
+            "tableTo": "Instance",
+            "columnsTo": ["id"],
+            "onUpdate": "CASCADE",
+            "onDelete": "CASCADE",
+            "entityType": "fks"
+        },
+        {
+            "schema": "public",
+            "table": "Elu",
+            "name": "Elu_conseilId_fkey",
+            "nameExplicit": true,
+            "columns": ["conseilId"],
+            "schemaTo": "public",
+            "tableTo": "Conseil",
+            "columnsTo": ["id"],
+            "onUpdate": "CASCADE",
+            "onDelete": "CASCADE",
+            "entityType": "fks"
+        },
+        {
+            "schema": "public",
+            "table": "LinkItem",
+            "name": "LinkItem_categoryId_fkey",
+            "nameExplicit": true,
+            "columns": ["categoryId"],
+            "schemaTo": "public",
+            "tableTo": "LinkCategory",
+            "columnsTo": ["id"],
+            "onUpdate": "CASCADE",
+            "onDelete": "CASCADE",
+            "entityType": "fks"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicketEquipment",
+            "name": "BagadAssoTicketEquipment_equipmentId_fkey",
+            "nameExplicit": true,
+            "columns": ["equipmentId"],
+            "schemaTo": "public",
+            "tableTo": "BagadAssoEquipment",
+            "columnsTo": ["id"],
+            "onUpdate": "CASCADE",
+            "onDelete": "RESTRICT",
+            "entityType": "fks"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicketEquipment",
+            "name": "BagadAssoTicketEquipment_ticketId_fkey",
+            "nameExplicit": true,
+            "columns": ["ticketId"],
+            "schemaTo": "public",
+            "tableTo": "BagadAssoTicket",
+            "columnsTo": ["id"],
+            "onUpdate": "CASCADE",
+            "onDelete": "CASCADE",
+            "entityType": "fks"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "Adhesion_pkey",
+            "columns": ["id"],
+            "nameExplicit": true,
+            "entityType": "pks"
+        },
+        {
+            "schema": "public",
+            "table": "AssistanceConfig",
+            "name": "AssistanceConfig_pkey",
+            "columns": ["id"],
+            "nameExplicit": true,
+            "entityType": "pks"
+        },
+        {
+            "schema": "public",
+            "table": "Association",
+            "name": "Association_pkey",
+            "columns": ["id"],
+            "nameExplicit": true,
+            "entityType": "pks"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorApplication",
+            "name": "BTPTutorApplication_pkey",
+            "columns": ["id"],
+            "nameExplicit": true,
+            "entityType": "pks"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorQuestion",
+            "name": "BTPTutorQuestion_pkey",
+            "columns": ["id"],
+            "nameExplicit": true,
+            "entityType": "pks"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoEquipment",
+            "name": "BagadAssoEquipment_pkey",
+            "columns": ["id"],
+            "nameExplicit": true,
+            "entityType": "pks"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicket",
+            "name": "BagadAssoTicket_pkey",
+            "columns": ["id"],
+            "nameExplicit": true,
+            "entityType": "pks"
+        },
+        {
+            "schema": "public",
+            "table": "Category",
+            "name": "Category_pkey",
+            "columns": ["id"],
+            "nameExplicit": true,
+            "entityType": "pks"
+        },
+        {
+            "schema": "public",
+            "table": "CommuniqueDePresse",
+            "name": "CommuniqueDePresse_pkey",
+            "columns": ["id"],
+            "nameExplicit": true,
+            "entityType": "pks"
+        },
+        {
+            "schema": "public",
+            "table": "Event",
+            "name": "Event_pkey",
+            "columns": ["id"],
+            "nameExplicit": true,
+            "entityType": "pks"
+        },
+        {
+            "schema": "public",
+            "table": "LocationCache",
+            "name": "LocationCache_pkey",
+            "columns": ["id"],
+            "nameExplicit": true,
+            "entityType": "pks"
+        },
+        {
+            "schema": "public",
+            "table": "Member",
+            "name": "Member_pkey",
+            "columns": ["id"],
+            "nameExplicit": true,
+            "entityType": "pks"
+        },
+        {
+            "schema": "public",
+            "table": "Partenaire",
+            "name": "Partenaire_pkey",
+            "columns": ["id"],
+            "nameExplicit": true,
+            "entityType": "pks"
+        },
+        {
+            "schema": "public",
+            "table": "Permission",
+            "name": "Permission_pkey",
+            "columns": ["id"],
+            "nameExplicit": true,
+            "entityType": "pks"
+        },
+        {
+            "schema": "public",
+            "table": "User",
+            "name": "User_pkey",
+            "columns": ["id"],
+            "nameExplicit": true,
+            "entityType": "pks"
+        },
+        {
+            "schema": "public",
+            "table": "UserPermission",
+            "name": "UserPermission_pkey",
+            "columns": ["id"],
+            "nameExplicit": true,
+            "entityType": "pks"
+        },
+        {
+            "schema": "public",
+            "table": "Instance",
+            "name": "Instance_pkey",
+            "columns": ["id"],
+            "nameExplicit": true,
+            "entityType": "pks"
+        },
+        {
+            "schema": "public",
+            "table": "Conseil",
+            "name": "Conseil_pkey",
+            "columns": ["id"],
+            "nameExplicit": true,
+            "entityType": "pks"
+        },
+        {
+            "schema": "public",
+            "table": "Elu",
+            "name": "Elu_pkey",
+            "columns": ["id"],
+            "nameExplicit": true,
+            "entityType": "pks"
+        },
+        {
+            "schema": "public",
+            "table": "LinkCategory",
+            "name": "LinkCategory_pkey",
+            "columns": ["id"],
+            "nameExplicit": true,
+            "entityType": "pks"
+        },
+        {
+            "schema": "public",
+            "table": "LinkItem",
+            "name": "LinkItem_pkey",
+            "columns": ["id"],
+            "nameExplicit": true,
+            "entityType": "pks"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoSuggestion",
+            "name": "BagadAssoSuggestion_pkey",
+            "columns": ["id"],
+            "nameExplicit": true,
+            "entityType": "pks"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicketEquipment",
+            "name": "BagadAssoTicketEquipment_pkey",
+            "columns": ["ticketId", "equipmentId"],
+            "nameExplicit": true,
+            "entityType": "pks"
+        },
+        {
+            "schema": "public",
+            "table": "Remboursement",
+            "name": "Remboursement_pkey",
+            "columns": ["id"],
+            "nameExplicit": true,
+            "entityType": "pks"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "ADMINs can delete adhesions",
+            "as": "PERMISSIVE",
+            "for": "DELETE",
+            "roles": ["authenticated"],
+            "using": "( SELECT private.has_permission('access:adhesions'::text) AS has_permission)",
+            "withCheck": null,
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "ADMINs can update adhesions",
+            "as": "PERMISSIVE",
+            "for": "UPDATE",
+            "roles": ["authenticated"],
+            "using": "( SELECT private.has_permission('access:adhesions'::text) AS has_permission)",
+            "withCheck": "( SELECT private.has_permission('access:adhesions'::text) AS has_permission)",
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "ADMINs with permission can read adhesions",
+            "as": "PERMISSIVE",
+            "for": "SELECT",
+            "roles": ["authenticated"],
+            "using": "( SELECT private.has_permission('access:adhesions'::text) AS has_permission)",
+            "withCheck": null,
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "Adhesion",
+            "name": "Anyone can submit adhesion",
+            "as": "PERMISSIVE",
+            "for": "INSERT",
+            "roles": ["anon", "authenticated"],
+            "using": null,
+            "withCheck": "true",
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "Association",
+            "name": "ADMINs can delete associations",
+            "as": "PERMISSIVE",
+            "for": "DELETE",
+            "roles": ["authenticated"],
+            "using": "( SELECT private.is_admin() AS is_admin)",
+            "withCheck": null,
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "Association",
+            "name": "ADMINs can insert associations",
+            "as": "PERMISSIVE",
+            "for": "INSERT",
+            "roles": ["authenticated"],
+            "using": null,
+            "withCheck": "( SELECT private.is_admin() AS is_admin)",
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "Association",
+            "name": "ADMINs can update associations",
+            "as": "PERMISSIVE",
+            "for": "UPDATE",
+            "roles": ["authenticated"],
+            "using": "( SELECT private.is_admin() AS is_admin)",
+            "withCheck": "( SELECT private.is_admin() AS is_admin)",
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "Association",
+            "name": "Anyone can read associations",
+            "as": "PERMISSIVE",
+            "for": "SELECT",
+            "roles": ["anon", "authenticated"],
+            "using": "true",
+            "withCheck": null,
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoEquipment",
+            "name": "ADMINs can delete equipment",
+            "as": "PERMISSIVE",
+            "for": "DELETE",
+            "roles": ["authenticated"],
+            "using": "( SELECT private.has_permission('access:bagad-asso'::text) AS has_permission)",
+            "withCheck": null,
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoEquipment",
+            "name": "ADMINs can insert equipment",
+            "as": "PERMISSIVE",
+            "for": "INSERT",
+            "roles": ["authenticated"],
+            "using": null,
+            "withCheck": "( SELECT private.has_permission('access:bagad-asso'::text) AS has_permission)",
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoEquipment",
+            "name": "ADMINs can update equipment",
+            "as": "PERMISSIVE",
+            "for": "UPDATE",
+            "roles": ["authenticated"],
+            "using": "( SELECT private.has_permission('access:bagad-asso'::text) AS has_permission)",
+            "withCheck": "( SELECT private.has_permission('access:bagad-asso'::text) AS has_permission)",
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoEquipment",
+            "name": "Anyone can read equipment",
+            "as": "PERMISSIVE",
+            "for": "SELECT",
+            "roles": ["anon", "authenticated"],
+            "using": "true",
+            "withCheck": null,
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicket",
+            "name": "ADMINs can delete tickets",
+            "as": "PERMISSIVE",
+            "for": "DELETE",
+            "roles": ["authenticated"],
+            "using": "( SELECT private.has_permission('access:bagad-asso'::text) AS has_permission)",
+            "withCheck": null,
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicket",
+            "name": "ADMINs can update tickets",
+            "as": "PERMISSIVE",
+            "for": "UPDATE",
+            "roles": ["authenticated"],
+            "using": "( SELECT private.has_permission('access:bagad-asso'::text) AS has_permission)",
+            "withCheck": "( SELECT private.has_permission('access:bagad-asso'::text) AS has_permission)",
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicket",
+            "name": "ADMINs with permission can read tickets",
+            "as": "PERMISSIVE",
+            "for": "SELECT",
+            "roles": ["authenticated"],
+            "using": "( SELECT private.has_permission('access:bagad-asso'::text) AS has_permission)",
+            "withCheck": null,
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "BagadAssoTicket",
+            "name": "Anyone can submit ticket",
+            "as": "PERMISSIVE",
+            "for": "INSERT",
+            "roles": ["anon", "authenticated"],
+            "using": null,
+            "withCheck": "true",
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorApplication",
+            "name": "ADMINs can delete applications",
+            "as": "PERMISSIVE",
+            "for": "DELETE",
+            "roles": ["authenticated"],
+            "using": "( SELECT private.has_permission('access:btp'::text) AS has_permission)",
+            "withCheck": null,
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorApplication",
+            "name": "ADMINs can update applications",
+            "as": "PERMISSIVE",
+            "for": "UPDATE",
+            "roles": ["authenticated"],
+            "using": "( SELECT private.has_permission('access:btp'::text) AS has_permission)",
+            "withCheck": "( SELECT private.has_permission('access:btp'::text) AS has_permission)",
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorApplication",
+            "name": "ADMINs with permission can read applications",
+            "as": "PERMISSIVE",
+            "for": "SELECT",
+            "roles": ["authenticated"],
+            "using": "( SELECT private.has_permission('access:btp'::text) AS has_permission)",
+            "withCheck": null,
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorApplication",
+            "name": "Anyone can submit application",
+            "as": "PERMISSIVE",
+            "for": "INSERT",
+            "roles": ["anon", "authenticated"],
+            "using": null,
+            "withCheck": "true",
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorQuestion",
+            "name": "ADMINs can delete questions",
+            "as": "PERMISSIVE",
+            "for": "DELETE",
+            "roles": ["authenticated"],
+            "using": "( SELECT private.has_permission('access:btp'::text) AS has_permission)",
+            "withCheck": null,
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorQuestion",
+            "name": "ADMINs can update questions",
+            "as": "PERMISSIVE",
+            "for": "UPDATE",
+            "roles": ["authenticated"],
+            "using": "( SELECT private.has_permission('access:btp'::text) AS has_permission)",
+            "withCheck": "( SELECT private.has_permission('access:btp'::text) AS has_permission)",
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorQuestion",
+            "name": "ADMINs with permission can read questions",
+            "as": "PERMISSIVE",
+            "for": "SELECT",
+            "roles": ["authenticated"],
+            "using": "( SELECT private.has_permission('access:btp'::text) AS has_permission)",
+            "withCheck": null,
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "BTPTutorQuestion",
+            "name": "Anyone can submit question",
+            "as": "PERMISSIVE",
+            "for": "INSERT",
+            "roles": ["anon", "authenticated"],
+            "using": null,
+            "withCheck": "true",
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "Category",
+            "name": "ADMINs can delete categories",
+            "as": "PERMISSIVE",
+            "for": "DELETE",
+            "roles": ["authenticated"],
+            "using": "( SELECT private.is_admin() AS is_admin)",
+            "withCheck": null,
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "Category",
+            "name": "ADMINs can insert categories",
+            "as": "PERMISSIVE",
+            "for": "INSERT",
+            "roles": ["authenticated"],
+            "using": null,
+            "withCheck": "( SELECT private.is_admin() AS is_admin)",
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "Category",
+            "name": "ADMINs can update categories",
+            "as": "PERMISSIVE",
+            "for": "UPDATE",
+            "roles": ["authenticated"],
+            "using": "( SELECT private.is_admin() AS is_admin)",
+            "withCheck": "( SELECT private.is_admin() AS is_admin)",
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "Category",
+            "name": "Anyone can read categories",
+            "as": "PERMISSIVE",
+            "for": "SELECT",
+            "roles": ["anon", "authenticated"],
+            "using": "true",
+            "withCheck": null,
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "CommuniqueDePresse",
+            "name": "ADMINs can delete press releases",
+            "as": "PERMISSIVE",
+            "for": "DELETE",
+            "roles": ["authenticated"],
+            "using": "( SELECT private.is_admin() AS is_admin)",
+            "withCheck": null,
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "CommuniqueDePresse",
+            "name": "ADMINs can insert press releases",
+            "as": "PERMISSIVE",
+            "for": "INSERT",
+            "roles": ["authenticated"],
+            "using": null,
+            "withCheck": "( SELECT private.is_admin() AS is_admin)",
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "CommuniqueDePresse",
+            "name": "ADMINs can update press releases",
+            "as": "PERMISSIVE",
+            "for": "UPDATE",
+            "roles": ["authenticated"],
+            "using": "( SELECT private.is_admin() AS is_admin)",
+            "withCheck": "( SELECT private.is_admin() AS is_admin)",
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "CommuniqueDePresse",
+            "name": "Anyone can read press releases",
+            "as": "PERMISSIVE",
+            "for": "SELECT",
+            "roles": ["anon", "authenticated"],
+            "using": "true",
+            "withCheck": null,
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "Event",
+            "name": "ADMINs can delete events",
+            "as": "PERMISSIVE",
+            "for": "DELETE",
+            "roles": ["authenticated"],
+            "using": "( SELECT private.is_admin() AS is_admin)",
+            "withCheck": null,
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "Event",
+            "name": "ADMINs can insert events",
+            "as": "PERMISSIVE",
+            "for": "INSERT",
+            "roles": ["authenticated"],
+            "using": null,
+            "withCheck": "( SELECT private.is_admin() AS is_admin)",
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "Event",
+            "name": "ADMINs can update events",
+            "as": "PERMISSIVE",
+            "for": "UPDATE",
+            "roles": ["authenticated"],
+            "using": "( SELECT private.is_admin() AS is_admin)",
+            "withCheck": "( SELECT private.is_admin() AS is_admin)",
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "Event",
+            "name": "Anyone can read visible events",
+            "as": "PERMISSIVE",
+            "for": "SELECT",
+            "roles": ["anon", "authenticated"],
+            "using": "((visibility = true) OR ( SELECT private.is_admin() AS is_admin))",
+            "withCheck": null,
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "Member",
+            "name": "ADMINs can delete members",
+            "as": "PERMISSIVE",
+            "for": "DELETE",
+            "roles": ["authenticated"],
+            "using": "( SELECT private.is_admin() AS is_admin)",
+            "withCheck": null,
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "Member",
+            "name": "ADMINs can insert members",
+            "as": "PERMISSIVE",
+            "for": "INSERT",
+            "roles": ["authenticated"],
+            "using": null,
+            "withCheck": "( SELECT private.is_admin() AS is_admin)",
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "Member",
+            "name": "ADMINs can update members",
+            "as": "PERMISSIVE",
+            "for": "UPDATE",
+            "roles": ["authenticated"],
+            "using": "( SELECT private.is_admin() AS is_admin)",
+            "withCheck": "( SELECT private.is_admin() AS is_admin)",
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "Member",
+            "name": "Anyone can read members",
+            "as": "PERMISSIVE",
+            "for": "SELECT",
+            "roles": ["anon", "authenticated"],
+            "using": "true",
+            "withCheck": null,
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "Permission",
+            "name": "ADMINs can read permissions",
+            "as": "PERMISSIVE",
+            "for": "SELECT",
+            "roles": ["authenticated"],
+            "using": "( SELECT private.is_admin() AS is_admin)",
+            "withCheck": null,
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "User",
+            "name": "ADMINs can update users",
+            "as": "PERMISSIVE",
+            "for": "UPDATE",
+            "roles": ["authenticated"],
+            "using": "( SELECT private.has_permission('edit:user'::text) AS has_permission)",
+            "withCheck": "( SELECT private.has_permission('edit:user'::text) AS has_permission)",
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "User",
+            "name": "Users can read own profile",
+            "as": "PERMISSIVE",
+            "for": "SELECT",
+            "roles": ["authenticated"],
+            "using": "((id = (( SELECT auth.uid() AS uid))::text) OR ( SELECT private.has_permission('access:users'::text) AS has_permission))",
+            "withCheck": null,
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "UserPermission",
+            "name": "ADMINs can delete permissions",
+            "as": "PERMISSIVE",
+            "for": "DELETE",
+            "roles": ["authenticated"],
+            "using": "( SELECT private.has_permission('edit:user-permissions'::text) AS has_permission)",
+            "withCheck": null,
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "UserPermission",
+            "name": "ADMINs can insert permissions",
+            "as": "PERMISSIVE",
+            "for": "INSERT",
+            "roles": ["authenticated"],
+            "using": null,
+            "withCheck": "( SELECT private.has_permission('edit:user-permissions'::text) AS has_permission)",
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "UserPermission",
+            "name": "ADMINs can update permissions",
+            "as": "PERMISSIVE",
+            "for": "UPDATE",
+            "roles": ["authenticated"],
+            "using": "( SELECT private.has_permission('edit:user-permissions'::text) AS has_permission)",
+            "withCheck": "( SELECT private.has_permission('edit:user-permissions'::text) AS has_permission)",
+            "entityType": "policies"
+        },
+        {
+            "schema": "public",
+            "table": "UserPermission",
+            "name": "Users can read own permissions",
+            "as": "PERMISSIVE",
+            "for": "SELECT",
+            "roles": ["authenticated"],
+            "using": "((\"userId\" = (( SELECT auth.uid() AS uid))::text) OR ( SELECT private.has_permission('edit:user-permissions'::text) AS has_permission))",
+            "withCheck": null,
+            "entityType": "policies"
+        }
+    ]
+}

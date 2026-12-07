@@ -1,22 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { linkCategory } from "@/db/schema"
 import { mockUser } from "@/test/factories/user"
 import { itIsGatedBy } from "@/test/gates"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
     getUser: vi.fn(),
     updateCategory: vi.fn(),
+    setCategory: vi.fn(),
     transaction: vi.fn(),
     captureActionError: vi.fn()
 }))
 
-vi.mock("@/helpers/db", () =>
-    dbModule({
-        linkCategory: { update: h.updateCategory },
-        $transaction: h.transaction
-    })
-)
+vi.mock("@/db", () => dbModule({ transaction: h.transaction }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({ getUserWithPermissions: h.getUser })
 )
@@ -26,7 +28,12 @@ import { updateLinkCategoryOrderAction } from "../updateLinkCategoryOrderAction"
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["edit:lien"]))
-    h.transaction.mockResolvedValue([])
+    h.transaction.mockImplementation(
+        async (cb: (tx: unknown) => Promise<void>) =>
+            cb({ update: h.updateCategory })
+    )
+    h.updateCategory.mockImplementation(() => ({ set: h.setCategory }))
+    h.setCategory.mockImplementation(() => chain({}))
 })
 
 const order = [
@@ -52,7 +59,7 @@ describe("updateLinkCategoryOrderAction", () => {
     })
 
     it("captures and fails when the transaction throws", async () => {
-        h.transaction.mockRejectedValue(new Error("tx failed"))
+        h.transaction.mockRejectedValueOnce(new Error("tx failed"))
         const res = await updateLinkCategoryOrderAction(order)
         expect(res.success).toBe(false)
         expect(h.captureActionError).toHaveBeenCalledOnce()
@@ -61,14 +68,10 @@ describe("updateLinkCategoryOrderAction", () => {
     it("updates every order in a transaction on the happy path", async () => {
         const res = await updateLinkCategoryOrderAction(order)
         expect(res).toEqual({ success: true })
-        expect(h.updateCategory).toHaveBeenCalledWith({
-            where: { id: 1 },
-            data: { order: 0 }
-        })
-        expect(h.updateCategory).toHaveBeenCalledWith({
-            where: { id: 2 },
-            data: { order: 1 }
-        })
         expect(h.transaction).toHaveBeenCalledOnce()
+        expect(h.updateCategory).toHaveBeenCalledWith(linkCategory)
+        expect(h.updateCategory).toHaveBeenCalledTimes(2)
+        expect(h.setCategory).toHaveBeenNthCalledWith(1, { order: 0 })
+        expect(h.setCategory).toHaveBeenNthCalledWith(2, { order: 1 })
     })
 })

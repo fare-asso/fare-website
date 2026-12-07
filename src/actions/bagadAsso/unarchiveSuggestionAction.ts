@@ -1,6 +1,8 @@
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { bagadAssoSuggestion } from "@/db/schema/bagadAssoSuggestion"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -23,10 +25,10 @@ export async function unarchiveSuggestionAction(
     }
 
     const result = await tryCatch(
-        prisma.bagadAssoSuggestion.update({
-            where: { id: suggestionId },
-            data: { archived: null }
-        })
+        db
+            .update(bagadAssoSuggestion)
+            .set({ archived: null })
+            .where(eq(bagadAssoSuggestion.id, suggestionId))
     )
     if (!result.success) {
         captureActionError(result.error)

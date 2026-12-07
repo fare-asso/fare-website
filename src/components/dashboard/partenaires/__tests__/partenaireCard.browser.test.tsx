@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 
-import type { Partenaire } from "@/generated/prisma/client"
+import type { Partenaire } from "@/db/schema"
 import { renderWithClient as render } from "@/test/browser"
 
 vi.mock("../editPartenaireButton", () => ({

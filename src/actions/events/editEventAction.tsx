@@ -1,8 +1,11 @@
 import { randomUUID } from "node:crypto"
 
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { category as categoryTable } from "@/db/schema/category"
+import { event } from "@/db/schema/event"
 import { hasPermission } from "@/helpers/permissions"
 import { createClient, getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -183,28 +186,30 @@ export async function editEventAction(
     if (category != null && typeof category === "string") {
         const categoryStr: string = category.toString()
 
-        // Retrives a single data record or return NonFoundError (code : 'P2025')
+        // Retrives the category record; an empty result means the
+        // category does not exist
         const found = await tryCatch(
-            prisma.category.findUniqueOrThrow({
-                where: {
-                    name: categoryStr
-                }
-            })
+            db
+                .select({ id: categoryTable.id })
+                .from(categoryTable)
+                .where(eq(categoryTable.name, categoryStr))
+                .limit(1)
         )
         if (!found.success) {
-            if ("code" in found.error && found.error.code === "P2025") {
-                return {
-                    success: false,
-                    error: `La catégorie ${categoryStr} n'existe pas`
-                }
-            }
             captureActionError(found.error)
             return {
                 success: false,
                 error: "Une erreur à eu lieu lors de la récupération de la catégorie"
             }
         }
-        data.categoryId = found.value.id
+        const foundCategory = found.value[0] ?? null
+        if (foundCategory == null) {
+            return {
+                success: false,
+                error: `La catégorie ${categoryStr} n'existe pas`
+            }
+        }
+        data.categoryId = foundCategory.id
     } else {
         return {
             success: false,
@@ -297,11 +302,9 @@ export async function editEventAction(
     }
 
     const updated = await tryCatch(
-        prisma.event.update({
-            where: {
-                id: data.id
-            },
-            data: {
+        db
+            .update(event)
+            .set({
                 name: data.name,
                 desc: data.desc,
                 categoryId: data.categoryId,
@@ -311,8 +314,8 @@ export async function editEventAction(
                 location: data.location,
                 creatorId: user.id,
                 visibility: data.visibility
-            }
-        })
+            })
+            .where(eq(event.id, data.id))
     )
     if (!updated.success) {
         captureActionError(updated.error)

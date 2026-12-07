@@ -1,6 +1,6 @@
 import type { ActionAPIContext } from "astro:actions"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import { StorageUtils } from "@/helpers/supabase/storageUtils"
@@ -25,8 +25,8 @@ export type EventWithImage = {
 export async function fetchEvents(): Promise<EventWithImage[] | null> {
     const storage = new StorageUtils()
     const events = await tryCatch(
-        prisma.event.findMany({
-            select: {
+        db.query.event.findMany({
+            columns: {
                 id: true,
                 name: true,
                 desc: true,
@@ -34,9 +34,11 @@ export async function fetchEvents(): Promise<EventWithImage[] | null> {
                 startTime: true,
                 endTime: true,
                 location: true,
-                category: { select: { id: true, name: true } },
-                createdBy: { select: { id: true, name: true } },
                 visibility: true
+            },
+            with: {
+                category: { columns: { id: true, name: true } },
+                createdBy: { columns: { id: true, name: true } }
             },
             orderBy: { startTime: "desc" }
         })

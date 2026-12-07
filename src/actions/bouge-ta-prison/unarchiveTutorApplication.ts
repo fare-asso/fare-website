@@ -1,6 +1,8 @@
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { btpTutorApplication } from "@/db/schema/btpTutorApplication"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -23,10 +25,10 @@ export async function unarchiveTutorApplication(
     }
 
     const result = await tryCatch(
-        prisma.bTPTutorApplication.update({
-            where: { id },
-            data: { archived: null }
-        })
+        db
+            .update(btpTutorApplication)
+            .set({ archived: null })
+            .where(eq(btpTutorApplication.id, id))
     )
     if (!result.success) {
         captureActionError(result.error)

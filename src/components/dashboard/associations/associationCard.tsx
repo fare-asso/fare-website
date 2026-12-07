@@ -6,7 +6,7 @@ import {
 } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
-import type { Association } from "@/generated/prisma/client"
+import type { Association } from "@/db/schema"
 import { parseLocation } from "@/helpers/location"
 
 import ApproveAssociationButton from "./approveAssociationButton"

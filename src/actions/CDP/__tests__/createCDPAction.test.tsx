@@ -1,10 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
-    create: vi.fn(),
+    insert: vi.fn(),
     getUser: vi.fn(),
     upload: vi.fn(),
     remove: vi.fn(),
@@ -14,9 +19,7 @@ const from = vi.hoisted(() =>
     vi.fn(() => ({ upload: h.upload, remove: h.remove }))
 )
 
-vi.mock("@/helpers/db", () =>
-    dbModule({ communiqueDePresse: { create: h.create } })
-)
+vi.mock("@/db", () => dbModule({ insert: h.insert }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({
         storage: { from },
@@ -45,7 +48,7 @@ function fd(
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["create:cdp"]))
     h.upload.mockResolvedValue({ path: "communique.pdf" })
-    h.create.mockResolvedValue({ id: 1 })
+    h.insert.mockImplementation(() => ({ values: () => chain({}) }))
     h.remove.mockResolvedValue({ error: null })
 })
 
@@ -57,7 +60,7 @@ describe("createCDPAction", () => {
             error: "Authentification requise"
         })
         expect(h.upload).not.toHaveBeenCalled()
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("requires the create:cdp permission", async () => {
@@ -87,7 +90,9 @@ describe("createCDPAction", () => {
     })
 
     it("captures, removes the file and fails when the insert throws", async () => {
-        h.create.mockRejectedValue(new Error("db down"))
+        h.insert.mockImplementationOnce(() => ({
+            values: () => Promise.reject(new Error("db down"))
+        }))
         expect(await createCDPAction(fd())).toEqual({
             success: false,
             error: "Echec de l'ajout du CDP dans la base de données"
@@ -100,7 +105,7 @@ describe("createCDPAction", () => {
         const res = await createCDPAction(fd())
         expect(res).toEqual({ success: true })
         expect(h.upload).toHaveBeenCalledOnce()
-        expect(h.create).toHaveBeenCalledOnce()
+        expect(h.insert).toHaveBeenCalledOnce()
         expect(h.captureActionError).not.toHaveBeenCalled()
     })
 })

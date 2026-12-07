@@ -2,12 +2,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { imageFile, validEditInstance } from "@/test/factories/instances"
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
     getUser: vi.fn(),
-    findInstance: vi.fn(),
-    updateInstance: vi.fn(),
+    select: vi.fn(),
+    update: vi.fn(),
+    setInstance: vi.fn(),
     upload: vi.fn(),
     remove: vi.fn(),
     captureActionError: vi.fn()
@@ -16,11 +22,7 @@ const from = vi.hoisted(() =>
     vi.fn(() => ({ upload: h.upload, remove: h.remove }))
 )
 
-vi.mock("@/helpers/db", () =>
-    dbModule({
-        instance: { findUnique: h.findInstance, update: h.updateInstance }
-    })
-)
+vi.mock("@/db", () => dbModule({ select: h.select, update: h.update }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({
         storage: { from },
@@ -33,8 +35,11 @@ import { editInstanceAction } from "../editInstanceAction"
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["edit:instance"]))
-    h.findInstance.mockResolvedValue({ logoPaths: ["old.png"] })
-    h.updateInstance.mockResolvedValue({ id: 1 })
+    h.select.mockImplementation(() => ({
+        from: () => chain([{ logoPaths: ["old.png"] }])
+    }))
+    h.update.mockImplementation(() => ({ set: h.setInstance }))
+    h.setInstance.mockImplementation(() => chain({}))
     h.upload.mockResolvedValue({ data: { path: "new.png" }, error: null })
     h.remove.mockResolvedValue({ data: [], error: null })
 })
@@ -46,7 +51,7 @@ describe("editInstanceAction", () => {
             success: false,
             error: "Authentification requise"
         })
-        expect(h.updateInstance).not.toHaveBeenCalled()
+        expect(h.setInstance).not.toHaveBeenCalled()
     })
 
     it("requires the edit:instance permission", async () => {
@@ -54,7 +59,7 @@ describe("editInstanceAction", () => {
         const res = await editInstanceAction(validEditInstance())
         if (res.success) throw new Error("expected failure")
         expect(res.error).toMatch(/permission/)
-        expect(h.updateInstance).not.toHaveBeenCalled()
+        expect(h.setInstance).not.toHaveBeenCalled()
     })
 
     it("rejects an invalid payload", async () => {
@@ -65,22 +70,30 @@ describe("editInstanceAction", () => {
             success: false,
             error: "Un ou plusieurs champs sont invalides."
         })
-        expect(h.findInstance).not.toHaveBeenCalled()
+        expect(h.select).not.toHaveBeenCalled()
     })
 
     it("returns an error when the instance is not found", async () => {
-        h.findInstance.mockResolvedValue(null)
+        h.select.mockImplementation(() => ({ from: () => chain([]) }))
         const res = await editInstanceAction(validEditInstance())
         expect(res).toEqual({ success: false, error: "Instance introuvable." })
-        expect(h.updateInstance).not.toHaveBeenCalled()
+        expect(h.setInstance).not.toHaveBeenCalled()
     })
 
     it("captures and fails when the lookup throws", async () => {
-        h.findInstance.mockRejectedValue(new Error("db down"))
+        h.select.mockImplementationOnce(() => ({
+            from: () => {
+                const c = chain([])
+                c.limit.mockReturnValueOnce(
+                    Promise.reject(new Error("db down"))
+                )
+                return c
+            }
+        }))
         const res = await editInstanceAction(validEditInstance())
         expect(res.success).toBe(false)
         expect(h.captureActionError).toHaveBeenCalledOnce()
-        expect(h.updateInstance).not.toHaveBeenCalled()
+        expect(h.setInstance).not.toHaveBeenCalled()
     })
 
     it("keeps the existing logos when no new ones are uploaded", async () => {
@@ -88,14 +101,11 @@ describe("editInstanceAction", () => {
         expect(res).toEqual({ success: true })
         expect(h.upload).not.toHaveBeenCalled()
         expect(h.remove).not.toHaveBeenCalled()
-        expect(h.updateInstance).toHaveBeenCalledWith({
-            where: { id: 1 },
-            data: {
-                name: "Conseil Municipal",
-                contactEmail: "contact@example.com",
-                description: null,
-                logoPaths: ["old.png"]
-            }
+        expect(h.setInstance).toHaveBeenCalledWith({
+            name: "Conseil Municipal",
+            contactEmail: "contact@example.com",
+            description: null,
+            logoPaths: ["old.png"]
         })
     })
 
@@ -104,19 +114,20 @@ describe("editInstanceAction", () => {
             validEditInstance({ logos: [imageFile()] })
         )
         expect(res).toEqual({ success: true })
-        expect(h.updateInstance).toHaveBeenCalledWith({
-            where: { id: 1 },
-            data: expect.objectContaining({ logoPaths: ["new.png"] })
-        })
+        expect(h.setInstance).toHaveBeenCalledWith(
+            expect.objectContaining({ logoPaths: ["new.png"] })
+        )
         // old set removed, and only after the DB update succeeded
         expect(h.remove).toHaveBeenCalledWith(["old.png"])
-        expect(h.updateInstance.mock.invocationCallOrder[0]).toBeLessThan(
+        expect(h.setInstance.mock.invocationCallOrder[0]).toBeLessThan(
             h.remove.mock.invocationCallOrder[0]
         )
     })
 
     it("preserves the old logos and cleans up new ones when the update fails", async () => {
-        h.updateInstance.mockRejectedValue(new Error("update failed"))
+        h.setInstance.mockImplementationOnce(() => ({
+            where: () => Promise.reject(new Error("update failed"))
+        }))
         const res = await editInstanceAction(
             validEditInstance({ logos: [imageFile()] })
         )
@@ -131,7 +142,9 @@ describe("editInstanceAction", () => {
     })
 
     it("does not remove anything when the update fails without new logos", async () => {
-        h.updateInstance.mockRejectedValue(new Error("update failed"))
+        h.setInstance.mockImplementationOnce(() => ({
+            where: () => Promise.reject(new Error("update failed"))
+        }))
         const res = await editInstanceAction(validEditInstance())
         expect(res.success).toBe(false)
         expect(h.remove).not.toHaveBeenCalled()
@@ -151,6 +164,6 @@ describe("editInstanceAction", () => {
             error: "Échec de l'upload des logos."
         })
         expect(h.remove).toHaveBeenCalledWith(["a.png"])
-        expect(h.updateInstance).not.toHaveBeenCalled()
+        expect(h.setInstance).not.toHaveBeenCalled()
     })
 })

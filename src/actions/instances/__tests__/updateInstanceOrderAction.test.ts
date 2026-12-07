@@ -1,21 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { instance } from "@/db/schema"
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
     getUser: vi.fn(),
     updateInstance: vi.fn(),
+    setInstance: vi.fn(),
     transaction: vi.fn(),
     captureActionError: vi.fn()
 }))
 
-vi.mock("@/helpers/db", () =>
-    dbModule({
-        instance: { update: h.updateInstance },
-        $transaction: h.transaction
-    })
-)
+vi.mock("@/db", () => dbModule({ transaction: h.transaction }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({ getUserWithPermissions: h.getUser })
 )
@@ -25,7 +27,12 @@ import { updateInstanceOrderAction } from "../updateInstanceOrderAction"
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["edit:instance"]))
-    h.transaction.mockResolvedValue([])
+    h.transaction.mockImplementation(
+        async (cb: (tx: unknown) => Promise<void>) =>
+            cb({ update: h.updateInstance })
+    )
+    h.updateInstance.mockImplementation(() => ({ set: h.setInstance }))
+    h.setInstance.mockImplementation(() => chain({}))
 })
 
 const order = [
@@ -52,7 +59,7 @@ describe("updateInstanceOrderAction", () => {
     })
 
     it("captures and fails when the transaction throws", async () => {
-        h.transaction.mockRejectedValue(new Error("tx failed"))
+        h.transaction.mockRejectedValueOnce(new Error("tx failed"))
         const res = await updateInstanceOrderAction(order)
         expect(res.success).toBe(false)
         expect(h.captureActionError).toHaveBeenCalledOnce()
@@ -61,14 +68,10 @@ describe("updateInstanceOrderAction", () => {
     it("updates every order in a transaction on the happy path", async () => {
         const res = await updateInstanceOrderAction(order)
         expect(res).toEqual({ success: true })
-        expect(h.updateInstance).toHaveBeenCalledWith({
-            where: { id: 1 },
-            data: { order: 0 }
-        })
-        expect(h.updateInstance).toHaveBeenCalledWith({
-            where: { id: 2 },
-            data: { order: 1 }
-        })
         expect(h.transaction).toHaveBeenCalledOnce()
+        expect(h.updateInstance).toHaveBeenCalledWith(instance)
+        expect(h.updateInstance).toHaveBeenCalledTimes(2)
+        expect(h.setInstance).toHaveBeenNthCalledWith(1, { order: 0 })
+        expect(h.setInstance).toHaveBeenNthCalledWith(2, { order: 1 })
     })
 })

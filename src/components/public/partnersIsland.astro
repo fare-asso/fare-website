@@ -1,7 +1,9 @@
 ---
 import { Image, inferRemoteSize } from "astro:assets"
+import { asc } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { partenaire } from "@/db/schema/partenaire"
 import { StorageUtils } from "@/helpers/supabase/storageUtils"
 import { tryCatch } from "@/lib/utils"
 
@@ -15,7 +17,7 @@ const g = globalThis as { partnerLogoWidths?: Map<string, number> }
 const widthCache = (g.partnerLogoWidths ??= new Map<string, number>())
 
 const partenaires = await tryCatch(
-    prisma.partenaire.findMany({ orderBy: { name: "asc" } })
+    db.select().from(partenaire).orderBy(asc(partenaire.name))
 )
 const partners = partenaires.success
     ? await Promise.all(

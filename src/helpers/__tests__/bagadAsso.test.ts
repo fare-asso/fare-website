@@ -13,8 +13,8 @@ import { dbModule } from "@/test/mocks"
 
 const h = vi.hoisted(() => ({ findMany: vi.fn() }))
 
-vi.mock("@/helpers/db", () =>
-    dbModule({ bagadAssoTicket: { findMany: h.findMany } })
+vi.mock("@/db", () =>
+    dbModule({ query: { bagadAssoTicket: { findMany: h.findMany } } })
 )
 
 import { computeTotalDeposit, getNextBookingsByEquipment } from "../bagadAsso"
@@ -28,7 +28,7 @@ describe("ticket equipment projection", () => {
         expect(ticketEquipmentInclude).toEqual({
             equipments: {
                 orderBy: { equipmentId: "asc" },
-                include: { equipment: true }
+                with: { equipment: true }
             }
         })
     })
@@ -128,16 +128,21 @@ describe("getNextBookingsByEquipment", () => {
         h.findMany.mockResolvedValue([])
         expect((await getNextBookingsByEquipment()).size).toBe(0)
         expect(h.findMany).toHaveBeenCalledWith({
-            where: { deleted: null, eventDate: { gte: expect.any(Date) } },
+            where: {
+                deleted: { isNull: true },
+                eventDate: { gte: expect.any(Date) }
+            },
             orderBy: { eventDate: "asc" },
-            select: {
+            columns: {
                 id: true,
                 association: true,
                 eventName: true,
                 eventDate: true,
-                validated: true,
+                validated: true
+            },
+            with: {
                 equipments: {
-                    select: {
+                    columns: {
                         equipmentId: true,
                         requestedQuantity: true,
                         allocatedQuantity: true,

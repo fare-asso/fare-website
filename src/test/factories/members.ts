@@ -1,4 +1,4 @@
-import type { Member } from "@/generated/prisma/client"
+import type { Member } from "@/db/schema"
 import type { TAddMember, TEditMember } from "@/schemas/members"
 
 import { imageFile } from "./files"

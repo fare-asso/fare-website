@@ -2,14 +2,14 @@ import type { APIContext, MiddlewareNext } from "astro"
 import { defineMiddleware } from "astro:middleware"
 import { createRequestLogger, initLogger, toLoggerConfig } from "evlog"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import type { Permission } from "@/db/permissions"
 import { hasPermission } from "@/helpers/permissions"
 import { createClient } from "@/helpers/supabase/astro"
 import { clientIp, consumeRateLimit } from "@/lib/rateLimit"
 import { tryCatch } from "@/lib/utils"
 
 import config from "../evlog.config.ts"
-import type { Permission } from "../prisma/seed.ts"
 
 initLogger(toLoggerConfig(config))
 
@@ -89,10 +89,11 @@ async function handleRequest(
         return context.redirect("/login")
     }
 
-    const user = await prisma.user.findFirst({
-        where: { id: data.user.id },
-        include: { permissions: { include: { permission: true } } }
-    })
+    const user =
+        (await db.query.user.findFirst({
+            where: { id: data.user.id },
+            with: { permissions: { with: { permission: true } } }
+        })) ?? null
 
     if (!user) {
         return context.redirect("/")

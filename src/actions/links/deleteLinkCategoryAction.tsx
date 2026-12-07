@@ -1,6 +1,8 @@
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { linkCategory } from "@/db/schema/linkCategory"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -23,7 +25,7 @@ export async function deleteLinkCategoryAction(
     }
 
     const deleted = await tryCatch(
-        prisma.linkCategory.delete({ where: { id } })
+        db.delete(linkCategory).where(eq(linkCategory.id, id))
     )
     if (!deleted.success) {
         captureActionError(deleted.error)

@@ -9,7 +9,7 @@ import {
     StandardFonts
 } from "pdf-lib"
 
-import type { BagadAssoTicket } from "@/generated/prisma/client"
+import type { BagadAssoTicket } from "@/db/schema"
 
 import { addBorrowerSignatureField } from "./signatureField"
 

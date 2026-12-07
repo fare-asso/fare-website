@@ -1,8 +1,10 @@
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 import { zip } from "fflate"
 
+import { db } from "@/db"
+import { adhesion } from "@/db/schema/adhesion"
 import { generateAdhesionPdfFromRecord } from "@/helpers/adhesion/generatePdf"
-import prisma from "@/helpers/db"
 import { hasPermission } from "@/helpers/permissions"
 import { createClient, getUserWithPermissions } from "@/helpers/supabase/astro"
 import { captureActionError } from "@/lib/sentry"
@@ -32,19 +34,24 @@ export async function downloadFolderAction(
         return { success: false, error: "Le nom du dossier est invalide" }
     }
 
-    const adhesion = await tryCatch(
-        prisma.adhesion.findFirst({ where: { folderPath } })
+    const adhesionResult = await tryCatch(
+        db
+            .select()
+            .from(adhesion)
+            .where(eq(adhesion.folderPath, folderPath))
+            .limit(1)
     )
 
-    if (!adhesion.success) {
-        captureActionError(adhesion.error)
+    if (!adhesionResult.success) {
+        captureActionError(adhesionResult.error)
         return {
             success: false,
             error: "Erreur lors de la création du fichier zip"
         }
     }
 
-    if (!adhesion.value) {
+    const [adhesionRecord] = adhesionResult.value
+    if (!adhesionRecord) {
         return {
             success: false,
             error: "Aucune adhésion ne correspond à ce dossier"
@@ -52,14 +59,17 @@ export async function downloadFolderAction(
     }
 
     const filePaths = [
-        [adhesion.value.logoPath, "logo"],
-        [adhesion.value.statutsPath, "statuts"],
-        [adhesion.value.recepissePath, "recepisse"],
-        [adhesion.value.extraitPVPath, "extrait-pv"],
-        [adhesion.value.lettreEngagementPath, "lettre-engagement"],
-        [adhesion.value.reglementInterieurPath, "reglement-interieur"],
-        [adhesion.value.bilanFinancierPath, "bilan-financier"],
-        ...adhesion.value.photosPaths.map((path, i) => [path, `photo-${i}`])
+        [adhesionRecord.logoPath, "logo"],
+        [adhesionRecord.statutsPath, "statuts"],
+        [adhesionRecord.recepissePath, "recepisse"],
+        [adhesionRecord.extraitPVPath, "extrait-pv"],
+        [adhesionRecord.lettreEngagementPath, "lettre-engagement"],
+        [adhesionRecord.reglementInterieurPath, "reglement-interieur"],
+        [adhesionRecord.bilanFinancierPath, "bilan-financier"],
+        ...(adhesionRecord.photosPaths ?? []).map((path, i) => [
+            path,
+            `photo-${i}`
+        ])
     ].filter((path): path is [string, string] => Boolean(path[0]))
 
     const supabase = createClient(context)
@@ -89,7 +99,7 @@ export async function downloadFolderAction(
     }
 
     console.log("Generating adhesion PDF")
-    const pdf = await tryCatch(generateAdhesionPdfFromRecord(adhesion.value))
+    const pdf = await tryCatch(generateAdhesionPdfFromRecord(adhesionRecord))
     if (!pdf.success) {
         console.error("Error generating adhesion PDF")
         captureActionError(pdf.error)

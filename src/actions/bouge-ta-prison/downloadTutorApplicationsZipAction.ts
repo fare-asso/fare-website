@@ -1,10 +1,14 @@
 import { type } from "arktype"
 import type { ActionAPIContext } from "astro:actions"
 import { format } from "date-fns"
+import { desc, inArray } from "drizzle-orm"
 import { zip } from "fflate"
 
-import type { BTPTutorApplication } from "@/generated/prisma/client"
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import {
+    btpTutorApplication,
+    type BTPTutorApplication
+} from "@/db/schema/btpTutorApplication"
 import { hasPermission } from "@/helpers/permissions"
 import { sanitizeString } from "@/helpers/string"
 import { createClient, getUserWithPermissions } from "@/helpers/supabase/astro"
@@ -62,10 +66,11 @@ export async function downloadTutorApplicationsZipAction(
     }
 
     const applications = await tryCatch(
-        prisma.bTPTutorApplication.findMany({
-            where: { id: { in: validIds } },
-            orderBy: { createdAt: "desc" }
-        })
+        db
+            .select()
+            .from(btpTutorApplication)
+            .where(inArray(btpTutorApplication.id, validIds))
+            .orderBy(desc(btpTutorApplication.createdAt))
     )
     if (!applications.success) {
         captureActionError(applications.error)

@@ -1,7 +1,7 @@
 import { ArchiveIcon, FileTextIcon, InboxIcon } from "lucide-react"
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import type { Adhesion } from "@/generated/prisma/client"
+import type { Adhesion } from "@/db/schema"
 
 export default function AdhesionSummary({
     adhesions,

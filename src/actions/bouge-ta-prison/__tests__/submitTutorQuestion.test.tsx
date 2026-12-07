@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { validTutorQuestion } from "@/test/factories/bougeTaPrison"
 import {
     captchaModule,
+    chain,
     dbModule,
     emailModule,
     reactEmailRenderModule,
@@ -12,7 +13,8 @@ import {
 
 const stdenv = vi.hoisted(() => ({ isDevelopment: false }))
 const h = vi.hoisted(() => ({
-    create: vi.fn(),
+    insert: vi.fn(),
+    values: vi.fn(),
     sendEmail: vi.fn(),
     verifyCaptcha: vi.fn(),
     captureActionError: vi.fn()
@@ -20,9 +22,7 @@ const h = vi.hoisted(() => ({
 
 vi.mock("std-env", () => stdEnvModule(stdenv))
 vi.mock("@/helpers/captcha/verify", () => captchaModule(h.verifyCaptcha))
-vi.mock("@/helpers/db", () =>
-    dbModule({ bTPTutorQuestion: { create: h.create } })
-)
+vi.mock("@/db", () => dbModule({ insert: h.insert }))
 vi.mock("@/helpers/email", () => emailModule(h.sendEmail))
 vi.mock("react-email", () => reactEmailRenderModule())
 vi.mock("@/lib/sentry", () => sentryModule(h.captureActionError))
@@ -32,7 +32,8 @@ import { submitTutorQuestion } from "../submitTutorQuestion"
 beforeEach(() => {
     stdenv.isDevelopment = false
     h.verifyCaptcha.mockResolvedValue(true)
-    h.create.mockResolvedValue({ id: 1 })
+    h.insert.mockImplementation(() => ({ values: h.values }))
+    h.values.mockImplementation(() => chain([{ id: 1 }]))
     h.sendEmail.mockResolvedValue({ success: true })
 })
 
@@ -45,7 +46,7 @@ describe("submitTutorQuestion", () => {
             success: false,
             error: "Un ou plusieurs champs sont invalides."
         })
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("fails when the captcha is invalid", async () => {
@@ -55,11 +56,19 @@ describe("submitTutorQuestion", () => {
             success: false,
             error: "La vérification CAPTCHA a échoué. Veuillez réessayer."
         })
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("captures and fails when the db insert throws", async () => {
-        h.create.mockRejectedValue(new Error("db down"))
+        h.insert.mockImplementationOnce(() => ({
+            values: () => {
+                const c = chain([])
+                c.returning.mockReturnValueOnce(
+                    Promise.reject(new Error("db down"))
+                )
+                return c
+            }
+        }))
         const res = await submitTutorQuestion(validTutorQuestion())
         expect(res).toEqual({
             success: false,
@@ -72,15 +81,15 @@ describe("submitTutorQuestion", () => {
         h.sendEmail.mockResolvedValue({ success: false })
         const res = await submitTutorQuestion(validTutorQuestion())
         expect(res).toEqual({ success: true })
-        expect(h.create).toHaveBeenCalledOnce()
+        expect(h.insert).toHaveBeenCalledOnce()
         expect(h.captureActionError).not.toHaveBeenCalled()
     })
 
     it("persists, emails and revalidates on the happy path", async () => {
         const res = await submitTutorQuestion(validTutorQuestion())
         expect(res).toEqual({ success: true })
-        expect(h.create).toHaveBeenCalledWith({
-            data: expect.objectContaining({
+        expect(h.values).toHaveBeenCalledWith(
+            expect.objectContaining({
                 firstName: "Lea",
                 lastName: "Martin",
                 email: "lea@example.com",
@@ -88,7 +97,7 @@ describe("submitTutorQuestion", () => {
                 studyYear: "M1",
                 question: "Comment devenir tuteur ?"
             })
-        })
+        )
         expect(h.sendEmail).toHaveBeenCalledOnce()
     })
 })

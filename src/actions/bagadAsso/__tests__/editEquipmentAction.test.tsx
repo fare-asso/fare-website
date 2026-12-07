@@ -3,11 +3,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { validEditEquipmentInput } from "@/test/factories/bagadAsso"
 import { imageFile } from "@/test/factories/files"
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
-    findUnique: vi.fn(),
+    select: vi.fn(),
     update: vi.fn(),
+    set: vi.fn(),
+    where: vi.fn(),
     getUser: vi.fn(),
     upload: vi.fn(),
     remove: vi.fn(),
@@ -17,11 +24,7 @@ const from = vi.hoisted(() =>
     vi.fn(() => ({ upload: h.upload, remove: h.remove }))
 )
 
-vi.mock("@/helpers/db", () =>
-    dbModule({
-        bagadAssoEquipment: { findUnique: h.findUnique, update: h.update }
-    })
-)
+vi.mock("@/db", () => dbModule({ select: h.select, update: h.update }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({
         storage: { from },
@@ -34,10 +37,14 @@ import { editEquipmentAction } from "../editEquipmentAction"
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["edit:bagad-equipment"]))
-    h.findUnique.mockResolvedValue({ imagePath: "old.png" })
+    h.select.mockImplementation(() => ({
+        from: () => chain([{ imagePath: "old.png" }])
+    }))
     h.upload.mockResolvedValue({ path: "new.png" })
     h.remove.mockResolvedValue({ error: null })
-    h.update.mockResolvedValue({ id: 1 })
+    h.update.mockImplementation(() => ({ set: h.set }))
+    h.set.mockImplementation(() => ({ where: h.where }))
+    h.where.mockImplementation(() => chain({}))
 })
 
 describe("editEquipmentAction", () => {
@@ -97,7 +104,7 @@ describe("editEquipmentAction", () => {
     })
 
     it("errors when the equipment does not exist", async () => {
-        h.findUnique.mockResolvedValue(null)
+        h.select.mockImplementationOnce(() => ({ from: () => chain([]) }))
         expect(await editEquipmentAction(validEditEquipmentInput())).toEqual({
             success: false,
             error: "Équipement non trouvé."
@@ -106,7 +113,9 @@ describe("editEquipmentAction", () => {
     })
 
     it("captures and fails when the db update throws, keeping the old image", async () => {
-        h.update.mockRejectedValue(new Error("db down"))
+        h.where.mockImplementationOnce(() =>
+            Promise.reject(new Error("db down"))
+        )
         const res = await editEquipmentAction(validEditEquipmentInput())
         expect(res).toEqual({
             success: false,
@@ -118,7 +127,9 @@ describe("editEquipmentAction", () => {
     })
 
     it("rolls back the new upload when the db update throws on replace", async () => {
-        h.update.mockRejectedValue(new Error("db down"))
+        h.where.mockImplementationOnce(() =>
+            Promise.reject(new Error("db down"))
+        )
         const res = await editEquipmentAction(
             validEditEquipmentInput({ image: imageFile("tent.png") })
         )
@@ -136,15 +147,12 @@ describe("editEquipmentAction", () => {
         expect(res).toEqual({ success: true })
         expect(h.upload).not.toHaveBeenCalled()
         expect(h.remove).not.toHaveBeenCalled()
-        expect(h.update).toHaveBeenCalledWith({
-            where: { id: 1, deletedAt: null },
-            data: {
-                name: "Barnum",
-                category: "Sonorisation",
-                deposit: 50,
-                quantity: 2,
-                imagePath: "old.png"
-            }
+        expect(h.set).toHaveBeenCalledWith({
+            name: "Barnum",
+            category: "Sonorisation",
+            deposit: 50,
+            quantity: 2,
+            imagePath: "old.png"
         })
     })
 
@@ -153,10 +161,9 @@ describe("editEquipmentAction", () => {
             validEditEquipmentInput({ category: "  Mobilier  " })
         )
         expect(res).toEqual({ success: true })
-        expect(h.update).toHaveBeenCalledWith({
-            where: { id: 1, deletedAt: null },
-            data: expect.objectContaining({ category: "Mobilier" })
-        })
+        expect(h.set).toHaveBeenCalledWith(
+            expect.objectContaining({ category: "Mobilier" })
+        )
     })
 
     it("uploads a new image and removes the old one on replace", async () => {
@@ -166,10 +173,9 @@ describe("editEquipmentAction", () => {
         expect(res).toEqual({ success: true })
         expect(h.upload).toHaveBeenCalledOnce()
         expect(h.remove).toHaveBeenCalledWith(["old.png"])
-        expect(h.update).toHaveBeenCalledWith({
-            where: { id: 1, deletedAt: null },
-            data: expect.objectContaining({ imagePath: "new.png" })
-        })
+        expect(h.set).toHaveBeenCalledWith(
+            expect.objectContaining({ imagePath: "new.png" })
+        )
     })
 
     it("removes the current image when removeImage is set", async () => {
@@ -179,9 +185,8 @@ describe("editEquipmentAction", () => {
         expect(res).toEqual({ success: true })
         expect(h.upload).not.toHaveBeenCalled()
         expect(h.remove).toHaveBeenCalledWith(["old.png"])
-        expect(h.update).toHaveBeenCalledWith({
-            where: { id: 1, deletedAt: null },
-            data: expect.objectContaining({ imagePath: null })
-        })
+        expect(h.set).toHaveBeenCalledWith(
+            expect.objectContaining({ imagePath: null })
+        )
     })
 })

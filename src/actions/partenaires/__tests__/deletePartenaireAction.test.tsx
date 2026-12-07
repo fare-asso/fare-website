@@ -1,11 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { partenaire } from "@/db/schema"
 import { validPartenaireRecord } from "@/test/factories/partenaires"
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
-    findUnique: vi.fn(),
+    select: vi.fn(),
     deleteFn: vi.fn(),
     getUser: vi.fn(),
     remove: vi.fn(),
@@ -13,11 +19,7 @@ const h = vi.hoisted(() => ({
 }))
 const from = vi.hoisted(() => vi.fn(() => ({ remove: h.remove })))
 
-vi.mock("@/helpers/db", () =>
-    dbModule({
-        partenaire: { findUnique: h.findUnique, delete: h.deleteFn }
-    })
-)
+vi.mock("@/db", () => dbModule({ select: h.select, delete: h.deleteFn }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({
         storage: { from },
@@ -30,8 +32,10 @@ import { deletePartenaireAction } from "../deletePartenaireAction"
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["delete:partner"]))
-    h.findUnique.mockResolvedValue(validPartenaireRecord())
-    h.deleteFn.mockResolvedValue(validPartenaireRecord())
+    h.select.mockImplementation(() => ({
+        from: () => chain([validPartenaireRecord()])
+    }))
+    h.deleteFn.mockImplementation(() => ({ where: () => chain({}) }))
     h.remove.mockResolvedValue({ data: [], error: null })
 })
 
@@ -42,7 +46,7 @@ describe("deletePartenaireAction", () => {
             success: false,
             error: "Authentification requise"
         })
-        expect(h.findUnique).not.toHaveBeenCalled()
+        expect(h.select).not.toHaveBeenCalled()
         expect(h.deleteFn).not.toHaveBeenCalled()
     })
 
@@ -55,7 +59,7 @@ describe("deletePartenaireAction", () => {
     })
 
     it("errors when the partenaire does not exist", async () => {
-        h.findUnique.mockResolvedValue(null)
+        h.select.mockImplementation(() => ({ from: () => chain([]) }))
         expect(await deletePartenaireAction(1)).toEqual({
             success: false,
             error: "Partenaire introuvable."
@@ -64,8 +68,16 @@ describe("deletePartenaireAction", () => {
         expect(h.deleteFn).not.toHaveBeenCalled()
     })
 
-    it("captures and fails when the findUnique throws", async () => {
-        h.findUnique.mockRejectedValue(new Error("db down"))
+    it("captures and fails when the lookup throws", async () => {
+        h.select.mockImplementationOnce(() => ({
+            from: () => {
+                const c = chain([])
+                c.limit.mockReturnValueOnce(
+                    Promise.reject(new Error("db down"))
+                )
+                return c
+            }
+        }))
         expect(await deletePartenaireAction(1)).toEqual({
             success: false,
             error: "Echec de la suppression du partenaire"
@@ -99,15 +111,19 @@ describe("deletePartenaireAction", () => {
     })
 
     it("skips the storage removal when logoPath is empty", async () => {
-        h.findUnique.mockResolvedValue(validPartenaireRecord({ logoPath: "" }))
+        h.select.mockImplementation(() => ({
+            from: () => chain([validPartenaireRecord({ logoPath: "" })])
+        }))
         const res = await deletePartenaireAction(4)
         expect(res).toEqual({ success: true })
         expect(h.remove).not.toHaveBeenCalled()
-        expect(h.deleteFn).toHaveBeenCalledWith({ where: { id: 4 } })
+        expect(h.deleteFn).toHaveBeenCalledWith(partenaire)
     })
 
     it("captures and fails when the delete throws", async () => {
-        h.deleteFn.mockRejectedValue(new Error("db down"))
+        h.deleteFn.mockImplementationOnce(() => ({
+            where: () => Promise.reject(new Error("db down"))
+        }))
         expect(await deletePartenaireAction(1)).toEqual({
             success: false,
             error: "Echec de la suppression du partenaire"
@@ -116,13 +132,16 @@ describe("deletePartenaireAction", () => {
     })
 
     it("removes the logo and deletes the record on the happy path", async () => {
-        h.findUnique.mockResolvedValue(
-            validPartenaireRecord({ id: 9, logoPath: "uuid-abc.png" })
-        )
+        h.select.mockImplementation(() => ({
+            from: () =>
+                chain([
+                    validPartenaireRecord({ id: 9, logoPath: "uuid-abc.png" })
+                ])
+        }))
         const res = await deletePartenaireAction(9)
         expect(res).toEqual({ success: true })
         expect(h.remove).toHaveBeenCalledWith(["uuid-abc.png"])
-        expect(h.deleteFn).toHaveBeenCalledWith({ where: { id: 9 } })
+        expect(h.deleteFn).toHaveBeenCalledWith(partenaire)
         expect(h.captureActionError).not.toHaveBeenCalled()
     })
 })

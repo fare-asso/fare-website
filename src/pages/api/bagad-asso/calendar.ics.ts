@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro"
+import { asc, isNull } from "drizzle-orm"
 import {
     createError,
     type ErrorOptions,
@@ -6,8 +7,9 @@ import {
     type RequestLogger
 } from "evlog"
 
+import { db } from "@/db"
+import { bagadAssoTicket } from "@/db/schema"
 import { buildBagadAssoCalendar } from "@/helpers/bagadAssoCalendar"
-import prisma from "@/helpers/db"
 import { hasPermission } from "@/helpers/permissions"
 import { tryCatch } from "@/lib/utils"
 
@@ -31,9 +33,12 @@ export const GET: APIRoute = async ({ request, locals }) => {
     }
 
     const user = await tryCatch(
-        prisma.user.findFirst({
-            where: { calendarToken: token, deletedAt: null },
-            include: { permissions: { include: { permission: true } } }
+        db.query.user.findFirst({
+            where: {
+                calendarToken: token,
+                deletedAt: { isNull: true }
+            },
+            with: { permissions: { with: { permission: true } } }
         })
     )
     if (!user.success) {
@@ -65,10 +70,11 @@ export const GET: APIRoute = async ({ request, locals }) => {
     }
 
     const tickets = await tryCatch(
-        prisma.bagadAssoTicket.findMany({
-            where: { deleted: null },
-            orderBy: { eventDate: "asc" }
-        })
+        db
+            .select()
+            .from(bagadAssoTicket)
+            .where(isNull(bagadAssoTicket.deleted))
+            .orderBy(asc(bagadAssoTicket.eventDate))
     )
     if (!tickets.success) {
         return errorResponse(locals.log, {

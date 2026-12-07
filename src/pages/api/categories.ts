@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { category } from "@/db/schema"
 
 interface Category {
     id: number
@@ -8,12 +9,9 @@ interface Category {
 }
 
 export const GET: APIRoute = async ({ locals }) => {
-    const categories: Category[] = await prisma.category.findMany({
-        select: {
-            id: true,
-            name: true
-        }
-    })
+    const categories: Category[] = await db
+        .select({ id: category.id, name: category.name })
+        .from(category)
 
     locals.log.set({ resultCount: categories.length })
 

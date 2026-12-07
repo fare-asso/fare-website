@@ -3,19 +3,22 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { validTutorApplicationRecord } from "@/test/factories/bougeTaPrison"
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
-    findMany: vi.fn(),
+    select: vi.fn(),
     getUser: vi.fn(),
     download: vi.fn(),
     captureActionError: vi.fn()
 }))
 const from = vi.hoisted(() => vi.fn(() => ({ download: h.download })))
 
-vi.mock("@/helpers/db", () =>
-    dbModule({ bTPTutorApplication: { findMany: h.findMany } })
-)
+vi.mock("@/db", () => dbModule({ select: h.select }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({
         storage: { from },
@@ -34,7 +37,9 @@ const unzip = (base64: string): Record<string, Uint8Array> =>
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["access:btp"]))
     h.download.mockResolvedValue({ data: blob(), error: null })
-    h.findMany.mockResolvedValue([validTutorApplicationRecord()])
+    h.select.mockImplementation(() => ({
+        from: () => chain([validTutorApplicationRecord()])
+    }))
 })
 
 describe("downloadTutorApplicationsZipAction", () => {
@@ -44,7 +49,7 @@ describe("downloadTutorApplicationsZipAction", () => {
             success: false,
             error: "Authentification requise"
         })
-        expect(h.findMany).not.toHaveBeenCalled()
+        expect(h.select).not.toHaveBeenCalled()
     })
 
     it("requires the access:btp permission", async () => {
@@ -52,31 +57,39 @@ describe("downloadTutorApplicationsZipAction", () => {
         const res = await downloadTutorApplicationsZipAction([1])
         expect(res.success).toBe(false)
         expect(res.success === false && res.error).toMatch(/permission/)
-        expect(h.findMany).not.toHaveBeenCalled()
+        expect(h.select).not.toHaveBeenCalled()
     })
 
     it("rejects an empty selection", async () => {
         const res = await downloadTutorApplicationsZipAction([])
         expect(res.success).toBe(false)
         expect(res.success === false && res.error).toMatch(/invalide/i)
-        expect(h.findMany).not.toHaveBeenCalled()
+        expect(h.select).not.toHaveBeenCalled()
     })
 
     it("rejects a selection over the cap", async () => {
         const ids = Array.from({ length: 76 }, (_, i) => i + 1)
         const res = await downloadTutorApplicationsZipAction(ids)
         expect(res.success).toBe(false)
-        expect(h.findMany).not.toHaveBeenCalled()
+        expect(h.select).not.toHaveBeenCalled()
     })
 
     it("rejects non-integer ids", async () => {
         const res = await downloadTutorApplicationsZipAction([1.5])
         expect(res.success).toBe(false)
-        expect(h.findMany).not.toHaveBeenCalled()
+        expect(h.select).not.toHaveBeenCalled()
     })
 
     it("captures and errors when fetching applications fails", async () => {
-        h.findMany.mockRejectedValue(new Error("db down"))
+        h.select.mockImplementationOnce(() => ({
+            from: () => {
+                const c = chain([])
+                c.orderBy.mockReturnValueOnce(
+                    Promise.reject(new Error("db down"))
+                )
+                return c
+            }
+        }))
         expect(await downloadTutorApplicationsZipAction([1])).toEqual({
             success: false,
             error: "Erreur lors de la création du fichier zip"
@@ -86,7 +99,7 @@ describe("downloadTutorApplicationsZipAction", () => {
     })
 
     it("errors when no application matches the selection", async () => {
-        h.findMany.mockResolvedValue([])
+        h.select.mockImplementationOnce(() => ({ from: () => chain([]) }))
         expect(await downloadTutorApplicationsZipAction([1])).toEqual({
             success: false,
             error: "Aucune candidature ne correspond à la sélection"
@@ -136,13 +149,16 @@ describe("downloadTutorApplicationsZipAction", () => {
     })
 
     it("neutralizes CSV formula injection in applicant fields", async () => {
-        h.findMany.mockResolvedValue([
-            validTutorApplicationRecord({
-                id: 1,
-                firstName: "Lea",
-                lastName: '=HYPERLINK("http://evil")'
-            })
-        ])
+        h.select.mockImplementationOnce(() => ({
+            from: () =>
+                chain([
+                    validTutorApplicationRecord({
+                        id: 1,
+                        firstName: "Lea",
+                        lastName: '=HYPERLINK("http://evil")'
+                    })
+                ])
+        }))
         const res = await downloadTutorApplicationsZipAction([1])
         expect(res.success).toBe(true)
         if (!res.success) return

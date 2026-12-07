@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import type { BTPTutorApplication } from "@/generated/prisma/client"
+import type { BTPTutorApplication } from "@/db/schema"
 import { renderWithClient as render } from "@/test/browser"
 import { validTutorApplicationRecord } from "@/test/factories/bougeTaPrison"
 

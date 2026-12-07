@@ -1,7 +1,9 @@
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 import { zip } from "fflate"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { remboursement } from "@/db/schema/remboursement"
 import { hasPermission } from "@/helpers/permissions"
 import { generateRemboursementPdfFromRecord } from "@/helpers/remboursement/generatePdf"
 import {
@@ -30,30 +32,32 @@ export async function downloadRemboursementFolderAction(
         }
     }
 
-    const record = await tryCatch(
-        prisma.remboursement.findUnique({ where: { id: remboursementId } })
+    const recordResult = await tryCatch(
+        db
+            .select()
+            .from(remboursement)
+            .where(eq(remboursement.id, remboursementId))
+            .limit(1)
     )
-    if (!record.success) {
-        captureActionError(record.error)
+    if (!recordResult.success) {
+        captureActionError(recordResult.error)
         return {
             success: false,
             error: "Erreur lors de la création du fichier zip"
         }
     }
-    if (!record.value) {
+    const [record] = recordResult.value
+    if (!record) {
         return {
             success: false,
             error: "Aucune demande de remboursement ne correspond à cet identifiant"
         }
     }
 
-    const {
-        folderPath,
-        ribPath,
-        justificatifsPaths,
-        piecesMetroBusPaths,
-        justificatifsPassagersPaths
-    } = record.value
+    const { folderPath, ribPath } = record
+    const justificatifsPaths = record.justificatifsPaths ?? []
+    const piecesMetroBusPaths = record.piecesMetroBusPaths ?? []
+    const justificatifsPassagersPaths = record.justificatifsPassagersPaths ?? []
 
     const filePaths: [string, string][] = [
         [ribPath, "rib"],
@@ -96,7 +100,7 @@ export async function downloadRemboursementFolderAction(
         }
     }
 
-    const pdf = await tryCatch(generateRemboursementPdfFromRecord(record.value))
+    const pdf = await tryCatch(generateRemboursementPdfFromRecord(record))
     if (!pdf.success) {
         captureActionError(pdf.error)
         return {

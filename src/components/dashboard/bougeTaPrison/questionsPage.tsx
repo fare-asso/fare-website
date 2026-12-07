@@ -9,7 +9,7 @@ import {
     CardHeader,
     CardTitle
 } from "@/components/ui/card"
-import type { BTPTutorQuestion } from "@/generated/prisma/client"
+import type { BTPTutorQuestion } from "@/db/schema"
 
 import ActiveQuestions from "./activeQuestions"
 import ArchivedQuestions from "./archivedQuestions"

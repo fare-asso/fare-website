@@ -1,8 +1,10 @@
 import { randomBytes } from "node:crypto"
 
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { user } from "@/db/schema/user"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -13,11 +15,11 @@ export async function generateBagadCalendarTokenAction(
     _input: undefined,
     context?: ActionAPIContext
 ): Promise<ActionResult<string>> {
-    const user = await getUserWithPermissions(context)
-    if (!user) {
+    const currentUser = await getUserWithPermissions(context)
+    if (!currentUser) {
         return { success: false, error: "Authentification requise" }
     }
-    if (!hasPermission(user, "access:bagad-asso")) {
+    if (!hasPermission(currentUser, "access:bagad-asso")) {
         return {
             success: false,
             error: "Vous n'avez pas la permission d'effectuer cette opération"
@@ -27,10 +29,10 @@ export async function generateBagadCalendarTokenAction(
     const token = randomBytes(32).toString("base64url")
 
     const result = await tryCatch(
-        prisma.user.update({
-            where: { id: user.id },
-            data: { calendarToken: token }
-        })
+        db
+            .update(user)
+            .set({ calendarToken: token })
+            .where(eq(user.id, currentUser.id))
     )
     if (!result.success) {
         captureActionError(result.error)
@@ -44,11 +46,11 @@ export async function revokeBagadCalendarTokenAction(
     _input: undefined,
     context?: ActionAPIContext
 ): Promise<ActionResult> {
-    const user = await getUserWithPermissions(context)
-    if (!user) {
+    const currentUser = await getUserWithPermissions(context)
+    if (!currentUser) {
         return { success: false, error: "Authentification requise" }
     }
-    if (!hasPermission(user, "access:bagad-asso")) {
+    if (!hasPermission(currentUser, "access:bagad-asso")) {
         return {
             success: false,
             error: "Vous n'avez pas la permission d'effectuer cette opération"
@@ -56,10 +58,10 @@ export async function revokeBagadCalendarTokenAction(
     }
 
     const result = await tryCatch(
-        prisma.user.update({
-            where: { id: user.id },
-            data: { calendarToken: null }
-        })
+        db
+            .update(user)
+            .set({ calendarToken: null })
+            .where(eq(user.id, currentUser.id))
     )
     if (!result.success) {
         captureActionError(result.error)

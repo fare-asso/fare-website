@@ -1,50 +1,38 @@
 ---
 import EventCard from "@/components/public/events/eventCard"
-import prisma from "@/helpers/db"
+import { db } from "@/db"
 import { StorageUtils } from "@/helpers/supabase/storageUtils"
 import Public from "@/layouts/Public.astro"
 
 const storage = new StorageUtils()
 const now = new Date()
 
-const eventInclude = {
+const eventCategoryWith = {
     category: {
-        select: {
-            name: true
-        }
+        columns: { name: true }
     }
 } as const
 
-const currentEvents = await prisma.event.findMany({
+const currentEvents = await db.query.event.findMany({
     where: {
-        AND: {
-            startTime: {
-                lte: now
-            },
-            endTime: {
-                gte: now
-            }
-        }
+        startTime: { lte: now },
+        endTime: { gte: now }
     },
-    include: eventInclude
+    with: eventCategoryWith
 })
 
-const soonEvents = await prisma.event.findMany({
+const soonEvents = await db.query.event.findMany({
     where: {
-        startTime: {
-            gt: now
-        }
+        startTime: { gt: now }
     },
-    include: eventInclude
+    with: eventCategoryWith
 })
 
-const archivedEvents = await prisma.event.findMany({
+const archivedEvents = await db.query.event.findMany({
     where: {
-        endTime: {
-            lt: now
-        }
+        endTime: { lt: now }
     },
-    include: eventInclude
+    with: eventCategoryWith
 })
 
 const imageUrl = (image: string): string =>

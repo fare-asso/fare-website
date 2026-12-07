@@ -1,7 +1,7 @@
 import { type } from "arktype"
 import type { ActionAPIContext } from "astro:actions"
 
-import prisma from "@/helpers/db"
+import { saveAssistanceConfig } from "@/helpers/assistanceConfig"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -36,34 +36,9 @@ export async function updateAssistanceConfig(
         return { success: false, error: data.summary }
     }
 
-    const existingResult = await tryCatch(prisma.assistanceConfig.findFirst())
-    if (!existingResult.success) {
-        captureActionError(existingResult.error)
-        return {
-            success: false,
-            error: "Échec de l'enregistrement de la configuration."
-        }
-    }
-    const existing = existingResult.value
-
-    const upserted = existing
-        ? await tryCatch(
-              prisma.assistanceConfig.update({
-                  where: { id: existing.id },
-                  data: {
-                      recipientEmail: data.recipientEmail,
-                      delay: data.delay
-                  }
-              })
-          )
-        : await tryCatch(
-              prisma.assistanceConfig.create({
-                  data: {
-                      recipientEmail: data.recipientEmail,
-                      delay: data.delay
-                  }
-              })
-          )
+    // The advisory lock inside `saveAssistanceConfig` serializes concurrent
+    // first writes, so two parallel requests can never create two rows.
+    const upserted = await tryCatch(saveAssistanceConfig(data))
     if (!upserted.success) {
         captureActionError(upserted.error)
         return {

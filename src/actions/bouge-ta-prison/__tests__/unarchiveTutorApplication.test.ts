@@ -1,17 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
     update: vi.fn(),
+    set: vi.fn(),
     getUser: vi.fn(),
     captureActionError: vi.fn()
 }))
 
-vi.mock("@/helpers/db", () =>
-    dbModule({ bTPTutorApplication: { update: h.update } })
-)
+vi.mock("@/db", () => dbModule({ update: h.update }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({ getUserWithPermissions: h.getUser })
 )
@@ -21,7 +25,8 @@ import { unarchiveTutorApplication } from "../unarchiveTutorApplication"
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["access:btp"]))
-    h.update.mockResolvedValue({ id: 1 })
+    h.update.mockImplementation(() => ({ set: h.set }))
+    h.set.mockImplementation(() => chain({}))
 })
 
 describe("unarchiveTutorApplication", () => {
@@ -45,14 +50,20 @@ describe("unarchiveTutorApplication", () => {
     it("unarchives the application and revalidates", async () => {
         const res = await unarchiveTutorApplication(4)
         expect(res).toEqual({ success: true })
-        expect(h.update).toHaveBeenCalledWith({
-            where: { id: 4 },
-            data: { archived: null }
-        })
+        expect(h.update).toHaveBeenCalledOnce()
+        expect(h.set).toHaveBeenCalledWith({ archived: null })
     })
 
     it("captures and returns an error when the update throws", async () => {
-        h.update.mockRejectedValue(new Error("db down"))
+        h.update.mockImplementationOnce(() => ({
+            set: () => {
+                const c = chain({})
+                c.where.mockReturnValueOnce(
+                    Promise.reject(new Error("db down"))
+                )
+                return c
+            }
+        }))
         expect(await unarchiveTutorApplication(4)).toEqual({
             success: false,
             error: "Echec du désarchivage de la candidature"

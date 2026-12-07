@@ -17,7 +17,7 @@ vi.mock("astro:actions", () => ({
     },
     isInputError: () => false
 }))
-// Stub the edit button to avoid pulling its server action (and prisma) into
+// Stub the edit button to avoid pulling its server action  into
 // the browser bundle, keeping rendering deterministic.
 vi.mock("@/components/dashboard/members/editMemberButton", () => ({
     default: () => null

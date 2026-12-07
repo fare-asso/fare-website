@@ -3,7 +3,7 @@ import type {
     BagadAssoEquipment,
     BagadAssoTicket,
     BagadAssoTicketEquipment
-} from "@/generated/prisma/client"
+} from "@/db/schema"
 import type { TicketWithEquipment } from "@/helpers/bagadAsso/ticketEquipment"
 import type { TBagadAssoSuggestion } from "@/schemas/bagadAsso"
 import type { TAddEquipment, TEditEquipment } from "@/schemas/bagadEquipment"

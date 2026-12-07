@@ -15,7 +15,7 @@ import {
     FaLinkedin
 } from "react-icons/fa6"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
 import Public from "@/layouts/Public.astro"
 import { captureActionError } from "@/lib/sentry"
 import { tryCatch } from "@/lib/utils"
@@ -64,8 +64,8 @@ function getLinkIcon(url: string): LucideIcon {
 }
 
 const result = await tryCatch(
-    prisma.linkCategory.findMany({
-        include: {
+    db.query.linkCategory.findMany({
+        with: {
             liens: {
                 orderBy: { order: "asc" }
             }

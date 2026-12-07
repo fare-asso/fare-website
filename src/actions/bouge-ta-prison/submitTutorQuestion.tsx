@@ -3,8 +3,9 @@ import { render } from "react-email"
 import { isDevelopment } from "std-env"
 
 import { BtpContact } from "@/../emails/btp-contact"
+import { db } from "@/db"
+import { btpTutorQuestion } from "@/db/schema/btpTutorQuestion"
 import { verifyCaptcha } from "@/helpers/captcha/verify"
-import prisma from "@/helpers/db"
 import { sendEmail } from "@/helpers/email"
 import type { ActionResult } from "@/lib/action"
 import { captureActionError } from "@/lib/sentry"
@@ -46,16 +47,17 @@ export async function submitTutorQuestion(
 
     // Insert the data into the database
     const created = await tryCatch(
-        prisma.bTPTutorQuestion.create({
-            data: {
+        db
+            .insert(btpTutorQuestion)
+            .values({
                 firstName: parsedData.firstName,
                 lastName: parsedData.lastName,
                 email: parsedData.email,
                 major: parsedData.major,
                 studyYear: parsedData.studyYear,
                 question: parsedData.message
-            }
-        })
+            })
+            .returning()
     )
     if (!created.success) {
         captureActionError(created.error)
@@ -64,7 +66,7 @@ export async function submitTutorQuestion(
             error: "Echec de l'enregistrement de la question. Veuillez réessayer."
         }
     }
-    const createdQuestion = created.value
+    const [createdQuestion] = created.value
 
     // Email is best-effort: the question has already been persisted.
     // sendEmail reports its own failures to Sentry.

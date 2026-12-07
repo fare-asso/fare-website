@@ -1,6 +1,8 @@
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db, type DbTx } from "@/db"
+import { member } from "@/db/schema/member"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -30,14 +32,15 @@ export async function updateMemberOrderAction(
 
     // Update all members' order in a transaction
     const result = await tryCatch(
-        prisma.$transaction(
-            memberOrder.map((item) =>
-                prisma.member.update({
-                    where: { id: item.id },
-                    data: { order: item.order }
-                })
-            )
-        )
+        db.transaction(async (tx: DbTx) => {
+            for (const item of memberOrder) {
+                // oxlint-disable-next-line no-await-in-loop -- sequential order updates are intentional
+                await tx
+                    .update(member)
+                    .set({ order: item.order })
+                    .where(eq(member.id, item.id))
+            }
+        })
     )
     if (!result.success) {
         captureActionError(result.error)

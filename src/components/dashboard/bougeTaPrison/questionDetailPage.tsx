@@ -18,7 +18,7 @@ import {
     CardTitle
 } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
-import type { BTPTutorQuestion } from "@/generated/prisma/client"
+import type { BTPTutorQuestion } from "@/db/schema"
 
 import QuestionActions from "./questionActions"
 

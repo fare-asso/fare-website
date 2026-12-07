@@ -1,19 +1,19 @@
 ---
+import { asc, isNotNull } from "drizzle-orm"
+
 import ReseauMap from "@/components/public/associations/map/reseauMap.astro"
 import { buttonVariants } from "@/components/ui/button"
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { association } from "@/db/schema"
 import { StorageUtils } from "@/helpers/supabase/storageUtils"
 import Public from "@/layouts/Public.astro"
 import { cn } from "@/lib/utils"
 
-const assos = await prisma.association.findMany({
-    where: {
-        approved: { not: null }
-    },
-    orderBy: {
-        name: "asc"
-    }
-})
+const assos = await db
+    .select()
+    .from(association)
+    .where(isNotNull(association.approved))
+    .orderBy(asc(association.name))
 
 const storage = new StorageUtils().from("association-pictures")
 const associations = assos.map((asso) => ({

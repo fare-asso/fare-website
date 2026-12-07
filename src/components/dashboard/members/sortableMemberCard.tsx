@@ -7,7 +7,7 @@ import type { MouseEvent } from "react"
 import { MdDelete, MdDragIndicator } from "react-icons/md"
 
 import { Button } from "@/components/ui/button"
-import type { Member } from "@/generated/prisma/client"
+import type { Member } from "@/db/schema"
 
 import EditMemberButton from "./editMemberButton"
 

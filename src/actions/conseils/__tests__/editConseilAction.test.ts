@@ -2,21 +2,22 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { validEditConseil } from "@/test/factories/conseils"
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
     getUser: vi.fn(),
-    findInstance: vi.fn(),
-    updateConseil: vi.fn(),
+    select: vi.fn(),
+    update: vi.fn(),
+    setConseil: vi.fn(),
     captureActionError: vi.fn()
 }))
 
-vi.mock("@/helpers/db", () =>
-    dbModule({
-        instance: { findUnique: h.findInstance },
-        conseil: { update: h.updateConseil }
-    })
-)
+vi.mock("@/db", () => dbModule({ select: h.select, update: h.update }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({ getUserWithPermissions: h.getUser })
 )
@@ -26,8 +27,9 @@ import { editConseilAction } from "../editConseilAction"
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["edit:instance"]))
-    h.findInstance.mockResolvedValue({ id: 1 })
-    h.updateConseil.mockResolvedValue({ id: 1 })
+    h.select.mockImplementation(() => ({ from: () => chain([{ id: 1 }]) }))
+    h.update.mockImplementation(() => ({ set: h.setConseil }))
+    h.setConseil.mockImplementation(() => chain({}))
 })
 
 describe("editConseilAction", () => {
@@ -37,7 +39,7 @@ describe("editConseilAction", () => {
             success: false,
             error: "Authentification requise"
         })
-        expect(h.updateConseil).not.toHaveBeenCalled()
+        expect(h.setConseil).not.toHaveBeenCalled()
     })
 
     it("is gated on the edit:instance permission (reused for conseils)", async () => {
@@ -45,7 +47,7 @@ describe("editConseilAction", () => {
         const res = await editConseilAction(validEditConseil())
         if (res.success) throw new Error("expected failure")
         expect(res.error).toMatch(/permission/)
-        expect(h.updateConseil).not.toHaveBeenCalled()
+        expect(h.setConseil).not.toHaveBeenCalled()
     })
 
     it("rejects an invalid payload", async () => {
@@ -54,18 +56,20 @@ describe("editConseilAction", () => {
             success: false,
             error: "Un ou plusieurs champs sont invalides."
         })
-        expect(h.updateConseil).not.toHaveBeenCalled()
+        expect(h.setConseil).not.toHaveBeenCalled()
     })
 
     it("returns an error when the instance is not found", async () => {
-        h.findInstance.mockResolvedValue(null)
+        h.select.mockImplementation(() => ({ from: () => chain([]) }))
         const res = await editConseilAction(validEditConseil())
         expect(res).toEqual({ success: false, error: "Instance introuvable." })
-        expect(h.updateConseil).not.toHaveBeenCalled()
+        expect(h.setConseil).not.toHaveBeenCalled()
     })
 
     it("captures and fails when the update throws", async () => {
-        h.updateConseil.mockRejectedValue(new Error("db down"))
+        h.setConseil.mockImplementationOnce(() => ({
+            where: () => Promise.reject(new Error("db down"))
+        }))
         const res = await editConseilAction(validEditConseil())
         expect(res.success).toBe(false)
         expect(h.captureActionError).toHaveBeenCalledOnce()
@@ -74,9 +78,10 @@ describe("editConseilAction", () => {
     it("updates the conseil on the happy path", async () => {
         const res = await editConseilAction(validEditConseil())
         expect(res).toEqual({ success: true })
-        expect(h.updateConseil).toHaveBeenCalledWith({
-            where: { id: 1 },
-            data: { name: "Bureau", description: null, instanceId: 1 }
+        expect(h.setConseil).toHaveBeenCalledWith({
+            name: "Bureau",
+            description: null,
+            instanceId: 1
         })
     })
 })

@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
 import { StorageUtils } from "@/helpers/supabase/storageUtils"
 
 export const GET: APIRoute = async ({ request, locals }) => {
@@ -8,11 +8,10 @@ export const GET: APIRoute = async ({ request, locals }) => {
     const id = searchParams.get("id")
     locals.log.set({ eventId: id })
 
-    const event = await prisma.event.findUnique({
-        where: {
-            id: Number(id)
-        }
-    })
+    const event =
+        (await db.query.event.findFirst({
+            where: { id: Number(id) }
+        })) ?? null
 
     if (event == null) {
         locals.log.set({ found: false })

@@ -11,9 +11,9 @@ A modern Astro (SSR) full-stack application for Fédération des Associations du
 - Contact forms with CAPTCHA protection
 - Email notifications and rich-text content editing
 
-**Tech Stack:** pnpm, Astro 7 (SSR via `@astrojs/node` standalone), React 19 (islands), TypeScript, Tailwind CSS v4, Shadcn/ui, Prisma 7 (`@prisma/adapter-pg`), Supabase (Auth + Storage), Nodemailer, react-email, TanStack Query/Form/Table.
+**Tech Stack:** pnpm, Astro 7 (SSR via `@astrojs/node` standalone), React 19 (islands), TypeScript, Tailwind CSS v4, Shadcn/ui, Drizzle ORM v1 (`drizzle-orm` + `drizzle-kit`, `pg`), Supabase (Auth + Storage), Nodemailer, react-email, TanStack Query/Form/Table.
 
-**Architecture in one paragraph:** Pages and layouts are `.astro` files rendered on-demand (SSR) that read data directly from Prisma in their frontmatter. Interactive UI is shipped as React **islands** (`client:*`). Mutations and read-for-refetch go through **Astro Actions** (`src/actions/`, called via `astro:actions`). Auth is Supabase (server-side only, cookie SSR); the DB is Prisma over Postgres via a driver adapter. There is **no browser Supabase client** — all Supabase SDK/auth/DB access is server-side.
+**Architecture in one paragraph:** Pages and layouts are `.astro` files rendered on-demand (SSR) that read data directly from the Drizzle client in their frontmatter. Interactive UI is shipped as React **islands** (`client:*`). Mutations and read-for-refetch go through **Astro Actions** (`src/actions/`, called via `astro:actions`). Auth is Supabase (server-side only, cookie SSR); the DB is Drizzle ORM over Postgres via `node-postgres` (`src/db/index.ts` — import `{ db }`, plus the `Db`/`DbTx`/`DbClient` types). There is **no browser Supabase client** — all Supabase SDK/auth/DB access is server-side.
 
 ---
 
@@ -25,13 +25,16 @@ upm run dev               # Astro dev server (+ nothing else)
 upm run email:dev         # react-email preview server
 upm run build             # Production build (astro build)
 upm run start             # Run the built server: node ./dist/server/entry.mjs
-upm run check:types       # tsgo --noEmit && astro check
+upm run check:types       # tsc --noEmit --runExternalCode
 upm run lint              # oxlint --fix
 upm run check:lint        # oxlint (CI mode, no fixes)
 upm run format            # oxfmt
 upm run check:format      # oxfmt --check
 upm run knip              # Find unused code/dependencies
 upm test                  # node + browser test suites
+upm run db:generate       # drizzle-kit generate — SQL migration from schema edits
+upm run db:migrate        # drizzle-kit migrate — apply pending migrations
+upm run db:seed           # node ./src/db/seed.ts — upsert canonical permissions
 ```
 
 Always use `upm`, never `npm`.
@@ -47,7 +50,7 @@ Always use `upm`, never `npm`.
 
 ### Type Safety
 
-- **TypeScript strict mode** is enforced (`tsgo` for `.ts/.tsx`, `astro check` for `.astro`).
+- **TypeScript strict mode** is enforced via `tsc --noEmit --runExternalCode` (the TypeScript 7 native port; `.astro` files are checked through the `@astrojs/ts-content-mapper`).
 - All functions must have return type annotations.
 - No `any` types; use `unknown` + type guards only when unavoidable.
 - Runtime validation with **arktype**.
@@ -100,7 +103,14 @@ src/
 │   ├── dashboard/         # Admin dashboard routes
 │   ├── api/               # Endpoints (export const GET/POST)
 │   ├── login/             # Auth (OAuth init + callback)
-│   └── *.astro            # Public pages (frontmatter reads Prisma directly)
+│   └── *.astro            # Public pages (frontmatter queries Drizzle directly)
+├── db/                    # Drizzle ORM layer
+│   ├── index.ts           # `db` client singleton (pooled URL) + Db/DbTx/DbClient types
+│   ├── schema/            # One .ts file per table (+ index.ts barrel re-exporting)
+│   ├── relations.ts       # App-level relations for db.query.*
+│   ├── permissions.ts     # Canonical permission list + `type Permission`
+│   ├── seed.ts            # Permission seeder (Node, run via `upm run db:seed`)
+│   └── loadUrl.ts         # .env/process.env fallback for CLI tools
 ├── layouts/               # Base / Public / Dashboard / Login .astro layouts
 ├── actions/               # Astro Actions (mutations + read-for-refetch)
 │   ├── index.ts           # Action registry: `export const server = {...}`
@@ -109,30 +119,31 @@ src/
 │   ├── ui/                # Shadcn/ui primitives
 │   ├── dashboard/         # Dashboard islands
 │   └── public/, captcha/  # Feature components
-├── helpers/               # supabase/ (astro client, storage), db.ts, email.ts, permissions.ts, storage.ts
+├── helpers/               # supabase/ (astro client, storage), email.ts, permissions.ts, storage.ts
 ├── hooks/                 # Custom React hooks (e.g. useSearchParam)
 ├── lib/                   # action.ts (ActionResult, instrumentAction), sentry.ts, utils.ts (tryCatch), formPayload.ts, queryClient.ts
 ├── schemas/               # Zod/arktype input schemas (+ __tests__)
 ├── assets/                # Local images (optimized by <Image>)
-├── generated/prisma/      # Generated Prisma client (do not edit)
 ├── middleware.ts          # onRequest: Supabase auth + PBAC gate for /dashboard
 ├── env-schema.ts          # arktype EnvSchema
 └── env.ts                 # Validated `env` (arkenv createEnv)
 
 emails/                    # react-email templates (repo root, not src/)
+drizzle/                   # Drizzle migrations (baseline + snapshot per folder)
+migrations/                # Pre-Drizzle (Prisma) migration history — archive only
 ```
 
 ---
 
 ## Database & Migrations
 
-- **Schema:** edit `schema.prisma`. Prisma **7** with the **`@prisma/adapter-pg`** driver adapter — the client is built as `new PrismaClient({ adapter: new PrismaPg({...}) })` (`src/helpers/db.ts`).
-- **Generated client** lives in `src/generated/prisma` (custom output, bundled into `dist`) — never edit it.
-- **Never hand-edit migration files** — use the Prisma CLI.
-- **Local dev:** `upm prisma migrate dev --name your_migration`.
-- **Production:** migrations run at **build time** in the Docker builder (`prisma migrate deploy && prisma db seed`), against `SUPABASE_POSTGRES_PRISMA_DIRECT_URL`. The runtime container does **not** run migrations (no prisma CLI shipped) — it only queries via the pooled `SUPABASE_POSTGRES_PRISMA_URL`.
-- `prisma db seed` (`prisma/seed.ts`) makes the codebase the source of truth for permissions (upserts the canonical set, prunes removed ones).
-- Config is in `prisma.config.ts`. After schema changes run `upm run check:types`.
+- **Schema:** edit `src/db/schema/<table>.ts` (one file per table, re-exported by `index.ts`). No generated client — the table objects and row types (`$inferSelect`/`$inferInsert`) are the source of truth.
+- **Migrations:** never hand-edit files under `drizzle/` — use `drizzle-kit`. Local dev: edit the schema, then `upm run db:generate` (write SQL migration from the diff) and `upm run db:migrate` (apply).
+- **Baseline:** the dev/prod databases were baselined from the pulled schema (`drizzle/20261130172640_motionless_pride`) — applied-state is tracked in `drizzle.__drizzle_migrations`. The old Prisma history lives in `migrations/` (archive only, never executed).
+- **Local dev:** `upm run db:generate && upm run db:migrate`.
+- **Production:** migrations run at **build time** in the Docker builder (`drizzle-kit migrate && node ./src/db/seed.ts`), against `SUPABASE_POSTGRES_PRISMA_DIRECT_URL`. The runtime container does **not** run migrations — it only queries via the pooled `SUPABASE_POSTGRES_PRISMA_URL`.
+- `src/db/seed.ts` (run via `upm run db:seed` — executed directly by Node, no jiti) makes the codebase the source of truth for permissions (upserts the canonical set from `src/db/permissions.ts`, prunes removed ones). Node's type stripping requires explicit `.ts` specifiers, so keep the seed's relative imports — and everything they pull in (e.g. `schema/userPermission.ts`) — extension-qualified.
+- Config is in `drizzle.config.ts` (direct URL for migrations, `public` schema only, `_prisma_migrations` excluded). After schema changes run `upm run check:types`.
 - **Roles:** only `ADMIN` is used for authorization (the `MEMBER`/`ASSO_OWNER` roles and the Espace-Asso portal were removed). Authorization is permission-based (see below).
 
 ---
@@ -154,6 +165,7 @@ Granular permission checks, **never** role checks.
 ```typescript
 import type { ActionAPIContext } from "astro:actions"
 
+import { db } from "@/db"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -185,14 +197,19 @@ export async function someAction(
 
 **Schema:**
 
-```prisma
-model User { permissions UserPermission[] }
-model Permission {
-  name String @unique  // "create:member", "access:presse"
-  title String
-  category String
-  description String?
-}
+```typescript
+// src/db/schema/permission.ts — permission names are PBAC's source of truth
+export const permission = pgTable.withRLS(
+    "Permission",
+    {
+        id: serial().primaryKey(),
+        name: text().notNull(), // "create:member", "access:presse"
+        title: text().default("Permission").notNull(),
+        category: text().default("").notNull(),
+        description: text()
+    },
+    (table) => [uniqueIndex("Permission_name_key").on(table.name)]
+)
 ```
 
 ### Environment Variables
@@ -218,12 +235,13 @@ model Permission {
 
 Actions live in `src/actions/<domain>/` and are registered in `src/actions/index.ts`. **Each action is an exported `async function`** taking `(input, context?: ActionAPIContext)`. The registry helpers (`jsonAction`, `formAction`, `filePayloadAction`) automatically wrap each registered action with `instrumentAction()` (adds a Sentry span + evlog metadata) into `export const server = {…}`, which Astro exposes as `actions` to callers.
 
+````typescript
 ```typescript
 // src/actions/items/createItemAction.tsx
 import { type } from "arktype"
 import type { ActionAPIContext } from "astro:actions"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -252,15 +270,19 @@ export async function createItemAction(
     }
 
     // 3. Risky IO via tryCatch — capture on failure, return a French error
-    const item = await tryCatch(prisma.item.create({ data }))
+    const [item] = await tryCatch(
+        db.insert(items)
+            .values({ name: data.name })
+            .returning()
+    )
     if (!item.success) {
         captureActionError(item.error)
         return { success: false, error: "Echec de la création de l'élément" }
     }
 
-    return { success: true, value: item.value }
+    return { success: true, value: item.value[0] }
 }
-```
+````
 
 Register it in `src/actions/index.ts`:
 
@@ -308,7 +330,7 @@ if (error || !data.success) {
 
 ### Pages & Data
 
-- Page frontmatter does the SSR data reads (Prisma) and computes metadata (`<title>/<meta>`). `Astro.redirect()` / `Astro.rewrite("/404")` replace `redirect()`/`notFound()`.
+- Page frontmatter does the SSR data reads (Drizzle) and computes metadata (`<title>/<meta>`). `Astro.redirect()` / `Astro.rewrite("/404")` replace `redirect()`/`notFound()`.
 - Links are `<a href>`; fonts use the Astro Fonts API (`<Font>` in the base layout).
 
 ### Form Handling
@@ -366,14 +388,14 @@ await sendEmail({ to: "…", subject: "…", html: "…" })
 
 ### Type Safety / Env
 
-- ❌ No `any`. ⚠️ Prisma types auto-generate from `schema.prisma` (`prisma generate`).
+- ❌ No `any`. ⚠️ Drizzle row types come from the schema files (`$inferSelect`/`$inferInsert` exported next to each table). jsonb columns are `unknown` — narrow with type guards.
 - ⚠️ Read env via `@/env`, not `process.env`. `PUBLIC_` = client-baked; anything else is server-only/runtime.
 
 ### Database
 
 - ❌ Never hand-edit migrations. ⚠️ Migrations run at **build**, not container start.
 - ⚠️ Migrations use `..._DIRECT_URL`; runtime queries use the pooled `..._PRISMA_URL`.
-- ⚠️ Check `@relation(onDelete: Cascade)` before deleting parents.
+- ⚠️ Check `foreignKey(...).onDelete("cascade")` in the schema before deleting parents.
 
 ### Forms & Input
 
@@ -427,7 +449,7 @@ Also rely on `upm run check:types`, `upm run check:lint`, and manual `upm run de
 
 ```bash
 upm exec astro sync      # generate astro:* types
-upm run check:types      # tsgo + astro check
+upm run check:types      # tsc --noEmit --runExternalCode
 upm run check:lint       # oxlint
 upm run check:format     # oxfmt --check
 upm run knip             # unused code/deps
@@ -451,7 +473,7 @@ upm run build            # production build
 
 **On every push/PR (`.github/workflows/checks.yaml`):**
 
-1. `quality` job (with a dummy `env:` block so arkenv validation passes): `prisma generate` → `astro sync` → `check:lint` → `check:types` → `check:format` → `knip`.
+1. `quality` job (with a dummy `env:` block so arkenv validation passes): `astro sync` → `check:lint` → `check:types` → `check:format` → `knip`.
 2. `test` job: `test:node`, then install Playwright Chromium and `test:browser`.
 
 Both must be green to merge.
@@ -460,7 +482,7 @@ Both must be green to merge.
 
 **Deployment (Docker, multi-stage):**
 
-- Builder: `upm install --frozen-lockfile` → `prisma generate` → `prisma migrate deploy && prisma db seed && astro build` → `upm prune --prod`.
+- Builder: `upm install --frozen-lockfile` → `drizzle-kit migrate && node ./src/db/seed.ts && astro build` → `upm prune --prod`.
 - `PUBLIC_*` are build `ARG`s (baked). Non-baked server vars get **mock `="build"` values** in the builder so arkenv validation passes; real values are injected at **runtime**. Only `SUPABASE_POSTGRES_PRISMA_DIRECT_URL` (migrate/seed) and `SENTRY_AUTH_TOKEN` (sourcemaps) are real build secrets (BuildKit secret mounts).
 - Runner copies the **prod-only** `node_modules`, `dist`, `public`, `package.json` and runs `node ./dist/server/entry.mjs`.
 
@@ -474,7 +496,7 @@ Both must be green to merge.
 | `upm run build`       | Production build                                  |
 | `upm run start`       | Run built server (`node ./dist/server/entry.mjs`) |
 | `upm exec astro sync` | Generate `astro:*` types                          |
-| `upm run check:types` | `tsgo --noEmit && astro check`                    |
+| `upm run check:types` | `tsc --noEmit --runExternalCode`                  |
 | `upm run lint`        | Fix lint issues (oxlint)                          |
 | `upm run format`      | Format (oxfmt)                                    |
 | `upm run knip`        | Find unused code                                  |
@@ -486,7 +508,7 @@ Both must be green to merge.
 
 If something is unclear, check:
 
-- `schema.prisma` for database structure
+- `src/db/schema/**` for database structure
 - `src/actions/index.ts` + `src/actions/**` for action examples
 - `src/components/ui/` for available Shadcn components
 - `astro.config.ts` for build/integration configuration

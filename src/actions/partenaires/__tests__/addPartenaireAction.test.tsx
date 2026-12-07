@@ -3,10 +3,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { imageFile } from "@/test/factories/files"
 import { validAddPartenaire } from "@/test/factories/partenaires"
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
-    create: vi.fn(),
+    insert: vi.fn(),
+    values: vi.fn(),
     getUser: vi.fn(),
     upload: vi.fn(),
     remove: vi.fn(),
@@ -16,7 +22,7 @@ const from = vi.hoisted(() =>
     vi.fn(() => ({ upload: h.upload, remove: h.remove }))
 )
 
-vi.mock("@/helpers/db", () => dbModule({ partenaire: { create: h.create } }))
+vi.mock("@/db", () => dbModule({ insert: h.insert }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({
         storage: { from },
@@ -33,12 +39,8 @@ beforeEach(() => {
         data: { path: "uuid-logo.png" },
         error: null
     })
-    h.create.mockResolvedValue({
-        id: 1,
-        name: "ACME",
-        description: "ok",
-        logoPath: "uuid-logo.png"
-    })
+    h.insert.mockImplementation(() => ({ values: h.values }))
+    h.values.mockImplementation(() => chain([{}]))
     h.remove.mockResolvedValue({ error: null })
 })
 
@@ -51,7 +53,7 @@ describe("addPartenaireAction", () => {
             error: "Authentification requise"
         })
         expect(h.upload).not.toHaveBeenCalled()
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("requires the create:partner permission", async () => {
@@ -60,7 +62,7 @@ describe("addPartenaireAction", () => {
         expect(res.success).toBe(false)
         if (!res.success) expect(res.error).toMatch(/permission/)
         expect(h.upload).not.toHaveBeenCalled()
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("rejects an invalid payload (empty name)", async () => {
@@ -70,7 +72,7 @@ describe("addPartenaireAction", () => {
             error: "Un ou plusieurs champs sont invalides."
         })
         expect(h.upload).not.toHaveBeenCalled()
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("rejects a non-image logo", async () => {
@@ -96,7 +98,7 @@ describe("addPartenaireAction", () => {
             error: "Échec de l'upload du logo."
         })
         expect(h.captureActionError).toHaveBeenCalledOnce()
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("returns an error when the upload resolves with a supabase error", async () => {
@@ -110,7 +112,7 @@ describe("addPartenaireAction", () => {
             error: "Échec de l'upload du logo."
         })
         expect(h.captureActionError).toHaveBeenCalledOnce()
-        expect(h.create).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("removes the uploaded logo when the db insert throws", async () => {
@@ -118,7 +120,9 @@ describe("addPartenaireAction", () => {
             data: { path: "uuid-logo.png" },
             error: null
         })
-        h.create.mockRejectedValue(new Error("db down"))
+        h.values.mockImplementationOnce(() =>
+            Promise.reject(new Error("db down"))
+        )
         const res = await addPartenaireAction(validAddPartenaire())
         expect(res).toEqual({
             success: false,
@@ -146,12 +150,10 @@ describe("addPartenaireAction", () => {
         expect(uploadName).toMatch(/\.png$/)
         expect(uploadFile).toBe(input.logo)
         expect(uploadOpts).toEqual({ contentType: input.logo.type })
-        expect(h.create).toHaveBeenCalledWith({
-            data: {
-                name: "ACME",
-                description: "Description du partenaire.",
-                logoPath: "uuid-logo.png"
-            }
+        expect(h.values).toHaveBeenCalledWith({
+            name: "ACME",
+            description: "Description du partenaire.",
+            logoPath: "uuid-logo.png"
         })
         expect(h.captureActionError).not.toHaveBeenCalled()
     })

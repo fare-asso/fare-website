@@ -1,7 +1,8 @@
 import type { ActionAPIContext } from "astro:actions"
+import { asc } from "drizzle-orm"
 
-import type { Partenaire } from "@/generated/prisma/client"
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { partenaire, type Partenaire } from "@/db/schema/partenaire"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import { StorageUtils } from "@/helpers/supabase/storageUtils"
@@ -17,7 +18,7 @@ export type PartenaireWithLogo = {
 export async function fetchPartenaires(): Promise<PartenaireWithLogo[] | null> {
     const storage = new StorageUtils()
     const partenaires = await tryCatch(
-        prisma.partenaire.findMany({ orderBy: { name: "asc" } })
+        db.select().from(partenaire).orderBy(asc(partenaire.name))
     )
     if (!partenaires.success) {
         captureActionError(partenaires.error)

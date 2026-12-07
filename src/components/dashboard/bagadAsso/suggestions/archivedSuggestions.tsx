@@ -1,4 +1,4 @@
-import type { BagadAssoSuggestion } from "@/generated/prisma/client"
+import type { BagadAssoSuggestion } from "@/db/schema"
 
 import SuggestionList from "./suggestionList"
 

@@ -1,7 +1,10 @@
 import { type } from "arktype"
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { conseil } from "@/db/schema/conseil"
+import { elu } from "@/db/schema/elu"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -30,33 +33,35 @@ export async function editEluAction(
         }
     }
 
-    const conseil = await tryCatch(
-        prisma.conseil.findUnique({
-            where: { id: data.conseilId },
-            select: { id: true }
-        })
+    const conseilResult = await tryCatch(
+        db
+            .select({ id: conseil.id })
+            .from(conseil)
+            .where(eq(conseil.id, data.conseilId))
+            .limit(1)
     )
-    if (!conseil.success) {
-        captureActionError(conseil.error)
+    if (!conseilResult.success) {
+        captureActionError(conseilResult.error)
         return {
             success: false,
             error: "Échec de la modification de l'élu·e."
         }
     }
-    if (conseil.value === null) {
+    const foundConseil = conseilResult.value[0] ?? null
+    if (foundConseil === null) {
         return { success: false, error: "Conseil introuvable." }
     }
 
     const updated = await tryCatch(
-        prisma.elu.update({
-            where: { id: data.id },
-            data: {
+        db
+            .update(elu)
+            .set({
                 name: data.name,
                 position: data.position,
                 description: data.description ?? null,
                 conseilId: data.conseilId
-            }
-        })
+            })
+            .where(eq(elu.id, data.id))
     )
     if (!updated.success) {
         captureActionError(updated.error)

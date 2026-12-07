@@ -19,7 +19,7 @@ import { useOptimistic, useTransition } from "react"
 import { toast } from "sonner"
 
 import SortableLinkCard from "@/components/dashboard/links/sortableLinkCard"
-import type { LinkItem, PresseType } from "@/generated/prisma/client"
+import type { LinkItem, PresseType } from "@/db/schema"
 
 import AddLinkButton from "./addLinkButton"
 

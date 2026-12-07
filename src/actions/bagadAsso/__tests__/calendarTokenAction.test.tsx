@@ -1,15 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
     update: vi.fn(),
+    set: vi.fn(),
+    where: vi.fn(),
     getUser: vi.fn(),
     captureActionError: vi.fn()
 }))
 
-vi.mock("@/helpers/db", () => dbModule({ user: { update: h.update } }))
+vi.mock("@/db", () => dbModule({ update: h.update }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({ getUserWithPermissions: h.getUser })
 )
@@ -22,7 +29,9 @@ import {
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["access:bagad-asso"]))
-    h.update.mockResolvedValue({ id: "user-1" })
+    h.update.mockImplementation(() => ({ set: h.set }))
+    h.set.mockImplementation(() => ({ where: h.where }))
+    h.where.mockImplementation(() => chain({}))
 })
 
 describe("generateBagadCalendarTokenAction", () => {
@@ -47,14 +56,13 @@ describe("generateBagadCalendarTokenAction", () => {
         const res = await generateBagadCalendarTokenAction(undefined)
         if (!res.success) throw new Error("expected success")
         expect(res.value).toMatch(/^[A-Za-z0-9_-]+$/)
-        expect(h.update).toHaveBeenCalledWith({
-            where: { id: "user-1" },
-            data: { calendarToken: res.value }
-        })
+        expect(h.set).toHaveBeenCalledWith({ calendarToken: res.value })
     })
 
     it("captures and returns an error when the update throws", async () => {
-        h.update.mockRejectedValue(new Error("db down"))
+        h.where.mockImplementationOnce(() =>
+            Promise.reject(new Error("db down"))
+        )
         expect(await generateBagadCalendarTokenAction(undefined)).toEqual({
             success: false,
             error: "Echec de la génération du lien"
@@ -77,14 +85,13 @@ describe("revokeBagadCalendarTokenAction", () => {
         expect(await revokeBagadCalendarTokenAction(undefined)).toEqual({
             success: true
         })
-        expect(h.update).toHaveBeenCalledWith({
-            where: { id: "user-1" },
-            data: { calendarToken: null }
-        })
+        expect(h.set).toHaveBeenCalledWith({ calendarToken: null })
     })
 
     it("captures and returns an error when the update throws", async () => {
-        h.update.mockRejectedValue(new Error("db down"))
+        h.where.mockImplementationOnce(() =>
+            Promise.reject(new Error("db down"))
+        )
         expect(await revokeBagadCalendarTokenAction(undefined)).toEqual({
             success: false,
             error: "Echec de la révocation du lien"

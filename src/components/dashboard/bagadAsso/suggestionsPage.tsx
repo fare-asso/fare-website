@@ -9,7 +9,7 @@ import {
     CardHeader,
     CardTitle
 } from "@/components/ui/card"
-import type { BagadAssoSuggestion } from "@/generated/prisma/client"
+import type { BagadAssoSuggestion } from "@/db/schema"
 
 import ActiveSuggestions from "./suggestions/activeSuggestions"
 import ArchivedSuggestions from "./suggestions/archivedSuggestions"

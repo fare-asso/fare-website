@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react"
 
 import LoadingRing from "@/components/dashboard/loadingRing"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import type { BagadAssoEquipment } from "@/generated/prisma/client"
+import type { BagadAssoEquipment } from "@/db/schema"
 
 import EquipmentCard from "./equipmentCard"
 

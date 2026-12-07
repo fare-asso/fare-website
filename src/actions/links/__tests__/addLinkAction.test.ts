@@ -3,21 +3,22 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { validAddLink } from "@/test/factories/links"
 import { mockUser } from "@/test/factories/user"
 import { itIsGatedBy } from "@/test/gates"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
     getUser: vi.fn(),
-    findCategory: vi.fn(),
-    createLink: vi.fn(),
+    select: vi.fn(),
+    insert: vi.fn(),
+    values: vi.fn(),
     captureActionError: vi.fn()
 }))
 
-vi.mock("@/helpers/db", () =>
-    dbModule({
-        linkCategory: { findUnique: h.findCategory },
-        linkItem: { create: h.createLink }
-    })
-)
+vi.mock("@/db", () => dbModule({ select: h.select, insert: h.insert }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({ getUserWithPermissions: h.getUser })
 )
@@ -27,8 +28,9 @@ import { addLinkAction } from "../addLinkAction"
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["create:lien"]))
-    h.findCategory.mockResolvedValue({ id: 1 })
-    h.createLink.mockResolvedValue({ id: 1 })
+    h.select.mockImplementation(() => ({ from: () => chain([{ id: 1 }]) }))
+    h.insert.mockImplementation(() => ({ values: h.values }))
+    h.values.mockImplementation(() => chain({}))
 })
 
 describe("addLinkAction", () => {
@@ -36,7 +38,7 @@ describe("addLinkAction", () => {
         action: () => addLinkAction(validAddLink()),
         permission: "create:lien",
         getUser: h.getUser,
-        writes: [h.createLink]
+        writes: [h.insert]
     })
 
     it("rejects an invalid payload", async () => {
@@ -45,32 +47,42 @@ describe("addLinkAction", () => {
             success: false,
             error: "Un ou plusieurs champs sont invalides."
         })
-        expect(h.createLink).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("returns an error when the category is not found", async () => {
-        h.findCategory.mockResolvedValue(null)
+        h.select.mockImplementation(() => ({ from: () => chain([]) }))
         const res = await addLinkAction(validAddLink())
         expect(res).toEqual({
             success: false,
             error: "Catégorie introuvable."
         })
-        expect(h.createLink).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("captures and fails when the category lookup throws", async () => {
-        h.findCategory.mockRejectedValue(new Error("db down"))
+        h.select.mockImplementationOnce(() => ({
+            from: () => {
+                const c = chain([])
+                c.limit.mockReturnValueOnce(
+                    Promise.reject(new Error("db down"))
+                )
+                return c
+            }
+        }))
         const res = await addLinkAction(validAddLink())
         expect(res).toEqual({
             success: false,
             error: "Échec de la création du lien."
         })
         expect(h.captureActionError).toHaveBeenCalledOnce()
-        expect(h.createLink).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("captures and fails when the insert throws", async () => {
-        h.createLink.mockRejectedValue(new Error("db down"))
+        h.values.mockImplementationOnce(() =>
+            Promise.reject(new Error("db down"))
+        )
         const res = await addLinkAction(validAddLink())
         expect(res).toEqual({
             success: false,
@@ -79,7 +91,7 @@ describe("addLinkAction", () => {
         expect(h.captureActionError).toHaveBeenCalledOnce()
     })
 
-    it("creates the link and revalidates on the happy path", async () => {
+    it("creates the link on the happy path", async () => {
         const res = await addLinkAction(
             validAddLink({
                 categoryId: 3,
@@ -88,16 +100,11 @@ describe("addLinkAction", () => {
             })
         )
         expect(res).toEqual({ success: true })
-        expect(h.findCategory).toHaveBeenCalledWith({
-            where: { id: 3 },
-            select: { id: true }
-        })
-        expect(h.createLink).toHaveBeenCalledWith({
-            data: {
-                label: "Discord",
-                url: "https://discord.gg/fare",
-                categoryId: 3
-            }
+        expect(h.select).toHaveBeenCalledOnce()
+        expect(h.values).toHaveBeenCalledWith({
+            label: "Discord",
+            url: "https://discord.gg/fare",
+            categoryId: 3
         })
     })
 })

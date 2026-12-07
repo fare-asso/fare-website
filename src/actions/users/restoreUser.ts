@@ -1,6 +1,8 @@
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { user } from "@/db/schema/user"
 import { hasPermission, hasRole } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import { captureActionError } from "@/lib/sentry"
@@ -22,10 +24,7 @@ export async function restoreUser(userId: string, context?: ActionAPIContext) {
 
     // Restore: clear deletedAt timestamp
     const result = await tryCatch(
-        prisma.user.update({
-            where: { id: userId },
-            data: { deletedAt: null }
-        })
+        db.update(user).set({ deletedAt: null }).where(eq(user.id, userId))
     )
     if (!result.success) {
         captureActionError(result.error)

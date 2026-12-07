@@ -1,6 +1,8 @@
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { event } from "@/db/schema/event"
 import { hasPermission } from "@/helpers/permissions"
 import { createClient, getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -27,14 +29,15 @@ export async function deleteEventAction(
     const supabase = createClient(context)
 
     // fetch the event's stored image path
-    const event = await tryCatch(
-        prisma.event.findUnique({
-            where: { id: eventId },
-            select: { image: true }
-        })
+    const eventResult = await tryCatch(
+        db
+            .select({ image: event.image })
+            .from(event)
+            .where(eq(event.id, eventId))
+            .limit(1)
     )
-    if (!event.success) {
-        captureActionError(event.error)
+    if (!eventResult.success) {
+        captureActionError(eventResult.error)
         return {
             success: false,
             error: "Echec de la suppression de l'évènement"
@@ -42,7 +45,7 @@ export async function deleteEventAction(
     }
 
     // remove the image from the storage if there is one
-    const imagePath = event.value?.image
+    const imagePath = eventResult.value[0]?.image
     if (imagePath) {
         const res = await supabase.storage
             .from("EventPictures")
@@ -58,11 +61,7 @@ export async function deleteEventAction(
     }
 
     const deleted = await tryCatch(
-        prisma.event.delete({
-            where: {
-                id: eventId
-            }
-        })
+        db.delete(event).where(eq(event.id, eventId))
     )
     if (!deleted.success) {
         captureActionError(deleted.error)

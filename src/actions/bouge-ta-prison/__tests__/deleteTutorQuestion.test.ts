@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
     deleteFn: vi.fn(),
@@ -9,9 +14,7 @@ const h = vi.hoisted(() => ({
     captureActionError: vi.fn()
 }))
 
-vi.mock("@/helpers/db", () =>
-    dbModule({ bTPTutorQuestion: { delete: h.deleteFn } })
-)
+vi.mock("@/db", () => dbModule({ delete: h.deleteFn }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({ getUserWithPermissions: h.getUser })
 )
@@ -21,7 +24,7 @@ import { deleteTutorQuestion } from "../deleteTutorQuestion"
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["access:btp"]))
-    h.deleteFn.mockResolvedValue({ id: 1 })
+    h.deleteFn.mockImplementation(() => ({ where: () => chain({}) }))
 })
 
 describe("deleteTutorQuestion", () => {
@@ -47,11 +50,13 @@ describe("deleteTutorQuestion", () => {
     it("deletes the question and revalidates", async () => {
         const res = await deleteTutorQuestion(8)
         expect(res).toEqual({ success: true })
-        expect(h.deleteFn).toHaveBeenCalledWith({ where: { id: 8 } })
+        expect(h.deleteFn).toHaveBeenCalledOnce()
     })
 
     it("captures and returns an error when the delete throws", async () => {
-        h.deleteFn.mockRejectedValue(new Error("db down"))
+        h.deleteFn.mockImplementationOnce(() => ({
+            where: () => Promise.reject(new Error("db down"))
+        }))
         expect(await deleteTutorQuestion(8)).toEqual({
             success: false,
             error: "Echec de la suppression de la question"

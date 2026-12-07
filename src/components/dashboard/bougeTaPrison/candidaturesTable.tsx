@@ -14,7 +14,7 @@ import {
     TableHeader,
     TableRow
 } from "@/components/ui/table"
-import type { BTPTutorApplication } from "@/generated/prisma/client"
+import type { BTPTutorApplication } from "@/db/schema"
 
 import BulkActionsBar from "./bulkActionsBar"
 import { columns } from "./columns"

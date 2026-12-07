@@ -1,7 +1,10 @@
 import { type } from "arktype"
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { linkCategory } from "@/db/schema/linkCategory"
+import { linkItem } from "@/db/schema/linkItem"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -30,29 +33,31 @@ export async function editLinkAction(
         }
     }
 
-    const category = await tryCatch(
-        prisma.linkCategory.findUnique({
-            where: { id: data.categoryId },
-            select: { id: true }
-        })
+    const categoryResult = await tryCatch(
+        db
+            .select({ id: linkCategory.id })
+            .from(linkCategory)
+            .where(eq(linkCategory.id, data.categoryId))
+            .limit(1)
     )
-    if (!category.success) {
-        captureActionError(category.error)
+    if (!categoryResult.success) {
+        captureActionError(categoryResult.error)
         return { success: false, error: "Échec de la modification du lien." }
     }
-    if (category.value === null) {
+    const foundCategory = categoryResult.value[0] ?? null
+    if (foundCategory === null) {
         return { success: false, error: "Catégorie introuvable." }
     }
 
     const updated = await tryCatch(
-        prisma.linkItem.update({
-            where: { id: data.id },
-            data: {
+        db
+            .update(linkItem)
+            .set({
                 label: data.label,
                 url: data.url,
                 categoryId: data.categoryId
-            }
-        })
+            })
+            .where(eq(linkItem.id, data.id))
     )
     if (!updated.success) {
         captureActionError(updated.error)

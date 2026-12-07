@@ -2,7 +2,6 @@
     "$schema": "https://unpkg.com/knip@6/schema.json",
     "entry": [
         "taze.config.ts",
-        "prisma/seed.ts",
         "scripts/healthcheck.ts",
         "scripts/purge.ts",
 
@@ -11,7 +10,6 @@
         "emails/**/*.test.tsx"
     ],
 
-    "ignoreDependencies": ["@prisma/client", "jiti"],
     "ignoreBinaries": ["upm"],
     "ignoreIssues": {
         "src/components/ui/**": [

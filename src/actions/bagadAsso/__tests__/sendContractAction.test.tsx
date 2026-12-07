@@ -19,16 +19,28 @@ const h = vi.hoisted(() => ({
     getUser: vi.fn(),
     findTicket: vi.fn(),
     claim: vi.fn(),
-    updateLines: vi.fn(),
+    setClaim: vi.fn(),
+    updateLine: vi.fn(),
+    setLine: vi.fn(),
     transaction: vi.fn(),
     sendEmail: vi.fn(),
     generatePdf: vi.fn(),
     capture: vi.fn()
 }))
-vi.mock("@/helpers/db", () =>
+
+// The claim writes the parent ticket (`validated`), the line updates write
+// `includedInContract`; dispatch on the `set` payload.
+const tx = vi.hoisted(() => ({
+    update: vi.fn(() => ({
+        set: (data: Record<string, unknown>) =>
+            "validated" in data ? h.setClaim(data) : h.setLine(data)
+    }))
+}))
+
+vi.mock("@/db", () =>
     dbModule({
-        bagadAssoTicket: { findUnique: h.findTicket },
-        $transaction: h.transaction
+        query: { bagadAssoTicket: { findFirst: h.findTicket } },
+        transaction: h.transaction
     })
 )
 vi.mock("@/helpers/supabase/astro", () =>
@@ -43,16 +55,18 @@ vi.mock("@/lib/sentry", () => sentryModule(h.capture))
 import { sendContractAction } from "../sendContractAction"
 
 const input = { ticketId: 1, equipmentIds: [1] }
-const tx = {
-    bagadAssoTicket: { updateMany: h.claim },
-    bagadAssoTicketEquipment: { updateMany: h.updateLines }
-}
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["edit:bagad-ticket"]))
     h.findTicket.mockResolvedValue(bagadAssoTicketWithEquipmentsRecord())
-    h.claim.mockResolvedValue({ count: 1 })
-    h.updateLines.mockResolvedValue({ count: 1 })
+    h.claim.mockResolvedValue([{ id: 1 }])
+    h.updateLine.mockResolvedValue([1])
+    h.setClaim.mockImplementation(() => ({
+        where: () => ({ returning: () => Promise.resolve(h.claim()) })
+    }))
+    h.setLine.mockImplementation(() => ({
+        where: () => ({ returning: () => Promise.resolve(h.updateLine()) })
+    }))
     h.transaction.mockImplementation(
         (run: (client: typeof tx) => Promise<ActionResult>) => run(tx)
     )
@@ -156,7 +170,7 @@ describe("sendContractAction", () => {
         expect(await sendContractAction(input)).toEqual({ success: true })
         expect(h.findTicket).toHaveBeenCalledWith({
             where: { id: 1 },
-            include: ticketEquipmentInclude
+            with: ticketEquipmentInclude
         })
         expect(h.generatePdf).toHaveBeenCalledWith(
             expect.objectContaining({ id: 1 }),
@@ -180,25 +194,15 @@ describe("sendContractAction", () => {
                 ]
             })
         )
-        expect(h.claim).toHaveBeenCalledWith({
-            where: {
-                id: 1,
-                deleted: null,
-                validated: null,
-                equipmentRevision: 0
-            },
-            data: {
-                validated: expect.any(Date),
-                equipmentRevision: { increment: 1 }
-            }
+        expect(h.setClaim).toHaveBeenCalledWith({
+            validated: expect.any(Date),
+            equipmentRevision: 1
         })
-        expect(h.updateLines).toHaveBeenNthCalledWith(1, {
-            where: { ticketId: 1 },
-            data: { includedInContract: false }
+        expect(h.setLine).toHaveBeenNthCalledWith(1, {
+            includedInContract: false
         })
-        expect(h.updateLines).toHaveBeenNthCalledWith(2, {
-            where: { ticketId: 1, equipmentId: { in: [1] } },
-            data: { includedInContract: true }
+        expect(h.setLine).toHaveBeenNthCalledWith(2, {
+            includedInContract: true
         })
     })
 
@@ -250,16 +254,16 @@ describe("sendContractAction", () => {
     })
 
     it("does not finalize a concurrent change", async () => {
-        h.claim.mockResolvedValueOnce({ count: 0 })
+        h.claim.mockResolvedValueOnce([])
         expect(await sendContractAction(input)).toEqual({
             success: false,
             error: "Le contrat a été envoyé, mais le ticket a été modifié entre-temps. Vérifiez les informations avant un nouvel envoi."
         })
-        expect(h.updateLines).not.toHaveBeenCalled()
+        expect(h.setLine).not.toHaveBeenCalled()
         expect(h.capture).not.toHaveBeenCalled()
     })
 
-    it.each(["transaction", "claim", "updateLines"] as const)(
+    it.each(["transaction", "claim", "updateLine"] as const)(
         "reports %s failures after sending",
         async (operation) => {
             h[operation].mockRejectedValueOnce(new Error("db down"))
@@ -272,9 +276,7 @@ describe("sendContractAction", () => {
     )
 
     it("rolls back finalization if a selected line disappears", async () => {
-        h.updateLines
-            .mockResolvedValueOnce({ count: 1 })
-            .mockResolvedValueOnce({ count: 0 })
+        h.updateLine.mockResolvedValueOnce([])
         expect(await sendContractAction(input)).toEqual({
             success: false,
             error: "Le contrat a été envoyé, mais le ticket n'a pas pu être mis à jour."

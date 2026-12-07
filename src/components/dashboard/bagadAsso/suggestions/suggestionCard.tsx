@@ -38,7 +38,7 @@ import {
     TooltipContent,
     TooltipTrigger
 } from "@/components/ui/tooltip"
-import type { BagadAssoSuggestion } from "@/generated/prisma/client"
+import type { BagadAssoSuggestion } from "@/db/schema"
 import { equipmentTypeLabel } from "@/schemas/bagadAsso"
 
 export default function BagadAssoSuggestionCard({

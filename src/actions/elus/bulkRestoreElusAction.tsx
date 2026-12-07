@@ -1,6 +1,8 @@
 import type { ActionAPIContext } from "astro:actions"
+import { inArray } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { elu } from "@/db/schema/elu"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -28,10 +30,11 @@ export async function bulkRestoreElusAction(
     }
 
     const restored = await tryCatch(
-        prisma.elu.updateMany({
-            where: { id: { in: ids } },
-            data: { deletedAt: null }
-        })
+        db
+            .update(elu)
+            .set({ deletedAt: null })
+            .where(inArray(elu.id, ids))
+            .returning({ id: elu.id })
     )
     if (!restored.success) {
         captureActionError(restored.error)
@@ -41,5 +44,5 @@ export async function bulkRestoreElusAction(
         }
     }
 
-    return { success: true, value: { count: restored.value.count } }
+    return { success: true, value: { count: restored.value.length } }
 }

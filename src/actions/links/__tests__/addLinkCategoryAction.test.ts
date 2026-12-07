@@ -3,17 +3,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { validAddLinkCategory } from "@/test/factories/links"
 import { mockUser } from "@/test/factories/user"
 import { itIsGatedBy } from "@/test/gates"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
     getUser: vi.fn(),
-    createCategory: vi.fn(),
+    insert: vi.fn(),
+    values: vi.fn(),
     captureActionError: vi.fn()
 }))
 
-vi.mock("@/helpers/db", () =>
-    dbModule({ linkCategory: { create: h.createCategory } })
-)
+vi.mock("@/db", () => dbModule({ insert: h.insert }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({ getUserWithPermissions: h.getUser })
 )
@@ -23,7 +27,8 @@ import { addLinkCategoryAction } from "../addLinkCategoryAction"
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["create:lien"]))
-    h.createCategory.mockResolvedValue({ id: 1 })
+    h.insert.mockImplementation(() => ({ values: h.values }))
+    h.values.mockImplementation(() => chain({}))
 })
 
 describe("addLinkCategoryAction", () => {
@@ -31,7 +36,7 @@ describe("addLinkCategoryAction", () => {
         action: () => addLinkCategoryAction(validAddLinkCategory()),
         permission: "create:lien",
         getUser: h.getUser,
-        writes: [h.createCategory]
+        writes: [h.insert]
     })
 
     it("rejects an invalid payload", async () => {
@@ -42,11 +47,13 @@ describe("addLinkCategoryAction", () => {
             success: false,
             error: "Un ou plusieurs champs sont invalides."
         })
-        expect(h.createCategory).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("captures and fails when the insert throws", async () => {
-        h.createCategory.mockRejectedValue(new Error("db down"))
+        h.values.mockImplementationOnce(() =>
+            Promise.reject(new Error("db down"))
+        )
         const res = await addLinkCategoryAction(validAddLinkCategory())
         expect(res).toEqual({
             success: false,
@@ -55,13 +62,11 @@ describe("addLinkCategoryAction", () => {
         expect(h.captureActionError).toHaveBeenCalledOnce()
     })
 
-    it("creates the category and revalidates on the happy path", async () => {
+    it("creates the category on the happy path", async () => {
         const res = await addLinkCategoryAction(
             validAddLinkCategory({ name: "Projets" })
         )
         expect(res).toEqual({ success: true })
-        expect(h.createCategory).toHaveBeenCalledWith({
-            data: { name: "Projets" }
-        })
+        expect(h.values).toHaveBeenCalledWith({ name: "Projets" })
     })
 })

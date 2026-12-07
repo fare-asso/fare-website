@@ -1,11 +1,37 @@
 ---
+import { and, asc, count, eq, gte, isNull, type SQL } from "drizzle-orm"
+import type { PgTable } from "drizzle-orm/pg-core"
+
 import HomePage from "@/components/dashboard/homePage"
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import {
+    adhesion,
+    association,
+    bagadAssoSuggestion,
+    bagadAssoTicket,
+    btpTutorApplication,
+    btpTutorQuestion,
+    communiqueDePresse,
+    elu,
+    event,
+    linkItem,
+    member,
+    partenaire,
+    remboursement,
+    user as userTable
+} from "@/db/schema"
 import { hasPermission } from "@/helpers/permissions"
 import Dashboard from "@/layouts/Dashboard.astro"
 
 const user = Astro.locals.user!
 const now = new Date()
+
+/** `SELECT count(*)` — the Prisma `count()` equivalent. */
+async function countRows(table: PgTable, where?: SQL): Promise<number> {
+    const rows = await db.select({ value: count() }).from(table).where(where)
+    return rows[0].value
+}
+
 const canAccessEvents = hasPermission(user, "access:events")
 const canAccessMembers = hasPermission(user, "access:members")
 const canAccessPartners = hasPermission(user, "access:partner")
@@ -35,51 +61,68 @@ const [
     remboursements,
     users
 ] = await Promise.all([
-    prisma.association.count(),
+    countRows(association),
     hasPermission(user, "approve:association")
-        ? prisma.association.count({ where: { approved: null } })
+        ? countRows(association, isNull(association.approved))
         : Promise.resolve(null),
     canAccessEvents
-        ? prisma.event.findMany({
-              where: { startTime: { gte: now } },
-              orderBy: { startTime: "asc" },
-              take: 3,
-              select: { id: true, name: true, startTime: true, location: true }
-          })
+        ? db
+              .select({
+                  id: event.id,
+                  name: event.name,
+                  startTime: event.startTime,
+                  location: event.location
+              })
+              .from(event)
+              .where(gte(event.startTime, now))
+              .orderBy(asc(event.startTime))
+              .limit(3)
         : Promise.resolve([]),
-    canAccessMembers ? prisma.member.count() : Promise.resolve(null),
-    canAccessPartners ? prisma.partenaire.count() : Promise.resolve(null),
+    canAccessMembers ? countRows(member) : Promise.resolve(null),
+    canAccessPartners ? countRows(partenaire) : Promise.resolve(null),
     canAccessElus
-        ? prisma.elu.count({ where: { deletedAt: null } })
+        ? countRows(elu, isNull(elu.deletedAt))
         : Promise.resolve(null),
-    canAccessPresse ? prisma.communiqueDePresse.count() : Promise.resolve(null),
-    canAccessLinks ? prisma.linkItem.count() : Promise.resolve(null),
+    canAccessPresse ? countRows(communiqueDePresse) : Promise.resolve(null),
+    canAccessLinks ? countRows(linkItem) : Promise.resolve(null),
     canAccessBagad
-        ? prisma.bagadAssoTicket.count({
-              where: { deleted: null, validated: null }
-          })
+        ? countRows(
+              bagadAssoTicket,
+              and(
+                  isNull(bagadAssoTicket.deleted),
+                  isNull(bagadAssoTicket.validated)
+              )
+          )
         : Promise.resolve(null),
     canAccessBagad
-        ? prisma.bagadAssoSuggestion.count({ where: { archived: null } })
+        ? countRows(bagadAssoSuggestion, isNull(bagadAssoSuggestion.archived))
         : Promise.resolve(null),
     canAccessBtp
-        ? prisma.bTPTutorApplication.count({
-              where: { archived: null, approved: false }
-          })
+        ? countRows(
+              btpTutorApplication,
+              and(
+                  isNull(btpTutorApplication.archived),
+                  eq(btpTutorApplication.approved, false)
+              )
+          )
         : Promise.resolve(null),
     canAccessBtp
-        ? prisma.bTPTutorQuestion.count({
-              where: { archived: null, read: false }
-          })
+        ? countRows(
+              btpTutorQuestion,
+              and(
+                  isNull(btpTutorQuestion.archived),
+                  eq(btpTutorQuestion.read, false)
+              )
+          )
         : Promise.resolve(null),
     canAccessAdhesions
-        ? prisma.adhesion.count({ where: { archived: null } })
+        ? countRows(adhesion, isNull(adhesion.archived))
         : Promise.resolve(null),
     canAccessRemboursements
-        ? prisma.remboursement.count({ where: { archived: null } })
+        ? countRows(remboursement, isNull(remboursement.archived))
         : Promise.resolve(null),
     canAccessUsers
-        ? prisma.user.count({ where: { deletedAt: null } })
+        ? countRows(userTable, isNull(userTable.deletedAt))
         : Promise.resolve(null)
 ])
 

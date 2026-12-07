@@ -1,11 +1,7 @@
 import type { ActionAPIContext } from "astro:actions"
 
-import type {
-    Permission,
-    User,
-    UserPermission
-} from "@/generated/prisma/client"
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import type { Permission, User, UserPermission } from "@/db/schema"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -21,15 +17,9 @@ export async function fetchUsers(
     showDeleted: boolean
 ): Promise<UserWithPermissionsRow[] | null> {
     const users = await tryCatch(
-        prisma.user.findMany({
-            where: showDeleted ? {} : { deletedAt: null },
-            include: {
-                permissions: {
-                    include: {
-                        permission: true
-                    }
-                }
-            },
+        db.query.user.findMany({
+            where: showDeleted ? undefined : { deletedAt: { isNull: true } },
+            with: { permissions: { with: { permission: true } } },
             orderBy: { createdAt: "desc" }
         })
     )
@@ -37,7 +27,7 @@ export async function fetchUsers(
         captureActionError(users.error)
         return null
     }
-    return users.value as unknown as UserWithPermissionsRow[]
+    return users.value
 }
 
 export async function listUsersAction(

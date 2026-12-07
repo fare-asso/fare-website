@@ -1,7 +1,9 @@
 import { type } from "arktype"
 import type { ActionAPIContext } from "astro:actions"
+import { and, eq, isNull } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { bagadAssoEquipment } from "@/db/schema/bagadAssoEquipment"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -28,10 +30,16 @@ export async function deleteEquipmentAction(
     }
     // Keep the row and its image so historical tickets retain their references.
     const deleted = await tryCatch(() =>
-        prisma.bagadAssoEquipment.updateMany({
-            where: { id, deletedAt: null },
-            data: { deletedAt: new Date() }
-        })
+        db
+            .update(bagadAssoEquipment)
+            .set({ deletedAt: new Date() })
+            .where(
+                and(
+                    eq(bagadAssoEquipment.id, id),
+                    isNull(bagadAssoEquipment.deletedAt)
+                )
+            )
+            .returning({ id: bagadAssoEquipment.id })
     )
     if (!deleted.success) {
         captureActionError(deleted.error)
@@ -40,7 +48,7 @@ export async function deleteEquipmentAction(
             error: "Echec de la suppression de l'équipement"
         }
     }
-    if (deleted.value.count !== 1) {
+    if (deleted.value.length !== 1) {
         return {
             success: false,
             error: "Équipement introuvable ou déjà supprimé."

@@ -5,7 +5,7 @@ import { fr } from "date-fns/locale"
 import type { DashboardTableFeatures } from "@/components/dashboard/tableFeatures"
 import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
-import type { BTPTutorApplication } from "@/generated/prisma/client"
+import type { BTPTutorApplication } from "@/db/schema"
 
 import RowActions from "./rowActions"
 

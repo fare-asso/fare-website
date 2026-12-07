@@ -18,7 +18,7 @@ import { actions } from "astro:actions"
 import { useOptimistic, useTransition } from "react"
 import { toast } from "sonner"
 
-import type { Elu } from "@/generated/prisma/client"
+import type { Elu } from "@/db/schema"
 
 import EluCard from "./eluCard"
 

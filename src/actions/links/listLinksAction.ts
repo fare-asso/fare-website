@@ -1,11 +1,13 @@
 import type { ActionAPIContext } from "astro:actions"
+import { desc } from "drizzle-orm"
 
-import type {
-    LinkCategory,
-    LinkItem,
-    PresseType
-} from "@/generated/prisma/client"
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import {
+    communiqueDePresse,
+    type PresseType
+} from "@/db/schema/communiqueDePresse"
+import type { LinkCategory } from "@/db/schema/linkCategory"
+import type { LinkItem } from "@/db/schema/linkItem"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import { StorageUtils } from "@/helpers/supabase/storageUtils"
@@ -27,15 +29,16 @@ export async function fetchLinks(): Promise<LinksData | null> {
 
     const [categoriesResult, filesResult] = await Promise.all([
         tryCatch(
-            prisma.linkCategory.findMany({
-                include: { liens: { orderBy: { order: "asc" } } },
+            db.query.linkCategory.findMany({
+                with: { liens: { orderBy: { order: "asc" } } },
                 orderBy: { order: "asc" }
             })
         ),
         tryCatch(
-            prisma.communiqueDePresse.findMany({
-                orderBy: { createdAt: "desc" }
-            })
+            db
+                .select()
+                .from(communiqueDePresse)
+                .orderBy(desc(communiqueDePresse.createdAt))
         )
     ])
 

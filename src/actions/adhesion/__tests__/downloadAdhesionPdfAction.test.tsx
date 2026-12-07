@@ -2,18 +2,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { validAdhesionRecord } from "@/test/factories/adhesion"
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
-    findUnique: vi.fn(),
+    select: vi.fn(),
     getUser: vi.fn(),
     genPdf: vi.fn(),
     captureActionError: vi.fn()
 }))
 
-vi.mock("@/helpers/db", () =>
-    dbModule({ adhesion: { findUnique: h.findUnique } })
-)
+vi.mock("@/db", () => dbModule({ select: h.select }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({ getUserWithPermissions: h.getUser })
 )
@@ -28,7 +31,9 @@ const bytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["access:adhesions"]))
-    h.findUnique.mockResolvedValue(validAdhesionRecord())
+    h.select.mockImplementation(() => ({
+        from: () => chain([validAdhesionRecord()])
+    }))
     h.genPdf.mockResolvedValue(bytes)
 })
 
@@ -39,7 +44,7 @@ describe("downloadAdhesionPdfAction", () => {
             success: false,
             error: "Authentification requise"
         })
-        expect(h.findUnique).not.toHaveBeenCalled()
+        expect(h.select).not.toHaveBeenCalled()
         expect(h.captureActionError).not.toHaveBeenCalled()
     })
 
@@ -50,12 +55,12 @@ describe("downloadAdhesionPdfAction", () => {
             success: false,
             error: expect.stringMatching(/permission/)
         })
-        expect(h.findUnique).not.toHaveBeenCalled()
+        expect(h.select).not.toHaveBeenCalled()
         expect(h.captureActionError).not.toHaveBeenCalled()
     })
 
     it("errors when the adhesion does not exist", async () => {
-        h.findUnique.mockResolvedValue(null)
+        h.select.mockImplementation(() => ({ from: () => chain([]) }))
         expect(await downloadAdhesionPdfAction(1)).toEqual({
             success: false,
             error: "Demande d'adhésion introuvable"
@@ -73,9 +78,9 @@ describe("downloadAdhesionPdfAction", () => {
     })
 
     it("falls back to an id-based slug when sigle is empty", async () => {
-        h.findUnique.mockResolvedValue(
-            validAdhesionRecord({ sigle: "", id: 42 })
-        )
+        h.select.mockImplementation(() => ({
+            from: () => chain([validAdhesionRecord({ sigle: "", id: 42 })])
+        }))
         const res = await downloadAdhesionPdfAction(42)
         if (!res.success) throw new Error("expected success")
         expect(res.filename).toBe("formulaire-adhesion-adhesion-42.pdf")
@@ -91,7 +96,13 @@ describe("downloadAdhesionPdfAction", () => {
     })
 
     it("captures and returns an error when the db lookup throws", async () => {
-        h.findUnique.mockRejectedValue(new Error("db down"))
+        h.select.mockImplementationOnce(() => ({
+            from: () => ({
+                where: () => ({
+                    limit: () => Promise.reject(new Error("db down"))
+                })
+            })
+        }))
         expect(await downloadAdhesionPdfAction(1)).toEqual({
             success: false,
             error: "Erreur lors de la génération du PDF"

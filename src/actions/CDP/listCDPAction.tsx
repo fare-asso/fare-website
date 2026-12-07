@@ -1,7 +1,11 @@
 import type { ActionAPIContext } from "astro:actions"
+import { desc } from "drizzle-orm"
 
-import type { CommuniqueDePresse } from "@/generated/prisma/client"
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import {
+    communiqueDePresse,
+    type CommuniqueDePresse
+} from "@/db/schema/communiqueDePresse"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import { StorageUtils } from "@/helpers/supabase/storageUtils"
@@ -18,10 +22,11 @@ export type CDPWithUrls = {
 export async function fetchCDP(): Promise<CDPWithUrls[] | null> {
     const su = new StorageUtils()
     const communiques = await tryCatch(
-        prisma.communiqueDePresse.findMany({
-            take: 32,
-            orderBy: { createdAt: "desc" }
-        })
+        db
+            .select()
+            .from(communiqueDePresse)
+            .orderBy(desc(communiqueDePresse.createdAt))
+            .limit(32)
     )
     if (!communiques.success) {
         captureActionError(communiques.error)

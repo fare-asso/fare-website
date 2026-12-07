@@ -1,4 +1,19 @@
-import type { Prisma } from "@/generated/prisma/client"
+import {
+    and,
+    eq,
+    gt,
+    gte,
+    inArray,
+    isNull,
+    lte,
+    or,
+    sql,
+    type SQL
+} from "drizzle-orm"
+
+import type { DbClient, DbTx } from "@/db"
+import { bagadAssoTicket } from "@/db/schema/bagadAssoTicket"
+import { bagadAssoTicketEquipment } from "@/db/schema/bagadAssoTicketEquipment"
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000
 
@@ -116,29 +131,33 @@ export function computeAvailability(
 }
 
 /**
- * Prisma filter for allocations that can conflict with `period`: lines of
+ * Drizzle filter for allocations that can conflict with `period`: lines of
  * unarchived tickets whose effective period overlaps the requested days. The
  * set is a superset — the precise handoff rules are applied in JS by
- * `periodsConflict` — so the query stays a simple indexed scan.
+ * `periodsConflict` — so the query stays a simple indexed scan. Meant to run
+ * against the joined `bagadAssoTicket` (see `fetchConflictingAllocations`).
  */
 export function conflictingAllocationsWhere(
     period: EventPeriod,
     equipmentIds?: readonly number[]
-): Prisma.BagadAssoTicketEquipmentWhereInput {
+): SQL | undefined {
     const start = new Date(period.eventDate)
     const end = new Date(period.eventEndDate ?? period.eventDate)
-    return {
-        ...(equipmentIds ? { equipmentId: { in: [...equipmentIds] } } : {}),
-        allocatedQuantity: { gt: 0 },
-        ticket: {
-            deleted: null,
-            eventDate: { lte: end },
-            OR: [
-                { eventEndDate: null, eventDate: { gte: start } },
-                { eventEndDate: { gte: start } }
-            ]
-        }
-    }
+    return and(
+        equipmentIds
+            ? inArray(bagadAssoTicketEquipment.equipmentId, [...equipmentIds])
+            : undefined,
+        gt(bagadAssoTicketEquipment.allocatedQuantity, 0),
+        isNull(bagadAssoTicket.deleted),
+        lte(bagadAssoTicket.eventDate, end),
+        or(
+            and(
+                isNull(bagadAssoTicket.eventEndDate),
+                gte(bagadAssoTicket.eventDate, start)
+            ),
+            gte(bagadAssoTicket.eventEndDate, start)
+        )
+    )
 }
 
 /**
@@ -147,36 +166,27 @@ export function conflictingAllocationsWhere(
  * availability checks can run inside the critical section that claims stock.
  */
 export async function fetchConflictingAllocations(
-    client: Prisma.TransactionClient,
+    client: DbClient,
     params: { period: EventPeriod; equipmentIds?: readonly number[] }
 ): Promise<AvailabilityAllocation[]> {
-    const rows = await client.bagadAssoTicketEquipment.findMany({
-        where: conflictingAllocationsWhere(params.period, params.equipmentIds),
-        select: {
-            ticketId: true,
-            equipmentId: true,
-            allocatedQuantity: true,
-            includedInContract: true,
-            ticket: {
-                select: {
-                    eventDate: true,
-                    eventEndDate: true,
-                    deleted: true,
-                    validated: true
-                }
-            }
-        }
-    })
-    return rows.map((row) => ({
-        ticketId: row.ticketId,
-        equipmentId: row.equipmentId,
-        allocatedQuantity: row.allocatedQuantity,
-        includedInContract: row.includedInContract,
-        eventDate: row.ticket.eventDate,
-        eventEndDate: row.ticket.eventEndDate,
-        deleted: row.ticket.deleted,
-        validated: row.ticket.validated
-    }))
+    const rows = await client
+        .select({
+            ticketId: bagadAssoTicketEquipment.ticketId,
+            equipmentId: bagadAssoTicketEquipment.equipmentId,
+            allocatedQuantity: bagadAssoTicketEquipment.allocatedQuantity,
+            includedInContract: bagadAssoTicketEquipment.includedInContract,
+            eventDate: bagadAssoTicket.eventDate,
+            eventEndDate: bagadAssoTicket.eventEndDate,
+            deleted: bagadAssoTicket.deleted,
+            validated: bagadAssoTicket.validated
+        })
+        .from(bagadAssoTicketEquipment)
+        .innerJoin(
+            bagadAssoTicket,
+            eq(bagadAssoTicketEquipment.ticketId, bagadAssoTicket.id)
+        )
+        .where(conflictingAllocationsWhere(params.period, params.equipmentIds))
+    return rows
 }
 
 /** Name hashed into the advisory-lock key serializing availability checks. */
@@ -193,8 +203,8 @@ const AVAILABILITY_LOCK_NAME = "bagadasso:equipment-availability"
  * availability simply clamps to zero if stock ever falls below the active
  * allocations.
  */
-export async function lockEquipmentAvailability(
-    client: Prisma.TransactionClient
-): Promise<void> {
-    await client.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${AVAILABILITY_LOCK_NAME}))`
+export async function lockEquipmentAvailability(client: DbTx): Promise<void> {
+    await client.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtext(${AVAILABILITY_LOCK_NAME}))`
+    )
 }

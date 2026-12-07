@@ -1,10 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { event } from "@/db/schema"
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
-    findUnique: vi.fn(),
+    select: vi.fn(),
     deleteFn: vi.fn(),
     getUser: vi.fn(),
     remove: vi.fn(),
@@ -12,9 +18,7 @@ const h = vi.hoisted(() => ({
 }))
 const from = vi.hoisted(() => vi.fn(() => ({ remove: h.remove })))
 
-vi.mock("@/helpers/db", () =>
-    dbModule({ event: { findUnique: h.findUnique, delete: h.deleteFn } })
-)
+vi.mock("@/db", () => dbModule({ select: h.select, delete: h.deleteFn }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({
         storage: { from },
@@ -27,8 +31,9 @@ import { deleteEventAction } from "../deleteEventAction"
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["delete:event"]))
-    h.findUnique.mockResolvedValue({ image: "" })
-    h.deleteFn.mockResolvedValue({ id: 1 })
+    h.select.mockImplementation(() => ({ from: () => chain([{ image: "" }]) }))
+    h.deleteFn.mockImplementation(() => ({ where: () => chain({}) }))
+    h.remove.mockResolvedValue({ error: null })
 })
 
 describe("deleteEventAction", () => {
@@ -51,20 +56,24 @@ describe("deleteEventAction", () => {
     it("deletes the event on the happy path", async () => {
         const res = await deleteEventAction({ eventId: 4 })
         expect(res).toEqual({ success: true })
-        expect(h.deleteFn).toHaveBeenCalledWith({ where: { id: 4 } })
+        expect(h.deleteFn).toHaveBeenCalledWith(event)
     })
 
     it("removes the stored image before deleting", async () => {
-        h.findUnique.mockResolvedValue({ image: "events/pic.png" })
+        h.select.mockImplementation(() => ({
+            from: () => chain([{ image: "events/pic.png" }])
+        }))
         h.remove.mockResolvedValue({ error: null })
         const res = await deleteEventAction({ eventId: 4 })
         expect(res).toEqual({ success: true })
         expect(h.remove).toHaveBeenCalledWith(["events/pic.png"])
-        expect(h.deleteFn).toHaveBeenCalledWith({ where: { id: 4 } })
+        expect(h.deleteFn).toHaveBeenCalledWith(event)
     })
 
     it("fails when the image removal errors", async () => {
-        h.findUnique.mockResolvedValue({ image: "events/pic.png" })
+        h.select.mockImplementation(() => ({
+            from: () => chain([{ image: "events/pic.png" }])
+        }))
         h.remove.mockResolvedValue({ error: { message: "boom" } })
         const res = await deleteEventAction({ eventId: 4 })
         expect(res).toEqual({
@@ -75,7 +84,15 @@ describe("deleteEventAction", () => {
     })
 
     it("captures when the image fetch throws", async () => {
-        h.findUnique.mockRejectedValue(new Error("db down"))
+        h.select.mockImplementationOnce(() => ({
+            from: () => {
+                const c = chain([])
+                c.limit.mockReturnValueOnce(
+                    Promise.reject(new Error("db down"))
+                )
+                return c
+            }
+        }))
         const res = await deleteEventAction({ eventId: 4 })
         expect(res).toEqual({
             success: false,
@@ -85,7 +102,9 @@ describe("deleteEventAction", () => {
     })
 
     it("captures when the delete throws", async () => {
-        h.deleteFn.mockRejectedValue(new Error("db down"))
+        h.deleteFn.mockImplementationOnce(() => ({
+            where: () => Promise.reject(new Error("db down"))
+        }))
         const res = await deleteEventAction({ eventId: 4 })
         expect(res).toEqual({
             success: false,

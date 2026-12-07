@@ -2,10 +2,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { validAdhesionRecord } from "@/test/factories/adhesion"
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
-    findFirst: vi.fn(),
+    select: vi.fn(),
     getUser: vi.fn(),
     genPdf: vi.fn(),
     download: vi.fn(),
@@ -13,9 +18,7 @@ const h = vi.hoisted(() => ({
 }))
 const from = vi.hoisted(() => vi.fn(() => ({ download: h.download })))
 
-vi.mock("@/helpers/db", () =>
-    dbModule({ adhesion: { findFirst: h.findFirst } })
-)
+vi.mock("@/db", () => dbModule({ select: h.select }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({
         storage: { from },
@@ -40,7 +43,9 @@ beforeEach(() => {
         data: new Blob([new Uint8Array([1, 2, 3])]),
         error: null
     })
-    h.findFirst.mockResolvedValue(validAdhesionRecord())
+    h.select.mockImplementation(() => ({
+        from: () => chain([validAdhesionRecord()])
+    }))
     h.genPdf.mockResolvedValue(new Uint8Array([0x25, 0x50, 0x44, 0x46]))
 })
 
@@ -51,7 +56,7 @@ describe("downloadFolderAction", () => {
             success: false,
             error: "Authentification requise"
         })
-        expect(h.findFirst).not.toHaveBeenCalled()
+        expect(h.select).not.toHaveBeenCalled()
     })
 
     it("requires the access:adhesions permission", async () => {
@@ -61,7 +66,7 @@ describe("downloadFolderAction", () => {
             success: false,
             error: expect.stringMatching(/permission/)
         })
-        expect(h.findFirst).not.toHaveBeenCalled()
+        expect(h.select).not.toHaveBeenCalled()
     })
 
     it("rejects an empty folder path", async () => {
@@ -72,7 +77,13 @@ describe("downloadFolderAction", () => {
     })
 
     it("captures and errors when fetching the adhesion fails", async () => {
-        h.findFirst.mockRejectedValue(new Error("db down"))
+        h.select.mockImplementationOnce(() => ({
+            from: () => ({
+                where: () => ({
+                    limit: () => Promise.reject(new Error("db down"))
+                })
+            })
+        }))
         expect(await downloadFolderAction("uuid-fare")).toEqual({
             success: false,
             error: "Erreur lors de la création du fichier zip"
@@ -106,7 +117,7 @@ describe("downloadFolderAction", () => {
     })
 
     it("errors when no adhesion matches the folder", async () => {
-        h.findFirst.mockResolvedValue(null)
+        h.select.mockImplementation(() => ({ from: () => chain([]) }))
         expect(await downloadFolderAction("uuid-fare")).toEqual({
             success: false,
             error: "Aucune adhésion ne correspond à ce dossier"

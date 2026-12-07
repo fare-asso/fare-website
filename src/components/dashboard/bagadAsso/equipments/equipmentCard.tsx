@@ -5,7 +5,7 @@ import { MdOutlineHideImage } from "react-icons/md"
 
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
-import type { BagadAssoEquipment } from "@/generated/prisma/client"
+import type { BagadAssoEquipment } from "@/db/schema"
 import type { EquipmentNextBooking } from "@/helpers/bagadAsso"
 
 import DeleteEquipmentButton from "./deleteEquipmentButton"

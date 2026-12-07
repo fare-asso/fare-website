@@ -1,8 +1,4 @@
-import type {
-    Permission,
-    User,
-    UserPermission
-} from "@/generated/prisma/client"
+import type { Permission, User, UserPermission } from "@/db/schema"
 
 export type UserWithPermissions = User & {
     permissions: (UserPermission & {

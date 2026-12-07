@@ -1,5 +1,5 @@
-import type { Permission } from "@/../prisma/seed"
-import type { Role, User } from "@/generated/prisma/client"
+import type { Permission } from "@/db/permissions"
+import type { Role, User } from "@/db/schema"
 
 import type { UserWithPermissions } from "./supabase/auth"
 

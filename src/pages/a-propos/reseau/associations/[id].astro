@@ -1,4 +1,5 @@
 ---
+import { and, eq, isNotNull } from "drizzle-orm"
 import {
     FaDiscord,
     FaFacebookF,
@@ -7,7 +8,8 @@ import {
 } from "react-icons/fa6"
 import { FiGlobe, FiMail, FiMapPin } from "react-icons/fi"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { association } from "@/db/schema"
 import { locationDisplayName } from "@/helpers/location"
 import { StorageUtils } from "@/helpers/supabase/storageUtils"
 import Public from "@/layouts/Public.astro"
@@ -18,12 +20,12 @@ if (!id || !/^\d+$/.test(id)) {
     return Astro.rewrite("/404")
 }
 
-const asso = await prisma.association.findUnique({
-    where: {
-        id: Number(id),
-        approved: { not: null }
-    }
-})
+const [row] = await db
+    .select()
+    .from(association)
+    .where(and(eq(association.id, Number(id)), isNotNull(association.approved)))
+    .limit(1)
+const asso = row ?? null
 
 if (!asso) {
     return Astro.rewrite("/404")

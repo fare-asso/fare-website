@@ -1,7 +1,8 @@
 import { type } from "arktype"
 import type { ActionAPIContext } from "astro:actions"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { linkCategory } from "@/db/schema/linkCategory"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -31,9 +32,7 @@ export async function addLinkCategoryAction(
     }
 
     const created = await tryCatch(
-        prisma.linkCategory.create({
-            data: { name: data.name }
-        })
+        db.insert(linkCategory).values({ name: data.name })
     )
     if (!created.success) {
         captureActionError(created.error)

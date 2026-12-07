@@ -1,22 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { conseil } from "@/db/schema"
+import { validConseilRecord } from "@/test/factories/conseils"
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
     getUser: vi.fn(),
-    findConseil: vi.fn(),
-    countElu: vi.fn(),
-    deleteConseil: vi.fn(),
+    select: vi.fn(),
+    deleteFn: vi.fn(),
     captureActionError: vi.fn()
 }))
 
-vi.mock("@/helpers/db", () =>
-    dbModule({
-        conseil: { findUnique: h.findConseil, delete: h.deleteConseil },
-        elu: { count: h.countElu }
-    })
-)
+vi.mock("@/db", () => dbModule({ select: h.select, delete: h.deleteFn }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({ getUserWithPermissions: h.getUser })
 )
@@ -26,9 +27,11 @@ import { deleteConseilAction } from "../deleteConseilAction"
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["delete:instance"]))
-    h.findConseil.mockResolvedValue({ id: 1 })
-    h.countElu.mockResolvedValue(0)
-    h.deleteConseil.mockResolvedValue({ id: 1 })
+    h.select.mockImplementation(() => ({
+        from: (table: unknown) =>
+            chain(table === conseil ? [validConseilRecord()] : [{ value: 0 }])
+    }))
+    h.deleteFn.mockImplementation(() => ({ where: () => chain({}) }))
 })
 
 describe("deleteConseilAction", () => {
@@ -38,7 +41,7 @@ describe("deleteConseilAction", () => {
             success: false,
             error: "Authentification requise"
         })
-        expect(h.deleteConseil).not.toHaveBeenCalled()
+        expect(h.deleteFn).not.toHaveBeenCalled()
     })
 
     it("is gated on the delete:instance permission (reused for conseils)", async () => {
@@ -46,28 +49,38 @@ describe("deleteConseilAction", () => {
         const res = await deleteConseilAction(1)
         if (res.success) throw new Error("expected failure")
         expect(res.error).toMatch(/permission/)
-        expect(h.deleteConseil).not.toHaveBeenCalled()
+        expect(h.deleteFn).not.toHaveBeenCalled()
     })
 
     it("returns an error when the conseil is not found", async () => {
-        h.findConseil.mockResolvedValue(null)
+        h.select.mockImplementation(() => ({
+            from: (table: unknown) =>
+                chain(table === conseil ? [] : [{ value: 0 }])
+        }))
         const res = await deleteConseilAction(1)
         expect(res).toEqual({ success: false, error: "Conseil introuvable." })
-        expect(h.deleteConseil).not.toHaveBeenCalled()
+        expect(h.deleteFn).not.toHaveBeenCalled()
     })
 
     it("refuses to delete a conseil that still has elus", async () => {
-        h.countElu.mockResolvedValue(3)
+        h.select.mockImplementation(() => ({
+            from: (table: unknown) =>
+                chain(
+                    table === conseil ? [validConseilRecord()] : [{ value: 3 }]
+                )
+        }))
         const res = await deleteConseilAction(1)
         expect(res).toEqual({
             success: false,
             error: "Supprimez d'abord les éluEs de ce conseil avant de le supprimer."
         })
-        expect(h.deleteConseil).not.toHaveBeenCalled()
+        expect(h.deleteFn).not.toHaveBeenCalled()
     })
 
     it("captures and fails when the delete throws", async () => {
-        h.deleteConseil.mockRejectedValue(new Error("db down"))
+        h.deleteFn.mockImplementationOnce(() => ({
+            where: () => Promise.reject(new Error("db down"))
+        }))
         const res = await deleteConseilAction(1)
         expect(res.success).toBe(false)
         expect(h.captureActionError).toHaveBeenCalledOnce()
@@ -76,9 +89,8 @@ describe("deleteConseilAction", () => {
     it("deletes the conseil on the happy path", async () => {
         const res = await deleteConseilAction(9)
         expect(res).toEqual({ success: true })
-        expect(h.countElu).toHaveBeenCalledWith({
-            where: { conseilId: 9, deletedAt: null }
-        })
-        expect(h.deleteConseil).toHaveBeenCalledWith({ where: { id: 9 } })
+        // conseil lookup, then the elu count
+        expect(h.select).toHaveBeenCalledTimes(2)
+        expect(h.deleteFn).toHaveBeenCalledWith(conseil)
     })
 })

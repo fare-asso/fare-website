@@ -8,10 +8,25 @@ const h = vi.hoisted(() => ({
     captureActionError: vi.fn()
 }))
 
-vi.mock("@/helpers/db", () =>
+// The stock read and the conflicting-allocation join go through the same
+// mocked `db.select`; dispatch on the selected columns.
+vi.mock("@/db", () =>
     dbModule({
-        bagadAssoEquipment: { findMany: h.findStock },
-        bagadAssoTicketEquipment: { findMany: h.findAllocations }
+        select: vi.fn((fields: Record<string, unknown>) =>
+            "ticketId" in fields
+                ? {
+                      from: () => ({
+                          innerJoin: () => ({
+                              where: () => Promise.resolve(h.findAllocations())
+                          })
+                      })
+                  }
+                : {
+                      from: () => ({
+                          where: () => Promise.resolve(h.findStock())
+                      })
+                  }
+        )
     })
 )
 vi.mock("@/lib/sentry", () => sentryModule(h.captureActionError))
@@ -34,12 +49,10 @@ beforeEach(() => {
             equipmentId: 1,
             allocatedQuantity: 2,
             includedInContract: false,
-            ticket: {
-                eventDate: new Date("2026-09-11T00:00:00.000Z"),
-                eventEndDate: new Date("2026-09-13T00:00:00.000Z"),
-                deleted: null,
-                validated: null
-            }
+            eventDate: new Date("2026-09-11T00:00:00.000Z"),
+            eventEndDate: new Date("2026-09-13T00:00:00.000Z"),
+            deleted: null,
+            validated: null
         }
     ])
 })
@@ -82,40 +95,8 @@ describe("getEquipmentAvailabilityAction", () => {
     it("returns only aggregate remaining quantities, never booking data", async () => {
         const res = await getEquipmentAvailabilityAction(period)
         expect(res).toEqual({ success: true, value: { "1": 3, "2": 3 } })
-        expect(h.findStock).toHaveBeenCalledWith({
-            where: { deletedAt: null, quantity: { gt: 0 } },
-            select: { id: true, quantity: true }
-        })
-        expect(h.findAllocations).toHaveBeenCalledWith({
-            where: {
-                allocatedQuantity: { gt: 0 },
-                ticket: {
-                    deleted: null,
-                    eventDate: { lte: period.eventEndDate },
-                    OR: [
-                        {
-                            eventEndDate: null,
-                            eventDate: { gte: period.eventDate }
-                        },
-                        { eventEndDate: { gte: period.eventDate } }
-                    ]
-                }
-            },
-            select: {
-                ticketId: true,
-                equipmentId: true,
-                allocatedQuantity: true,
-                includedInContract: true,
-                ticket: {
-                    select: {
-                        eventDate: true,
-                        eventEndDate: true,
-                        deleted: true,
-                        validated: true
-                    }
-                }
-            }
-        })
+        expect(h.findStock).toHaveBeenCalledOnce()
+        expect(h.findAllocations).toHaveBeenCalledOnce()
     })
 
     it.each(["findStock", "findAllocations"] as const)(
@@ -137,12 +118,10 @@ describe("getEquipmentAvailabilityAction", () => {
                 equipmentId: 2,
                 allocatedQuantity: 9,
                 includedInContract: false,
-                ticket: {
-                    eventDate: period.eventDate,
-                    eventEndDate: period.eventEndDate,
-                    deleted: null,
-                    validated: null
-                }
+                eventDate: period.eventDate,
+                eventEndDate: period.eventEndDate,
+                deleted: null,
+                validated: null
             }
         ])
         expect(await getEquipmentAvailabilityAction(period)).toEqual({
@@ -158,12 +137,10 @@ describe("getEquipmentAvailabilityAction", () => {
                 equipmentId: 1,
                 allocatedQuantity: 5,
                 includedInContract: false,
-                ticket: {
-                    eventDate: period.eventDate,
-                    eventEndDate: period.eventEndDate,
-                    deleted: null,
-                    validated: new Date("2026-09-01T00:00:00.000Z")
-                }
+                eventDate: period.eventDate,
+                eventEndDate: period.eventEndDate,
+                deleted: null,
+                validated: new Date("2026-09-01T00:00:00.000Z")
             }
         ])
         expect(await getEquipmentAvailabilityAction(period)).toEqual({

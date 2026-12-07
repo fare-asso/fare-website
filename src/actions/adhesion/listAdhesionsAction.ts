@@ -1,7 +1,8 @@
 import type { ActionAPIContext } from "astro:actions"
+import { desc } from "drizzle-orm"
 
-import type { Adhesion } from "@/generated/prisma/client"
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { adhesion, type Adhesion } from "@/db/schema/adhesion"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -10,7 +11,7 @@ import { tryCatch } from "@/lib/utils"
 
 export async function fetchAdhesions(): Promise<Adhesion[] | null> {
     const adhesions = await tryCatch(
-        prisma.adhesion.findMany({ orderBy: { createdAt: "desc" } })
+        db.select().from(adhesion).orderBy(desc(adhesion.createdAt))
     )
     if (!adhesions.success) {
         captureActionError(adhesions.error)

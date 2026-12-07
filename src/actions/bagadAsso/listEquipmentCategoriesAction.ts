@@ -1,6 +1,8 @@
 import type { ActionAPIContext } from "astro:actions"
+import { and, asc, isNotNull, isNull } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { bagadAssoEquipment } from "@/db/schema/bagadAssoEquipment"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -23,12 +25,16 @@ export async function listEquipmentCategoriesAction(
     }
 
     const fetched = await tryCatch(
-        prisma.bagadAssoEquipment.findMany({
-            where: { deletedAt: null, NOT: [{ category: null }] },
-            distinct: ["category"],
-            select: { category: true },
-            orderBy: { category: "asc" }
-        })
+        db
+            .selectDistinct({ category: bagadAssoEquipment.category })
+            .from(bagadAssoEquipment)
+            .where(
+                and(
+                    isNull(bagadAssoEquipment.deletedAt),
+                    isNotNull(bagadAssoEquipment.category)
+                )
+            )
+            .orderBy(asc(bagadAssoEquipment.category))
     )
     if (!fetched.success) {
         captureActionError(fetched.error)

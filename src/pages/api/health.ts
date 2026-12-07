@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro"
+import { sql } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
 import { createAdminClient } from "@/helpers/supabase/astro"
 import { tryCatch } from "@/lib/utils"
 
@@ -20,8 +21,8 @@ export const GET: APIRoute = async () => {
     let dbHealthy = false
     let supabaseHealthy = false
 
-    // Check Prisma/DB connection
-    const dbResult = await tryCatch(prisma.$queryRaw`SELECT 1`)
+    // Check DB connection
+    const dbResult = await tryCatch(db.execute(sql`SELECT 1`))
     if (dbResult.success) {
         dbHealthy = true
     } else {

@@ -1,6 +1,9 @@
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { adhesion } from "@/db/schema/adhesion"
+import { association } from "@/db/schema/association"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -23,9 +26,7 @@ export async function approveAssociationAction(
     }
 
     const associationResult = await tryCatch(
-        prisma.association.findUnique({
-            where: { id }
-        })
+        db.select().from(association).where(eq(association.id, id)).limit(1)
     )
     if (!associationResult.success) {
         captureActionError(associationResult.error)
@@ -34,22 +35,22 @@ export async function approveAssociationAction(
             error: "Échec de l'approbation de l'association"
         }
     }
-    const association = associationResult.value
+    const existing = associationResult.value[0] ?? null
 
-    if (!association) {
+    if (!existing) {
         return { success: false, error: "Association introuvable" }
     }
 
-    if (association.approved) {
+    if (existing.approved) {
         return { success: false, error: "Cette association est déjà approuvée" }
     }
 
     // Approve the association
     const approved = await tryCatch(
-        prisma.association.update({
-            where: { id },
-            data: { approved: new Date() }
-        })
+        db
+            .update(association)
+            .set({ approved: new Date() })
+            .where(eq(association.id, id))
     )
     if (!approved.success) {
         captureActionError(approved.error)
@@ -60,12 +61,12 @@ export async function approveAssociationAction(
     }
 
     // Archive the linked adhesion if present
-    if (association.adhesionId) {
+    if (existing.adhesionId) {
         const archived = await tryCatch(
-            prisma.adhesion.update({
-                where: { id: association.adhesionId },
-                data: { archived: new Date() }
-            })
+            db
+                .update(adhesion)
+                .set({ archived: new Date() })
+                .where(eq(adhesion.id, existing.adhesionId))
         )
         if (!archived.success) {
             captureActionError(archived.error)

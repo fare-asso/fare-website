@@ -1,10 +1,12 @@
 import { type } from "arktype"
+import { and, gt, isNull } from "drizzle-orm"
 
+import { db } from "@/db"
+import { bagadAssoEquipment } from "@/db/schema/bagadAssoEquipment"
 import {
     computeAvailability,
     fetchConflictingAllocations
 } from "@/helpers/bagadAsso/availability"
-import prisma from "@/helpers/db"
 import type { ActionResult } from "@/lib/action"
 import { captureActionError } from "@/lib/sentry"
 import { tryCatch } from "@/lib/utils"
@@ -37,11 +39,19 @@ export async function getEquipmentAvailabilityAction(
     }
 
     const fetched = await tryCatch(async () => {
-        const stock = await prisma.bagadAssoEquipment.findMany({
-            where: { deletedAt: null, quantity: { gt: 0 } },
-            select: { id: true, quantity: true }
-        })
-        const allocations = await fetchConflictingAllocations(prisma, {
+        const stock = await db
+            .select({
+                id: bagadAssoEquipment.id,
+                quantity: bagadAssoEquipment.quantity
+            })
+            .from(bagadAssoEquipment)
+            .where(
+                and(
+                    isNull(bagadAssoEquipment.deletedAt),
+                    gt(bagadAssoEquipment.quantity, 0)
+                )
+            )
+        const allocations = await fetchConflictingAllocations(db, {
             period
         })
         return computeAvailability({ stock, allocations, period })

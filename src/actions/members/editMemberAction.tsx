@@ -1,7 +1,9 @@
 import { type } from "arktype"
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { member } from "@/db/schema/member"
 import { hasPermission } from "@/helpers/permissions"
 import { uniqueFileName } from "@/helpers/storage"
 import { createClient, getUserWithPermissions } from "@/helpers/supabase/astro"
@@ -34,20 +36,22 @@ export async function editMemberAction(
     const supabase = createClient(context)
 
     const current = await tryCatch(
-        prisma.member.findUnique({
-            where: { id: data.id },
-            select: { picturePath: true }
-        })
+        db
+            .select({ picturePath: member.picturePath })
+            .from(member)
+            .where(eq(member.id, data.id))
+            .limit(1)
     )
     if (!current.success) {
         captureActionError(current.error)
         return { success: false, error: "Échec de la récupération du membre." }
     }
-    if (current.value === null) {
+    const currentMember = current.value[0] ?? null
+    if (currentMember === null) {
         return { success: false, error: "Membre introuvable." }
     }
 
-    let picturePath = current.value.picturePath
+    let picturePath = currentMember.picturePath
 
     if (data.picture) {
         const newPath = uniqueFileName(data.picture.name)
@@ -64,19 +68,19 @@ export async function editMemberAction(
         }
         picturePath = upload.value.path
 
-        if (current.value.picturePath.length > 0) {
+        if (currentMember.picturePath.length > 0) {
             await tryCatch(
                 supabase.storage
                     .from("member-pictures")
-                    .remove([current.value.picturePath])
+                    .remove([currentMember.picturePath])
             )
         }
     }
 
     const updated = await tryCatch(
-        prisma.member.update({
-            where: { id: data.id },
-            data: {
+        db
+            .update(member)
+            .set({
                 firstName: data.firstName,
                 lastName: data.lastName,
                 position: data.position,
@@ -85,8 +89,8 @@ export async function editMemberAction(
                 facebookUrl: data.facebook || null,
                 instagramUrl: data.instagram || null,
                 twitterUrl: data.twitter || null
-            }
-        })
+            })
+            .where(eq(member.id, data.id))
     )
     if (!updated.success) {
         captureActionError(updated.error)

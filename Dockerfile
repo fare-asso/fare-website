@@ -43,8 +43,6 @@ RUN --mount=type=cache,id=upm-store,target=/app/.upm-store \
 
 COPY . .
 
-RUN upm exec prisma generate --no-hints
-
 ARG PUBLIC_SUPABASE_URL
 ENV PUBLIC_SUPABASE_URL=$PUBLIC_SUPABASE_URL
 
@@ -67,7 +65,7 @@ ENV SUPABASE_POSTGRES_PRISMA_URL="build" \
 RUN --mount=type=secret,id=SUPABASE_POSTGRES_PRISMA_DIRECT_URL,env=SUPABASE_POSTGRES_PRISMA_DIRECT_URL \
     --mount=type=secret,id=SENTRY_AUTH_TOKEN,env=SENTRY_AUTH_TOKEN \
     --mount=type=cache,id=upm-store,target=/app/.upm-store \
-    upm exec prisma migrate deploy && upm exec prisma db seed && upm run build
+    upm exec drizzle-kit migrate && node ./src/db/seed.ts && upm run build
 
 ####################
 ### RUNNER STAGE ###

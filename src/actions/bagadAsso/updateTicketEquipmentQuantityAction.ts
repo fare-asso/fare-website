@@ -1,13 +1,17 @@
 import { type } from "arktype"
 import type { ActionAPIContext } from "astro:actions"
+import { and, eq, isNull } from "drizzle-orm"
 
+import { db, type DbTx } from "@/db"
+import { bagadAssoEquipment } from "@/db/schema/bagadAssoEquipment"
+import { bagadAssoTicket } from "@/db/schema/bagadAssoTicket"
+import { bagadAssoTicketEquipment } from "@/db/schema/bagadAssoTicketEquipment"
 import {
     computeAvailability,
     fetchConflictingAllocations,
     lockEquipmentAvailability
 } from "@/helpers/bagadAsso/availability"
 import { ticketEquipmentInclude } from "@/helpers/bagadAsso/ticketEquipment"
-import prisma from "@/helpers/db"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -47,16 +51,16 @@ export async function updateTicketEquipmentQuantityAction(
     }
 
     const found = await tryCatch(() =>
-        prisma.bagadAssoTicket.findUnique({
+        db.query.bagadAssoTicket.findFirst({
             where: { id: data.ticketId },
-            include: ticketEquipmentInclude
+            with: ticketEquipmentInclude
         })
     )
     if (!found.success) {
         captureActionError(found.error)
         return { success: false, error: "Echec de la récupération du ticket" }
     }
-    const ticket = found.value
+    const ticket = found.value ?? null
     if (!ticket) return { success: false, error: "Ticket introuvable" }
     if (ticket.deleted || ticket.validated) {
         return { success: false, error: "Ce ticket ne peut plus être modifié" }
@@ -71,15 +75,23 @@ export async function updateTicketEquipmentQuantityAction(
     }
 
     const saved = await tryCatch(() =>
-        prisma.$transaction(
-            async (tx): Promise<ActionResult<{ quantity: number }>> => {
+        db.transaction(
+            async (tx: DbTx): Promise<ActionResult<{ quantity: number }>> => {
                 // Serialize with public submissions claiming the same stock.
                 await lockEquipmentAvailability(tx)
 
-                const stock = await tx.bagadAssoEquipment.findMany({
-                    where: { id: data.equipmentId, deletedAt: null },
-                    select: { id: true, quantity: true }
-                })
+                const stock = await tx
+                    .select({
+                        id: bagadAssoEquipment.id,
+                        quantity: bagadAssoEquipment.quantity
+                    })
+                    .from(bagadAssoEquipment)
+                    .where(
+                        and(
+                            eq(bagadAssoEquipment.id, data.equipmentId),
+                            isNull(bagadAssoEquipment.deletedAt)
+                        )
+                    )
                 if (stock.length === 0) {
                     return {
                         success: false,
@@ -109,31 +121,41 @@ export async function updateTicketEquipmentQuantityAction(
                     }
                 }
 
-                // Serialize allocation edits and contract finalization on the parent row.
-                const claim = await tx.bagadAssoTicket.updateMany({
-                    where: {
-                        id: ticket.id,
-                        deleted: null,
-                        validated: null,
-                        equipmentRevision: ticket.equipmentRevision
-                    },
-                    data: { equipmentRevision: { increment: 1 } }
-                })
-                if (claim.count !== 1) {
+                // Serialize allocation edits and contract finalization on the
+                // parent row.
+                const claim = await tx
+                    .update(bagadAssoTicket)
+                    .set({ equipmentRevision: ticket.equipmentRevision + 1 })
+                    .where(
+                        and(
+                            eq(bagadAssoTicket.id, ticket.id),
+                            isNull(bagadAssoTicket.deleted),
+                            isNull(bagadAssoTicket.validated),
+                            eq(
+                                bagadAssoTicket.equipmentRevision,
+                                ticket.equipmentRevision
+                            )
+                        )
+                    )
+                    .returning({ id: bagadAssoTicket.id })
+                if (claim.length !== 1) {
                     return {
                         success: false,
                         error: "Ce ticket a été modifié entre-temps. Veuillez le recharger."
                     }
                 }
-                await tx.bagadAssoTicketEquipment.update({
-                    where: {
-                        ticketId_equipmentId: {
-                            ticketId: ticket.id,
-                            equipmentId: data.equipmentId
-                        }
-                    },
-                    data: { allocatedQuantity: data.quantity }
-                })
+                await tx
+                    .update(bagadAssoTicketEquipment)
+                    .set({ allocatedQuantity: data.quantity })
+                    .where(
+                        and(
+                            eq(bagadAssoTicketEquipment.ticketId, ticket.id),
+                            eq(
+                                bagadAssoTicketEquipment.equipmentId,
+                                data.equipmentId
+                            )
+                        )
+                    )
                 return { success: true, value: { quantity: data.quantity } }
             }
         )

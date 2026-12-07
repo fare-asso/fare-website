@@ -26,7 +26,7 @@ import {
     PopoverTitle,
     PopoverTrigger
 } from "@/components/ui/popover"
-import type { BagadAssoTicket } from "@/generated/prisma/client"
+import type { BagadAssoTicket } from "@/db/schema"
 import { isEventPast } from "@/helpers/eventDate"
 import { locationDisplayName } from "@/helpers/location"
 import { useSearchParam } from "@/hooks/useSearchParam"

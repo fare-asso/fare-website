@@ -1,6 +1,6 @@
 ---
 import CandidatureDetailPage from "@/components/dashboard/bougeTaPrison/candidatureDetailPage"
-import prisma from "@/helpers/db"
+import { db } from "@/db"
 import { hasPermission } from "@/helpers/permissions"
 import { createClient } from "@/helpers/supabase/astro"
 import Dashboard from "@/layouts/Dashboard.astro"
@@ -15,9 +15,10 @@ if (Number.isNaN(Number(id))) {
     return Astro.rewrite("/404")
 }
 
-const application = await prisma.bTPTutorApplication.findUnique({
-    where: { id: Number(id) }
-})
+const application =
+    (await db.query.btpTutorApplication.findFirst({
+        where: { id: Number(id) }
+    })) ?? null
 if (!application) {
     return Astro.rewrite("/404")
 }

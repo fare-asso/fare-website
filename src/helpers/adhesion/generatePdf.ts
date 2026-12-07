@@ -5,7 +5,7 @@ import { type } from "arktype"
 import { format } from "date-fns"
 import { PDFDocument, type PDFPage, rgb, StandardFonts } from "pdf-lib"
 
-import type { Adhesion } from "@/generated/prisma/client"
+import type { Adhesion } from "@/db/schema/adhesion"
 import { locationDisplayName } from "@/helpers/location"
 import { type BureauMember, bureauMemberSchema } from "@/schemas/adhesion"
 

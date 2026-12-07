@@ -17,7 +17,7 @@ import {
 import { FilePondInput } from "@/components/ui/filepond"
 import { NumberField } from "@/components/ui/number-field"
 import { TextField } from "@/components/ui/text-field"
-import type { BagadAssoEquipment } from "@/generated/prisma/client"
+import type { BagadAssoEquipment } from "@/db/schema"
 import { encodeFormPayload } from "@/lib/formPayload"
 import {
     EditEquipmentSchema,

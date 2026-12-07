@@ -3,7 +3,7 @@ import { actions } from "astro:actions"
 
 import { DashboardShell } from "@/components/dashboard/shell"
 import { Card, CardContent, CardDescription } from "@/components/ui/card"
-import type { BagadAssoTicket } from "@/generated/prisma/client"
+import type { BagadAssoTicket } from "@/db/schema"
 import { useInitialNow } from "@/hooks/useInitialNow"
 import { ServerSearchContext } from "@/hooks/useSearchParam"
 

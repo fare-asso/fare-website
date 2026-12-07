@@ -1,4 +1,4 @@
-import type { Elu } from "@/generated/prisma/client"
+import type { Elu } from "@/db/schema"
 import type { TAddElu, TBulkImportElu, TEditElu } from "@/schemas/elu"
 
 export function validAddElu(overrides: Partial<TAddElu> = {}): TAddElu {

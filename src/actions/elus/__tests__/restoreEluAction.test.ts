@@ -1,15 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { elu } from "@/db/schema"
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
     getUser: vi.fn(),
-    updateElu: vi.fn(),
+    update: vi.fn(),
+    setElu: vi.fn(),
     captureActionError: vi.fn()
 }))
 
-vi.mock("@/helpers/db", () => dbModule({ elu: { update: h.updateElu } }))
+vi.mock("@/db", () => dbModule({ update: h.update }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({ getUserWithPermissions: h.getUser })
 )
@@ -19,7 +26,8 @@ import { restoreEluAction } from "../restoreEluAction"
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["delete:elu"]))
-    h.updateElu.mockResolvedValue({ id: 1 })
+    h.update.mockImplementation(() => ({ set: h.setElu }))
+    h.setElu.mockImplementation(() => chain({}))
 })
 
 describe("restoreEluAction", () => {
@@ -29,7 +37,7 @@ describe("restoreEluAction", () => {
             success: false,
             error: "Authentification requise"
         })
-        expect(h.updateElu).not.toHaveBeenCalled()
+        expect(h.update).not.toHaveBeenCalled()
     })
 
     it("requires the delete:elu permission", async () => {
@@ -37,22 +45,22 @@ describe("restoreEluAction", () => {
         const res = await restoreEluAction(1)
         if (res.success) throw new Error("expected failure")
         expect(res.error).toMatch(/permission/)
-        expect(h.updateElu).not.toHaveBeenCalled()
+        expect(h.update).not.toHaveBeenCalled()
     })
 
     it("captures and fails when the restore throws", async () => {
-        h.updateElu.mockRejectedValue(new Error("update failed"))
+        h.setElu.mockImplementationOnce(() => ({
+            where: () => Promise.reject(new Error("update failed"))
+        }))
         const res = await restoreEluAction(1)
         expect(res.success).toBe(false)
         expect(h.captureActionError).toHaveBeenCalledOnce()
     })
 
-    it("restores the elu and revalidates on the happy path", async () => {
+    it("restores the elu on the happy path", async () => {
         const res = await restoreEluAction(7)
         expect(res).toEqual({ success: true })
-        expect(h.updateElu).toHaveBeenCalledWith({
-            where: { id: 7 },
-            data: { deletedAt: null }
-        })
+        expect(h.update).toHaveBeenCalledWith(elu)
+        expect(h.setElu).toHaveBeenCalledWith({ deletedAt: null })
     })
 })

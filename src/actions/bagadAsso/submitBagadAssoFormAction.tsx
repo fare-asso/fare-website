@@ -1,3 +1,4 @@
+import { and, gt, inArray, isNull } from "drizzle-orm"
 import { render } from "react-email"
 import { isDevelopment } from "std-env"
 
@@ -8,17 +9,17 @@ import {
     BagadAssoFormSchema,
     BagadAssoEquipmentInputSchema
 } from "@/components/public/bagadAsso/form-schema"
+import { db, type DbTx } from "@/db"
+import { bagadAssoEquipment } from "@/db/schema/bagadAssoEquipment"
+import { bagadAssoTicket } from "@/db/schema/bagadAssoTicket"
+import { bagadAssoTicketEquipment } from "@/db/schema/bagadAssoTicketEquipment"
 import {
     computeAvailability,
     fetchConflictingAllocations,
     lockEquipmentAvailability
 } from "@/helpers/bagadAsso/availability"
-import {
-    ticketEquipmentInclude,
-    type TicketWithEquipment
-} from "@/helpers/bagadAsso/ticketEquipment"
+import type { TicketWithEquipment } from "@/helpers/bagadAsso/ticketEquipment"
 import { verifyCaptcha } from "@/helpers/captcha/verify"
-import prisma from "@/helpers/db"
 import { sendEmail } from "@/helpers/email"
 import { locationDisplayName } from "@/helpers/location"
 import { captureActionError } from "@/lib/sentry"
@@ -134,21 +135,25 @@ export async function submitBagadAssoFormAction(
     // section: the advisory lock is held until commit, so two concurrent
     // submissions can never both claim the same remaining units.
     const submission = await tryCatch(
-        prisma.$transaction(async (tx): Promise<SubmissionOutcome> => {
+        db.transaction(async (tx: DbTx): Promise<SubmissionOutcome> => {
             await lockEquipmentAvailability(tx)
 
-            const stock = await tx.bagadAssoEquipment.findMany({
-                where: {
-                    id: { in: equipmentIds },
-                    deletedAt: null,
-                    quantity: { gt: 0 }
-                },
-                select: { id: true, quantity: true }
-            })
-            const stockById = new Map(
-                stock.map((equipment) => [equipment.id, equipment.quantity])
-            )
-            if (stockById.size !== requestedEquipment.length) {
+            const stockRows = await tx
+                .select()
+                .from(bagadAssoEquipment)
+                .where(
+                    and(
+                        inArray(bagadAssoEquipment.id, equipmentIds),
+                        isNull(bagadAssoEquipment.deletedAt),
+                        gt(bagadAssoEquipment.quantity, 0)
+                    )
+                )
+            const stock = stockRows.map((row) => ({
+                id: row.id,
+                quantity: row.quantity
+            }))
+            const equipmentById = new Map(stockRows.map((row) => [row.id, row]))
+            if (equipmentById.size !== requestedEquipment.length) {
                 return { ok: false, state: availabilityConflictState() }
             }
 
@@ -168,38 +173,60 @@ export async function submitBagadAssoFormAction(
                 return { ok: false, state: availabilityConflictState() }
             }
 
+            // Insert the ticket then its lines in the same transaction. The
+            // Prisma nested create is gone; the record handed to the callers
+            // is assembled from the rows read inside this critical section.
             const ticket = await tryCatch(
-                tx.bagadAssoTicket.create({
-                    data: {
-                        association: validatedData.associationName,
-                        associationEmail: validatedData.associationEmail,
-                        firstName: validatedData.referentFirstName,
-                        lastName: validatedData.referentLastName,
-                        position: validatedData.referentPosition,
-                        phoneNumber: validatedData.referentPhone,
-                        representativeEmail: validatedData.referentEmail,
-                        eventName: validatedData.eventName,
-                        eventType: validatedData.eventType,
-                        eventDate: validatedData.eventDate,
-                        eventEndDate: validatedData.eventEndDate,
-                        eventAddr: validatedData.eventAddress,
-                        estimatedParticipants: validatedData.eventParticipants,
-
-                        equipments: {
-                            create: requestedEquipment.map(
-                                ({ id, quantity }) => ({
-                                    equipment: {
-                                        connect: { id, deletedAt: null }
-                                    },
-                                    requestedQuantity: quantity,
-                                    allocatedQuantity: quantity,
-                                    includedInContract: false
-                                })
-                            )
-                        }
-                    },
-                    include: ticketEquipmentInclude
-                })
+                async (): Promise<TicketWithEquipment> => {
+                    const [created] = await tx
+                        .insert(bagadAssoTicket)
+                        .values({
+                            association: validatedData.associationName,
+                            associationEmail: validatedData.associationEmail,
+                            firstName: validatedData.referentFirstName,
+                            lastName: validatedData.referentLastName,
+                            position: validatedData.referentPosition,
+                            phoneNumber: validatedData.referentPhone,
+                            representativeEmail: validatedData.referentEmail,
+                            eventName: validatedData.eventName,
+                            eventType: validatedData.eventType,
+                            eventDate: validatedData.eventDate,
+                            eventEndDate: validatedData.eventEndDate,
+                            eventAddr: validatedData.eventAddress,
+                            estimatedParticipants:
+                                validatedData.eventParticipants
+                        })
+                        .returning()
+                    await tx.insert(bagadAssoTicketEquipment).values(
+                        requestedEquipment.map(({ id, quantity }) => ({
+                            ticketId: created.id,
+                            equipmentId: id,
+                            requestedQuantity: quantity,
+                            allocatedQuantity: quantity,
+                            includedInContract: false
+                        }))
+                    )
+                    return {
+                        ...created,
+                        equipments: requestedEquipment.flatMap(
+                            ({ id, quantity }) => {
+                                const equipment = equipmentById.get(id)
+                                return equipment
+                                    ? [
+                                          {
+                                              ticketId: created.id,
+                                              equipmentId: id,
+                                              requestedQuantity: quantity,
+                                              allocatedQuantity: quantity,
+                                              includedInContract: false,
+                                              equipment
+                                          }
+                                      ]
+                                    : []
+                            }
+                        )
+                    }
+                }
             )
             if (!ticket.success) {
                 captureActionError(ticket.error)

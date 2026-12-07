@@ -1,7 +1,9 @@
 import { type } from "arktype"
 import type { ActionAPIContext } from "astro:actions"
+import { inArray } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { elu } from "@/db/schema/elu"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -35,10 +37,11 @@ export async function bulkDeleteElusAction(
     }
 
     const deleted = await tryCatch(
-        prisma.elu.updateMany({
-            where: { id: { in: data } },
-            data: { deletedAt: new Date() }
-        })
+        db
+            .update(elu)
+            .set({ deletedAt: new Date() })
+            .where(inArray(elu.id, data))
+            .returning({ id: elu.id })
     )
     if (!deleted.success) {
         captureActionError(deleted.error)
@@ -48,5 +51,5 @@ export async function bulkDeleteElusAction(
         }
     }
 
-    return { success: true, value: { count: deleted.value.count } }
+    return { success: true, value: { count: deleted.value.length } }
 }

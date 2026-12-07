@@ -1,6 +1,6 @@
 ---
 import QuestionDetailPage from "@/components/dashboard/bougeTaPrison/questionDetailPage"
-import prisma from "@/helpers/db"
+import { db } from "@/db"
 import { hasPermission } from "@/helpers/permissions"
 import Dashboard from "@/layouts/Dashboard.astro"
 
@@ -14,9 +14,10 @@ if (Number.isNaN(Number(id))) {
     return Astro.rewrite("/404")
 }
 
-const question = await prisma.bTPTutorQuestion.findUnique({
-    where: { id: Number(id) }
-})
+const question =
+    (await db.query.btpTutorQuestion.findFirst({
+        where: { id: Number(id) }
+    })) ?? null
 if (!question) {
     return Astro.rewrite("/404")
 }

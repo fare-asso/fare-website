@@ -2,21 +2,22 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { validAddElu } from "@/test/factories/elus"
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
     getUser: vi.fn(),
-    findConseil: vi.fn(),
-    createElu: vi.fn(),
+    select: vi.fn(),
+    insert: vi.fn(),
+    values: vi.fn(),
     captureActionError: vi.fn()
 }))
 
-vi.mock("@/helpers/db", () =>
-    dbModule({
-        conseil: { findUnique: h.findConseil },
-        elu: { create: h.createElu }
-    })
-)
+vi.mock("@/db", () => dbModule({ select: h.select, insert: h.insert }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({ getUserWithPermissions: h.getUser })
 )
@@ -26,8 +27,9 @@ import { addEluAction } from "../addEluAction"
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["create:elu"]))
-    h.findConseil.mockResolvedValue({ id: 1 })
-    h.createElu.mockResolvedValue({ id: 10 })
+    h.select.mockImplementation(() => ({ from: () => chain([{ id: 1 }]) }))
+    h.insert.mockImplementation(() => ({ values: h.values }))
+    h.values.mockImplementation(() => chain({}))
 })
 
 describe("addEluAction", () => {
@@ -37,7 +39,7 @@ describe("addEluAction", () => {
             success: false,
             error: "Authentification requise"
         })
-        expect(h.createElu).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("requires the create:elu permission", async () => {
@@ -45,7 +47,7 @@ describe("addEluAction", () => {
         const res = await addEluAction(validAddElu())
         if (res.success) throw new Error("expected failure")
         expect(res.error).toMatch(/permission/)
-        expect(h.createElu).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("rejects an invalid payload", async () => {
@@ -54,48 +56,56 @@ describe("addEluAction", () => {
             success: false,
             error: "Un ou plusieurs champs sont invalides."
         })
-        expect(h.createElu).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("returns an error when the conseil is not found", async () => {
-        h.findConseil.mockResolvedValue(null)
+        h.select.mockImplementation(() => ({ from: () => chain([]) }))
         const res = await addEluAction(validAddElu())
         expect(res).toEqual({ success: false, error: "Conseil introuvable." })
-        expect(h.createElu).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("captures and fails when the conseil lookup throws", async () => {
-        h.findConseil.mockRejectedValue(new Error("db down"))
+        h.select.mockImplementationOnce(() => ({
+            from: () => {
+                const c = chain([])
+                c.limit.mockReturnValueOnce(
+                    Promise.reject(new Error("db down"))
+                )
+                return c
+            }
+        }))
         const res = await addEluAction(validAddElu())
         expect(res.success).toBe(false)
         expect(h.captureActionError).toHaveBeenCalledOnce()
-        expect(h.createElu).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("captures and fails when the insert throws", async () => {
-        h.createElu.mockRejectedValue(new Error("insert failed"))
+        h.values.mockImplementationOnce(() =>
+            Promise.reject(new Error("insert failed"))
+        )
         const res = await addEluAction(validAddElu())
         expect(res.success).toBe(false)
         expect(h.captureActionError).toHaveBeenCalledOnce()
     })
 
-    it("creates the elu and revalidates on the happy path", async () => {
+    it("creates the elu on the happy path", async () => {
         const res = await addEluAction(validAddElu({ description: "Membre" }))
         expect(res).toEqual({ success: true })
-        expect(h.createElu).toHaveBeenCalledWith({
-            data: {
-                name: "Jean Dupont",
-                position: "Président",
-                description: "Membre",
-                conseilId: 1
-            }
+        expect(h.values).toHaveBeenCalledWith({
+            name: "Jean Dupont",
+            position: "Président",
+            description: "Membre",
+            conseilId: 1
         })
     })
 
     it("defaults description to null when omitted", async () => {
         await addEluAction(validAddElu())
-        expect(h.createElu).toHaveBeenCalledWith({
-            data: expect.objectContaining({ description: null })
-        })
+        expect(h.values).toHaveBeenCalledWith(
+            expect.objectContaining({ description: null })
+        )
     })
 })

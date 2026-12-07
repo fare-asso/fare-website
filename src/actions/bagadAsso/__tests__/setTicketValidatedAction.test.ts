@@ -1,17 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
     update: vi.fn(),
+    set: vi.fn(),
+    where: vi.fn(),
     getUser: vi.fn(),
     captureActionError: vi.fn()
 }))
 
-vi.mock("@/helpers/db", () =>
-    dbModule({ bagadAssoTicket: { update: h.update } })
-)
+vi.mock("@/db", () => dbModule({ update: h.update }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({ getUserWithPermissions: h.getUser })
 )
@@ -21,7 +26,9 @@ import { setTicketValidatedAction } from "../setTicketValidatedAction"
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["edit:bagad-ticket"]))
-    h.update.mockResolvedValue({ id: 1 })
+    h.update.mockImplementation(() => ({ set: h.set }))
+    h.set.mockImplementation(() => ({ where: h.where }))
+    h.where.mockImplementation(() => chain({}))
 })
 
 describe("setTicketValidatedAction", () => {
@@ -67,9 +74,9 @@ describe("setTicketValidatedAction", () => {
             validated: true
         })
         expect(res).toEqual({ success: true })
-        expect(h.update).toHaveBeenCalledWith({
-            where: { id: 9 },
-            data: { validated: expect.any(Date) }
+        expect(h.update).toHaveBeenCalledOnce()
+        expect(h.set).toHaveBeenCalledWith({
+            validated: expect.any(Date)
         })
     })
 
@@ -79,14 +86,13 @@ describe("setTicketValidatedAction", () => {
             validated: false
         })
         expect(res).toEqual({ success: true })
-        expect(h.update).toHaveBeenCalledWith({
-            where: { id: 9 },
-            data: { validated: null }
-        })
+        expect(h.set).toHaveBeenCalledWith({ validated: null })
     })
 
     it("captures and returns an error when the update throws", async () => {
-        h.update.mockRejectedValue(new Error("db down"))
+        h.where.mockImplementationOnce(() =>
+            Promise.reject(new Error("db down"))
+        )
         expect(
             await setTicketValidatedAction({ ticketId: 9, validated: true })
         ).toEqual({

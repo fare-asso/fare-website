@@ -5,7 +5,7 @@ import {
     TooltipContent,
     TooltipTrigger
 } from "@/components/ui/tooltip"
-import type { Permission } from "@/generated/prisma/client"
+import type { Permission } from "@/db/schema"
 import { cn } from "@/lib/utils"
 
 export type PermissionCardProps = {

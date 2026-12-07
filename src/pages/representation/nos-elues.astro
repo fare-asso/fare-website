@@ -1,6 +1,6 @@
 ---
 import { Card, CardContent } from "@/components/ui/card"
-import prisma from "@/helpers/db"
+import { db } from "@/db"
 import { StorageUtils } from "@/helpers/supabase/storageUtils"
 import Public from "@/layouts/Public.astro"
 import { captureActionError } from "@/lib/sentry"
@@ -9,13 +9,13 @@ import { tryCatch } from "@/lib/utils"
 const storage = new StorageUtils()
 
 const result = await tryCatch(
-    prisma.instance.findMany({
-        include: {
+    db.query.instance.findMany({
+        with: {
             conseils: {
                 orderBy: { order: "asc" },
-                include: {
+                with: {
                     elus: {
-                        where: { deletedAt: null },
+                        where: { deletedAt: { isNull: true } },
                         orderBy: { order: "asc" }
                     }
                 }
@@ -31,7 +31,7 @@ if (!result.success) {
 
 const instances = (result.success ? result.value : []).map((instance) => ({
     ...instance,
-    logoUrls: instance.logoPaths.map((path) =>
+    logoUrls: (instance.logoPaths ?? []).map((path) =>
         storage.from("instance-pictures").getPublicUrl(path)
     )
 }))

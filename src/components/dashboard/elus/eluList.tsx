@@ -1,7 +1,7 @@
 import { UsersIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import type { Conseil, Elu, Instance } from "@/generated/prisma/client"
+import type { Conseil, Elu, Instance } from "@/db/schema"
 
 import AddConseilButton from "./addConseilButton"
 import AddEluButton from "./addEluButton"

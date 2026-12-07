@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto"
 import { type } from "arktype"
 import type { ActionAPIContext } from "astro:actions"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { instance } from "@/db/schema/instance"
 import { hasPermission } from "@/helpers/permissions"
 import { createClient, getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -75,13 +76,11 @@ export async function addInstanceAction(
     }
 
     const created = await tryCatch(
-        prisma.instance.create({
-            data: {
-                name: data.name,
-                contactEmail: data.contactEmail,
-                description: data.description ?? null,
-                logoPaths
-            }
+        db.insert(instance).values({
+            name: data.name,
+            contactEmail: data.contactEmail,
+            description: data.description ?? null,
+            logoPaths
         })
     )
     if (!created.success) {

@@ -1,11 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { association } from "@/db/schema"
 import { validAssociationRecord } from "@/test/factories/associations"
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
-    findUnique: vi.fn(),
+    select: vi.fn(),
     deleteFn: vi.fn(),
     getUser: vi.fn(),
     remove: vi.fn(),
@@ -14,11 +20,7 @@ const h = vi.hoisted(() => ({
 }))
 const from = vi.hoisted(() => vi.fn(() => ({ remove: h.remove })))
 
-vi.mock("@/helpers/db", () =>
-    dbModule({
-        association: { findUnique: h.findUnique, delete: h.deleteFn }
-    })
-)
+vi.mock("@/db", () => dbModule({ select: h.select, delete: h.deleteFn }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({
         storage: { from },
@@ -32,8 +34,10 @@ import { deleteAssociationAction } from "../deleteAssociationAction"
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["delete:association"]))
-    h.findUnique.mockResolvedValue(validAssociationRecord())
-    h.deleteFn.mockResolvedValue({ id: 1 })
+    h.select.mockImplementation(() => ({
+        from: () => chain([validAssociationRecord()])
+    }))
+    h.deleteFn.mockImplementation(() => ({ where: () => chain({}) }))
     h.remove.mockResolvedValue({ error: null })
     h.deleteUser.mockResolvedValue({ data: {}, error: null })
 })
@@ -56,17 +60,36 @@ describe("deleteAssociationAction", () => {
     })
 
     it("errors when the association does not exist", async () => {
-        h.findUnique.mockResolvedValue(null)
+        h.select.mockImplementation(() => ({ from: () => chain([]) }))
         expect(await deleteAssociationAction(1)).toEqual({
             success: false,
             error: "Echec de la suppression de l'association"
         })
     })
 
+    it("captures and fails when the lookup throws", async () => {
+        h.select.mockImplementationOnce(() => ({
+            from: () => {
+                const c = chain([])
+                c.limit.mockReturnValueOnce(
+                    Promise.reject(new Error("db down"))
+                )
+                return c
+            }
+        }))
+        expect(await deleteAssociationAction(1)).toEqual({
+            success: false,
+            error: "Echec de la suppression de l'association"
+        })
+        expect(h.captureActionError).toHaveBeenCalledOnce()
+        expect(h.deleteFn).not.toHaveBeenCalled()
+    })
+
     it("captures and fails when removing the representative throws", async () => {
-        h.findUnique.mockResolvedValue(
-            validAssociationRecord({ representativeId: "rep-1" })
-        )
+        h.select.mockImplementation(() => ({
+            from: () =>
+                chain([validAssociationRecord({ representativeId: "rep-1" })])
+        }))
         h.deleteUser.mockRejectedValue(new Error("auth down"))
         expect(await deleteAssociationAction(1)).toEqual({
             success: false,
@@ -85,7 +108,9 @@ describe("deleteAssociationAction", () => {
     })
 
     it("captures and fails when the delete throws", async () => {
-        h.deleteFn.mockRejectedValue(new Error("db down"))
+        h.deleteFn.mockImplementationOnce(() => ({
+            where: () => Promise.reject(new Error("db down"))
+        }))
         expect(await deleteAssociationAction(1)).toEqual({
             success: false,
             error: "Echec de la suppression de l'association"
@@ -96,6 +121,6 @@ describe("deleteAssociationAction", () => {
     it("deletes the association on the happy path", async () => {
         const res = await deleteAssociationAction(8)
         expect(res).toEqual({ success: true })
-        expect(h.deleteFn).toHaveBeenCalledWith({ where: { id: 8 } })
+        expect(h.deleteFn).toHaveBeenCalledWith(association)
     })
 })

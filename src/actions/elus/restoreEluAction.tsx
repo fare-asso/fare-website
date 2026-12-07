@@ -1,6 +1,8 @@
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { elu } from "@/db/schema/elu"
 import { hasPermission } from "@/helpers/permissions"
 import { getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -23,10 +25,7 @@ export async function restoreEluAction(
     }
 
     const restored = await tryCatch(
-        prisma.elu.update({
-            where: { id },
-            data: { deletedAt: null }
-        })
+        db.update(elu).set({ deletedAt: null }).where(eq(elu.id, id))
     )
     if (!restored.success) {
         captureActionError(restored.error)

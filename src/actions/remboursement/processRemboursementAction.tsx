@@ -6,8 +6,9 @@ import { isDevelopment } from "std-env"
 
 import { RemboursementTemplate } from "@/../emails/remboursement"
 import { RemboursementAck } from "@/../emails/remboursement-acknowledgement"
+import { db } from "@/db"
+import { remboursement } from "@/db/schema/remboursement"
 import { verifyCaptcha } from "@/helpers/captcha/verify"
-import prisma from "@/helpers/db"
 import { sendEmail } from "@/helpers/email"
 import { sanitizeString } from "@/helpers/string"
 import { createAdminClient } from "@/helpers/supabase/astro"
@@ -166,8 +167,9 @@ export async function processRemboursement(
         parsed.demandeur === "adminFARE" ? (parsed.association ?? null) : null
 
     const created = await tryCatch(
-        prisma.remboursement.create({
-            data: {
+        db
+            .insert(remboursement)
+            .values({
                 demandeur: parsed.demandeur,
                 association,
                 prenom: parsed.prenom,
@@ -192,8 +194,8 @@ export async function processRemboursement(
                 justificatifsPaths,
                 piecesMetroBusPaths,
                 justificatifsPassagersPaths
-            }
-        })
+            })
+            .returning()
     )
     if (!created.success) {
         log.set({
@@ -216,7 +218,9 @@ export async function processRemboursement(
         }
     }
 
-    log.set({ remboursementId: created.value.id })
+    const [createdRecord] = created.value
+
+    log.set({ remboursementId: createdRecord?.id })
 
     // Emails are best-effort: the request has already been persisted.
     const internalEmail = await sendEmail({

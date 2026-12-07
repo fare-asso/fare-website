@@ -26,7 +26,7 @@ import {
     TooltipContent,
     TooltipTrigger
 } from "@/components/ui/tooltip"
-import type { CommuniqueDePresse } from "@/generated/prisma/client"
+import type { CommuniqueDePresse } from "@/db/schema"
 
 import LoadingRing from "../loadingRing"
 

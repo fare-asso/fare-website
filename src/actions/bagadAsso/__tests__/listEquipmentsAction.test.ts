@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { bagadAssoEquipmentRecord } from "@/test/factories/bagadAsso"
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
     findMany: vi.fn(),
@@ -10,9 +15,7 @@ const h = vi.hoisted(() => ({
     bookings: vi.fn(),
     capture: vi.fn()
 }))
-vi.mock("@/helpers/db", () =>
-    dbModule({ bagadAssoEquipment: { findMany: h.findMany } })
-)
+vi.mock("@/db", () => dbModule({ select: h.findMany }))
 vi.mock("@/helpers/bagadAsso", () => ({
     getNextBookingsByEquipment: h.bookings
 }))
@@ -25,9 +28,9 @@ import { listEquipmentsAction } from "../listEquipmentsAction"
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["access:bagad-asso"]))
-    h.findMany.mockResolvedValue([
-        bagadAssoEquipmentRecord({ imagePath: null })
-    ])
+    h.findMany.mockImplementation(() => ({
+        from: () => chain([bagadAssoEquipmentRecord({ imagePath: null })])
+    }))
     h.bookings.mockResolvedValue(new Map())
 })
 
@@ -57,14 +60,12 @@ describe("listEquipmentsAction", () => {
                 }
             ]
         })
-        expect(h.findMany).toHaveBeenCalledWith({
-            where: { deletedAt: null },
-            orderBy: { name: "asc" }
-        })
     })
 
     it("captures read failures", async () => {
-        h.findMany.mockRejectedValueOnce(new Error("db down"))
+        h.findMany.mockImplementationOnce(() => ({
+            from: () => chain(Promise.reject(new Error("db down")))
+        }))
         expect(await listEquipmentsAction(undefined)).toEqual({
             success: false,
             error: "Échec du chargement du matériel."

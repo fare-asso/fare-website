@@ -1,6 +1,8 @@
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { communiqueDePresse } from "@/db/schema/communiqueDePresse"
 import { hasPermission } from "@/helpers/permissions"
 import { createClient, getUserWithPermissions } from "@/helpers/supabase/astro"
 import type { ActionResult } from "@/lib/action"
@@ -28,11 +30,10 @@ export async function deleteCDPAction(
 
     // Delete Record from DB
     const deleted = await tryCatch(
-        prisma.communiqueDePresse.delete({
-            where: {
-                id: id
-            }
-        })
+        db
+            .delete(communiqueDePresse)
+            .where(eq(communiqueDePresse.id, id))
+            .returning()
     )
     if (!deleted.success) {
         captureActionError(deleted.error)
@@ -41,7 +42,7 @@ export async function deleteCDPAction(
             error: "Echec de la suppression du communiqué de presse"
         }
     }
-    const deletedCdpRecord = deleted.value
+    const [deletedCdpRecord] = deleted.value
 
     if (deletedCdpRecord == null) {
         return {

@@ -20,7 +20,7 @@ import {
     CardTitle
 } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
-import type { BTPTutorApplication } from "@/generated/prisma/client"
+import type { BTPTutorApplication } from "@/db/schema"
 
 import SendApprovalButton from "./sendApprovalButton"
 

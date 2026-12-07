@@ -1,6 +1,8 @@
 import type { ActionAPIContext } from "astro:actions"
+import { eq } from "drizzle-orm"
 
-import prisma from "@/helpers/db"
+import { db } from "@/db"
+import { partenaire } from "@/db/schema/partenaire"
 import { hasPermission } from "@/helpers/permissions"
 import { createClient, getUserWithPermissions } from "@/helpers/supabase/astro"
 import { captureActionError } from "@/lib/sentry"
@@ -27,25 +29,26 @@ export async function deletePartenaireAction(
 
     const supabase = createClient(context)
 
-    const partenaire = await tryCatch(
-        prisma.partenaire.findUnique({ where: { id } })
+    const partenaireResult = await tryCatch(
+        db.select().from(partenaire).where(eq(partenaire.id, id)).limit(1)
     )
-    if (!partenaire.success) {
-        captureActionError(partenaire.error)
+    if (!partenaireResult.success) {
+        captureActionError(partenaireResult.error)
         return {
             success: false,
             error: "Echec de la suppression du partenaire"
         }
     }
-    if (partenaire.value === null) {
+    const foundPartenaire = partenaireResult.value[0] ?? null
+    if (foundPartenaire === null) {
         return { success: false, error: "Partenaire introuvable." }
     }
 
-    if (partenaire.value.logoPath.length > 0) {
+    if (foundPartenaire.logoPath.length > 0) {
         const removed = await tryCatch(
             supabase.storage
                 .from("partner-pictures")
-                .remove([partenaire.value.logoPath])
+                .remove([foundPartenaire.logoPath])
         )
         if (!removed.success) {
             captureActionError(removed.error)
@@ -56,7 +59,9 @@ export async function deletePartenaireAction(
         }
     }
 
-    const deleted = await tryCatch(prisma.partenaire.delete({ where: { id } }))
+    const deleted = await tryCatch(
+        db.delete(partenaire).where(eq(partenaire.id, id))
+    )
     if (!deleted.success) {
         captureActionError(deleted.error)
         return {

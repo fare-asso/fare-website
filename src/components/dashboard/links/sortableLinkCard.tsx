@@ -5,7 +5,7 @@ import { MdDragIndicator } from "react-icons/md"
 
 import DeleteLinkButton from "@/components/dashboard/links/deleteLinkButton"
 import EditLinkButton from "@/components/dashboard/links/editLinkButton"
-import type { LinkItem } from "@/generated/prisma/client"
+import type { LinkItem } from "@/db/schema"
 
 interface SortableLinkCardProps {
     link: LinkItem

@@ -33,7 +33,7 @@ import {
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { TextField } from "@/components/ui/text-field"
-import type { PresseType } from "@/generated/prisma/client"
+import type { PresseType } from "@/db/schema"
 import { AddLinkSchema, type TAddLink } from "@/schemas/link"
 
 export default function ({

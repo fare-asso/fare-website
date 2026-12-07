@@ -2,21 +2,22 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { validAddConseil } from "@/test/factories/conseils"
 import { mockUser } from "@/test/factories/user"
-import { dbModule, sentryModule, supabaseAstroModule } from "@/test/mocks"
+import {
+    chain,
+    dbModule,
+    sentryModule,
+    supabaseAstroModule
+} from "@/test/mocks"
 
 const h = vi.hoisted(() => ({
     getUser: vi.fn(),
-    findInstance: vi.fn(),
-    createConseil: vi.fn(),
+    select: vi.fn(),
+    insert: vi.fn(),
+    values: vi.fn(),
     captureActionError: vi.fn()
 }))
 
-vi.mock("@/helpers/db", () =>
-    dbModule({
-        instance: { findUnique: h.findInstance },
-        conseil: { create: h.createConseil }
-    })
-)
+vi.mock("@/db", () => dbModule({ select: h.select, insert: h.insert }))
 vi.mock("@/helpers/supabase/astro", () =>
     supabaseAstroModule({ getUserWithPermissions: h.getUser })
 )
@@ -26,8 +27,9 @@ import { addConseilAction } from "../addConseilAction"
 
 beforeEach(() => {
     h.getUser.mockResolvedValue(mockUser(["create:instance"]))
-    h.findInstance.mockResolvedValue({ id: 1 })
-    h.createConseil.mockResolvedValue({ id: 1 })
+    h.select.mockImplementation(() => ({ from: () => chain([{ id: 1 }]) }))
+    h.insert.mockImplementation(() => ({ values: h.values }))
+    h.values.mockImplementation(() => chain({}))
 })
 
 describe("addConseilAction", () => {
@@ -37,7 +39,7 @@ describe("addConseilAction", () => {
             success: false,
             error: "Authentification requise"
         })
-        expect(h.createConseil).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("is gated on the create:instance permission (reused for conseils)", async () => {
@@ -45,7 +47,7 @@ describe("addConseilAction", () => {
         const res = await addConseilAction(validAddConseil())
         if (res.success) throw new Error("expected failure")
         expect(res.error).toMatch(/permission/)
-        expect(h.createConseil).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("rejects an invalid payload", async () => {
@@ -54,18 +56,20 @@ describe("addConseilAction", () => {
             success: false,
             error: "Un ou plusieurs champs sont invalides."
         })
-        expect(h.createConseil).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("returns an error when the instance is not found", async () => {
-        h.findInstance.mockResolvedValue(null)
+        h.select.mockImplementation(() => ({ from: () => chain([]) }))
         const res = await addConseilAction(validAddConseil())
         expect(res).toEqual({ success: false, error: "Instance introuvable." })
-        expect(h.createConseil).not.toHaveBeenCalled()
+        expect(h.insert).not.toHaveBeenCalled()
     })
 
     it("captures and fails when the insert throws", async () => {
-        h.createConseil.mockRejectedValue(new Error("db down"))
+        h.values.mockImplementationOnce(() =>
+            Promise.reject(new Error("db down"))
+        )
         const res = await addConseilAction(validAddConseil())
         expect(res.success).toBe(false)
         expect(h.captureActionError).toHaveBeenCalledOnce()
@@ -76,12 +80,10 @@ describe("addConseilAction", () => {
             validAddConseil({ description: "Conseil restreint" })
         )
         expect(res).toEqual({ success: true })
-        expect(h.createConseil).toHaveBeenCalledWith({
-            data: {
-                name: "Bureau",
-                description: "Conseil restreint",
-                instanceId: 1
-            }
+        expect(h.values).toHaveBeenCalledWith({
+            name: "Bureau",
+            description: "Conseil restreint",
+            instanceId: 1
         })
     })
 })
