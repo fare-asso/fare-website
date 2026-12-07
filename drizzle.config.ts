@@ -2,10 +2,11 @@ import { defineConfig } from "drizzle-kit"
 
 import { loadDbUrl } from "./src/db/loadUrl"
 
-const directUrl = loadDbUrl("SUPABASE_POSTGRES_PRISMA_DIRECT_URL")
-if (!directUrl) {
-    throw new Error("SUPABASE_POSTGRES_PRISMA_DIRECT_URL is not set")
-}
+const DIRECT_URL_VAR = "SUPABASE_POSTGRES_PRISMA_DIRECT_URL"
+
+const directUrl =
+    loadDbUrl(DIRECT_URL_VAR) ??
+    `postgresql://${DIRECT_URL_VAR}-is-not-set@localhost/postgres`
 
 export default defineConfig({
     dialect: "postgresql",
