@@ -431,7 +431,14 @@ await sendEmail({ to: "…", subject: "…", html: "…" })
 | New/changed helper with logic | Node unit test in `__tests__/`                           |
 | Behavioural bug fix           | Regression test that fails without the fix               |
 
-**Projects:** `node` (`environment: "node"`, msw, schema/action/helper tests — `pnpm run test:node`) and `browser` (islands via `vitest-browser-react` — `upm run test:browser`).
+**Projects:** `node` (`environment: "node"`, msw, schema/action/helper tests — `upm run test:node`) and `browser` (islands via `vitest-browser-react` — `upm run test:browser`).
+
+**Running only affected tests (fast iteration loop):**
+
+- `upm exec vitest run --project node --changed` — runs **only the test files whose import graph contains a changed file** (git diff vs `HEAD`; or pass a ref — `--changed main`, `--changed HEAD~1`). Tracking is transitive: editing `src/helpers/string.ts` also runs every action test importing it.
+- Safe to run speculatively: a clean tree prints `No changed files found, exiting with code 0` and passes. Scope with `--project node` / `--project browser` as usual.
+- Related flags: `--sinceLastRun` (tests whose recorded dependencies changed since the last run, **plus** the tests that failed last time — works without git) and `--lastFailed` (only previously failing tests).
+- Use these while iterating to save time and tokens; before committing, still run the **full** `upm test` — the checklist and CI require the complete suite green.
 
 **Conventions:**
 
@@ -490,17 +497,19 @@ Both must be green to merge.
 
 ## Useful Commands Reference
 
-| Command               | Purpose                                           |
-| --------------------- | ------------------------------------------------- |
-| `upm run dev`         | Astro dev server                                  |
-| `upm run build`       | Production build                                  |
-| `upm run start`       | Run built server (`node ./dist/server/entry.mjs`) |
-| `upm exec astro sync` | Generate `astro:*` types                          |
-| `upm run check:types` | `tsc --noEmit --runExternalCode`                  |
-| `upm run lint`        | Fix lint issues (oxlint)                          |
-| `upm run format`      | Format (oxfmt)                                    |
-| `upm run knip`        | Find unused code                                  |
-| `upm run email:dev`   | Preview email templates                           |
+| Command                              | Purpose                                           |
+| ------------------------------------ | ------------------------------------------------- |
+| `upm run dev`                        | Astro dev server                                  |
+| `upm run build`                      | Production build                                  |
+| `upm run start`                      | Run built server (`node ./dist/server/entry.mjs`) |
+| `upm exec astro sync`                | Generate `astro:*` types                          |
+| `upm run check:types`                | `tsc --noEmit --runExternalCode`                  |
+| `upm run lint`                       | Fix lint issues (oxlint)                          |
+| `upm run format`                     | Format (oxfmt)                                    |
+| `upm run knip`                       | Find unused code                                  |
+| `upm run email:dev`                  | Preview email templates                           |
+| `upm exec vitest run --changed`      | Only tests affected by changed files              |
+| `upm exec vitest run --sinceLastRun` | Changed deps since last run + previous failures   |
 
 ---
 
