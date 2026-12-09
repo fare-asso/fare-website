@@ -4,6 +4,7 @@ import { createRequestLogger, initLogger, toLoggerConfig } from "evlog"
 
 import { db } from "@/db"
 import type { Permission } from "@/db/permissions"
+import { rememberLoginNext } from "@/helpers/loginRedirect"
 import { hasPermission } from "@/helpers/permissions"
 import { createClient } from "@/helpers/supabase/astro"
 import { clientIp, consumeRateLimit } from "@/lib/rateLimit"
@@ -91,6 +92,9 @@ async function handleRequest(
     const { data, error } = await supabase.auth.getUser()
 
     if (error || !data.user) {
+        // Remember where the visitor wanted to go so login can send them
+        // back there instead of the dashboard home.
+        rememberLoginNext(context, context.url.pathname + context.url.search)
         return context.redirect("/login")
     }
 

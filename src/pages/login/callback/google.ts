@@ -6,6 +6,7 @@ import NewGoogleUserTemplate from "@/../emails/new-google-user"
 import { db } from "@/db"
 import { user as userTable } from "@/db/schema"
 import { sendEmail } from "@/helpers/email"
+import { takeLoginNext } from "@/helpers/loginRedirect"
 import { requestOrigin } from "@/helpers/requestOrigin"
 import { createClient } from "@/helpers/supabase/astro"
 import { captureActionError } from "@/lib/sentry"
@@ -19,11 +20,6 @@ export const GET: APIRoute = async (context) => {
     const origin = requestOrigin(context.request)
 
     const code = context.url.searchParams.get("code")
-    let next = context.url.searchParams.get("next") ?? "/dashboard"
-    // Reject absolute URLs and protocol-relative URLs (//attacker.com/...)
-    if (!next.startsWith("/") || next.startsWith("//")) {
-        next = "/dashboard"
-    }
 
     if (code) {
         const supabase = createClient(context)
@@ -35,6 +31,7 @@ export const GET: APIRoute = async (context) => {
             await upsertUserProfile(supabase)
             await handleNewUserNotification(supabase)
 
+            const next = takeLoginNext(context)
             return context.redirect(`${origin}${next}`)
         }
     }

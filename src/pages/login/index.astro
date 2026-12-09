@@ -3,9 +3,13 @@ import { Image } from "astro:assets"
 import { isDevelopment } from "std-env"
 
 import logo from "@/assets/logo_fare.png"
+import { rememberLoginNext, sanitizeNextPath } from "@/helpers/loginRedirect"
 import Base from "@/layouts/Base.astro"
 
 const error = Astro.url.searchParams.get("error")
+
+const next = sanitizeNextPath(Astro.url.searchParams.get("next"))
+if (next) rememberLoginNext(Astro, next)
 ---
 
 <Base

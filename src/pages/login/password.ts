@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro"
 import { isDevelopment } from "std-env"
 
+import { takeLoginNext } from "@/helpers/loginRedirect"
 import { createClient } from "@/helpers/supabase/astro"
 import { tryCatch } from "@/lib/utils"
 
@@ -26,5 +27,7 @@ export const POST: APIRoute = async (context) => {
         return context.redirect("/login?error=invalid_credentials")
     }
 
-    return context.redirect("/dashboard")
+    // Resume where the visitor originally wanted to go (middleware-set
+    // cookie), falling back to the dashboard home.
+    return context.redirect(takeLoginNext(context))
 }

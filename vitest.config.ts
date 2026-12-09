@@ -10,6 +10,9 @@ const srcAlias = {
     "@": fileURLToPath(new URL("./src", import.meta.url)),
     "astro:actions": fileURLToPath(
         new URL("./src/test/stubs/astro-actions.ts", import.meta.url)
+    ),
+    "astro:middleware": fileURLToPath(
+        new URL("./src/test/stubs/astro-middleware.ts", import.meta.url)
     )
 }
 
