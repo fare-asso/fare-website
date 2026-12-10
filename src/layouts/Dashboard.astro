@@ -29,6 +29,9 @@ if (!Astro.locals.user) {
         <ClientRouter />
     </Fragment>
 
+    <div data-nav-bar aria-hidden="true"></div>
+    <p data-nav-live class="sr-only" role="status"></p>
+
     <div data-container class="grid h-svh w-svw gap-4">
         <aside
             transition:persist
@@ -66,8 +69,8 @@ if (!Astro.locals.user) {
             </div>
             <Separator />
             <main
-                class="@container z-5 overflow-x-hidden overflow-y-scroll"
-                transition:name="dashboard-content"
+                data-nav-main
+                class="@container relative z-5 overflow-x-hidden overflow-y-scroll"
             >
                 <slot />
             </main>
@@ -155,6 +158,149 @@ if (!Astro.locals.user) {
         sidebarDismiss.addEventListener("click", () => {
             setSidebarOpen(false)
         })
+    })
+</script>
+
+<script>
+    // Navigation loading indicator: NProgress-style top bar + dimmed
+    // content area. Driven by ClientRouter events; hoisted module scripts
+    // execute once per full page load, so the listeners and state below
+    // persist across swaps and re-query the DOM each time.
+    const NAV_SAFETY_TIMEOUT_MS = 10_000
+    const NAV_BAR_STEP_MS = 120
+
+    const reducedMotionQuery = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+    )
+
+    let navigationPending = false
+    let barProgress = 0
+    let barInterval: number | undefined
+    let barFadeTimeout: number | undefined
+    let safetyTimeout: number | undefined
+
+    const getNavBar = (): HTMLElement | null =>
+        document.querySelector<HTMLElement>("[data-nav-bar]")
+
+    const getNavMain = (): HTMLElement | null =>
+        document.querySelector<HTMLElement>("[data-nav-main]")
+
+    const getNavLive = (): HTMLElement | null =>
+        document.querySelector<HTMLElement>("[data-nav-live]")
+
+    const setLiveMessage = (message: string): void => {
+        const live = getNavLive()
+        if (live) live.textContent = message
+    }
+
+    const startNavigationBar = (): void => {
+        const bar = getNavBar()
+        if (!bar) return
+
+        window.clearInterval(barInterval)
+        window.clearTimeout(barFadeTimeout)
+
+        // Reduced motion: no creep, just a static half-filled bar.
+        barProgress = reducedMotionQuery.matches ? 0.5 : 0.08
+        bar.style.transform = `scaleX(${barProgress})`
+        bar.style.opacity = "1"
+        bar.dataset.state = "pending"
+
+        if (reducedMotionQuery.matches) return
+
+        // NProgress-style creep: fast start, asymptotic approach to 90%.
+        barInterval = window.setInterval(() => {
+            barProgress += (0.9 - barProgress) * 0.1
+            const pendingBar = getNavBar()
+            if (pendingBar) {
+                pendingBar.style.transform = `scaleX(${barProgress})`
+            }
+        }, NAV_BAR_STEP_MS)
+    }
+
+    const completeNavigationBar = (): void => {
+        const bar = getNavBar()
+        if (!bar) return
+
+        window.clearInterval(barInterval)
+        // After a swap the bar element is fresh (hidden), so make it visible
+        // again: it sweeps in to 100% then fades out, GitHub-style.
+        bar.dataset.state = "done"
+        bar.style.transform = "scaleX(1)"
+        bar.style.opacity = "1"
+
+        barFadeTimeout = window.setTimeout(() => {
+            const fadeBar = getNavBar()
+            if (!fadeBar) return
+            fadeBar.style.opacity = "0"
+            barFadeTimeout = window.setTimeout(() => {
+                const finalBar = getNavBar()
+                if (!finalBar) return
+                finalBar.removeAttribute("data-state")
+                finalBar.style.transform = ""
+                finalBar.style.opacity = ""
+            }, 300)
+        }, 250)
+    }
+
+    const setMainPending = (pending: boolean): void => {
+        const main = getNavMain()
+        if (!main) return
+        if (pending) {
+            main.setAttribute("aria-busy", "true")
+            main.dataset.state = "pending"
+        } else {
+            main.removeAttribute("aria-busy")
+            main.removeAttribute("data-state")
+        }
+    }
+
+    const resetNavigationIndicator = (): void => {
+        // The ClientRouter emits no failure event: when a fetch fails the old
+        // page stays put, so fall back to a timeout to restore the UI.
+        navigationPending = false
+        window.clearInterval(barInterval)
+        window.clearTimeout(barFadeTimeout)
+        const bar = getNavBar()
+        if (bar) {
+            bar.style.transform = ""
+            bar.style.opacity = ""
+            bar.removeAttribute("data-state")
+        }
+        setMainPending(false)
+        setLiveMessage("")
+        console.warn(
+            "Navigation indicator reset after timeout — navigation stalled or failed"
+        )
+    }
+
+    document.addEventListener("astro:before-preparation", () => {
+        navigationPending = true
+        startNavigationBar()
+        setMainPending(true)
+        setLiveMessage("Chargement de la page…")
+        window.clearTimeout(safetyTimeout)
+        safetyTimeout = window.setTimeout(
+            resetNavigationIndicator,
+            NAV_SAFETY_TIMEOUT_MS
+        )
+    })
+
+    document.addEventListener("astro:after-swap", () => {
+        // The dimmed <main> died with the old document; complete the bar on
+        // the freshly swapped one so the fill + fade reads as completion.
+        completeNavigationBar()
+        setLiveMessage("")
+    })
+
+    document.addEventListener("astro:page-load", () => {
+        // Initial page load also fires this event — only clean up after an
+        // actual client-side navigation.
+        if (!navigationPending) return
+        navigationPending = false
+        window.clearTimeout(safetyTimeout)
+        setMainPending(false)
+        setLiveMessage("")
     })
 </script>
 
