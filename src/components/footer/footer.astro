@@ -6,13 +6,23 @@ import WebsiteCarbonBadge from "../public/websiteCarbonBadge.astro"
 
 const year = new Date().getFullYear()
 
-const columns = [
+type FooterItem = {
+    label: string
+    href: string
+}
+
+type FooterColumn = {
+    title: string
+    links: [FooterItem, FooterItem, FooterItem, FooterItem?]
+}
+
+const columns: [FooterColumn, FooterColumn, FooterColumn] = [
     {
         title: "La fédération",
         links: [
             { label: "À propos", href: "/a-propos" },
-            { label: "Le Bureau", href: "/a-propos/bureau" },
             { label: "Le réseau", href: "/a-propos/reseau" },
+            { label: "Faire un don", href: "/don" },
             { label: "Nous contacter", href: "/a-propos/contact" }
         ]
     },
@@ -79,14 +89,16 @@ const socials = [
                             {col.title}
                         </h2>
                         <div class="flex flex-col gap-2 text-sm">
-                            {col.links.map((link) => (
-                                <a
-                                    href={link.href}
-                                    class="text-white/80 transition-colors hover:text-white hover:underline"
-                                >
-                                    {link.label}
-                                </a>
-                            ))}
+                            {col.links
+                                .filter((l): l is FooterItem => l !== undefined)
+                                .map((link) => (
+                                    <a
+                                        href={link.href}
+                                        class="text-white/80 transition-colors hover:text-white hover:underline"
+                                    >
+                                        {link.label}
+                                    </a>
+                                ))}
                         </div>
                     </nav>
                 ))}
