@@ -15,9 +15,24 @@ const communiques = await db
 
 <Public title="Presse">
     <div class="mb-20 flex w-full flex-col items-center justify-start px-4 md:px-8 lg:px-16">
-        <h1 class="mt-6 mb-12 text-center text-3xl font-extrabold sm:text-4xl">
+        <h1 class="mt-6 mb-8 text-center text-3xl font-extrabold sm:text-4xl">
             Documents de <span class="highlight"> presse </span>
         </h1>
+
+        <div class="mb-10 flex flex-wrap justify-center gap-3">
+            <a
+                href="/presse/communiques-de-presse"
+                class="rounded-full border-1 border-neutral-800/30 px-4 py-1.5 text-sm font-medium transition-all hover:bg-black/[0.04]"
+            >
+                Communiqués de presse
+            </a>
+            <a
+                href="/presse/dossiers-de-presse"
+                class="rounded-full border-1 border-neutral-800/30 px-4 py-1.5 text-sm font-medium transition-all hover:bg-black/[0.04]"
+            >
+                Dossiers de presse
+            </a>
+        </div>
 
         <div class="flex w-3/4 flex-col items-center space-y-2">
             {communiques.length > 0 ? (

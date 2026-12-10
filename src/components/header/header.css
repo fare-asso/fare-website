@@ -255,6 +255,22 @@
     margin-top: 2px;
 }
 
+/* dropdown group headings ("Découvrir", "S'engager & ressources") */
+.v1f-group {
+    display: block;
+    padding: 8px 12px 4px;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--hdr-muted);
+}
+.v1f-group-item + .v1f-group-item {
+    margin-top: 4px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(10, 10, 10, 0.08);
+}
+
 /* =========================================================
    MOBILE — burger + M1 slide-in drawer
    ========================================================= */
@@ -296,6 +312,14 @@
     text-decoration: underline;
     text-decoration-thickness: 2px;
     text-underline-offset: 4px;
+}
+.m-sub .m-group {
+    padding: 10px 14px 0;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--hdr-muted);
 }
 .m-link {
     display: block;

@@ -1,0 +1,115 @@
+---
+import { FiBookOpen, FiFlag, FiHeart } from "react-icons/fi"
+
+import { buttonVariants } from "@/components/ui/button"
+import Public from "@/layouts/Public.astro"
+import { cn } from "@/lib/utils"
+
+export const prerender = true
+
+const HELLOASSO_DON_URL =
+    "https://www.helloasso.com/associations/federation-des-associations-du-reseau-etudiant-de-haute-bretagne-fare/formulaires/1"
+
+const reasons = [
+    {
+        Icon: FiHeart,
+        title: "AGORATour",
+        href: "/projets/agorae",
+        text: "Des distributions alimentaires sur les campus pour lutter contre la précarité étudiante."
+    },
+    {
+        Icon: FiBookOpen,
+        title: "Bouge Ta Prison",
+        href: "/projets/bouge-ta-prison",
+        text: "Du tutorat en milieu carcéral par des étudiant·es bénévoles."
+    },
+    {
+        Icon: FiFlag,
+        title: "La représentation",
+        href: "/representation/nos-elues",
+        text: "Vos élu·es portent la voix des étudiant·es dans les conseils universitaires et CROUS."
+    }
+]
+
+const donButtonClasses = cn(
+    buttonVariants({ size: "lg" }),
+    "bg-fare-accent hover:bg-fare-accent/90 text-white"
+)
+---
+
+<Public
+    title="Faire un don"
+    description="Soutenir les projets et la représentation des étudiant·es de Haute-Bretagne. Don déductible des impôts à 66 %."
+>
+    <div class="flex w-full flex-col items-center justify-start">
+        <div class="mt-6 mb-16 flex w-full max-w-3xl flex-col items-center text-center">
+            <h1 class="mb-4 text-3xl font-extrabold sm:text-4xl">
+                Faire un <span class="highlight">don</span>
+            </h1>
+            <p class="mb-8 text-lg">
+                La FARE est une organisation étudiante représentative
+                apartisane. Ses projets comme la défense des étudiant·es de
+                Haute-Bretagne reposent sur l'engagement bénévole&nbsp;: votre
+                don leur donne les moyens d'agir.
+            </p>
+            <a
+                href={HELLOASSO_DON_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                class={donButtonClasses}
+            >
+                Faire un don via HelloAsso
+            </a>
+            <p class="text-muted-foreground mt-4 text-sm">
+                Paiement sécurisé par HelloAsso. Un reçu fiscal vous est envoyé
+                après votre don.
+            </p>
+        </div>
+
+        <section class="mb-16 w-full max-w-4xl">
+            <h2 class="mb-8 text-center text-2xl font-bold">
+                Pourquoi donner&nbsp;?
+            </h2>
+            <div class="grid grid-cols-1 gap-x-10 gap-y-8 md:grid-cols-3">
+                {reasons.map(({ Icon, title, href, text }) => (
+                    <div>
+                        <h3 class="mb-1 flex items-center gap-2 font-semibold">
+                            <Icon
+                                className="text-fare-accent shrink-0"
+                                size={18}
+                            />
+                            <a href={href} class="link">
+                                {title}
+                            </a>
+                        </h3>
+                        <p class="text-muted-foreground text-sm">{text}</p>
+                    </div>
+                ))}
+            </div>
+        </section>
+
+        <section class="mb-16 w-full max-w-3xl">
+            <h2 class="mb-4 text-center text-2xl font-bold">
+                Votre don est déductible des impôts
+            </h2>
+            <p class="mx-auto mb-10 max-w-2xl text-center text-balance">
+                Votre don ouvre droit à une réduction d'impôt de{" "}
+                <strong>66&nbsp;%</strong>&nbsp;: un don de 100&nbsp;€ ne vous
+                coûte en réalité que <strong>34&nbsp;€</strong>.
+            </p>
+            <div class="flex flex-col items-center gap-3">
+                <a
+                    href={HELLOASSO_DON_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class={donButtonClasses}
+                >
+                    Faire un don via HelloAsso
+                </a>
+                <p class="text-muted-foreground text-sm">
+                    Dans la limite de 20&nbsp;% de votre revenu imposable.
+                </p>
+            </div>
+        </section>
+    </div>
+</Public>

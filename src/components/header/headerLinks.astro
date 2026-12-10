@@ -1,13 +1,25 @@
 ---
 import { ChevronDownIcon, MenuIcon, XIcon } from "lucide-react"
 
-import { links } from "./nav.config"
+import { links, type NavLink } from "./nav.config"
 
 const MOBILE_MENU_ID = "fare-mobile-menu"
 const pathname = Astro.url.pathname
 const visible = links.filter((l) => !l.hidden)
 const subLinksOf = (l: (typeof visible)[number]) =>
     (l.subLinks ?? []).filter((s) => !s.hidden)
+// consecutive sub-links sharing a `group` label render under one heading
+const groupsOf = (
+    subLinks: NavLink[]
+): { label?: string; items: NavLink[] }[] => {
+    const groups: { label?: string; items: NavLink[] }[] = []
+    for (const s of subLinks) {
+        const last = groups.at(-1)
+        if (last && last.label === s.group) last.items.push(s)
+        else groups.push({ label: s.group, items: [s] })
+    }
+    return groups
+}
 const paneId = (href: string) => `nav-pane${href.replaceAll("/", "-")}`
 const isCurrent = (href: string) => pathname === href
 const isSection = (href: string) =>
@@ -60,27 +72,42 @@ const isSection = (href: string) =>
                             style={`position-anchor: --nav-t${i}`}
                         >
                             <ul>
-                                {subLinks.map((s) => (
-                                    <li>
-                                        <a
-                                            href={s.href}
-                                            class="v1f-suba"
-                                            aria-current={
-                                                isCurrent(s.href)
-                                                    ? "page"
-                                                    : undefined
-                                            }
-                                            data-active={
-                                                isCurrent(s.href)
-                                                    ? "true"
-                                                    : undefined
-                                            }
-                                        >
-                                            <span class="t">{s.title}</span>
-                                            {s.desc && (
-                                                <span class="d">{s.desc}</span>
-                                            )}
-                                        </a>
+                                {groupsOf(subLinks).map((g) => (
+                                    <li class="v1f-group-item">
+                                        {g.label && (
+                                            <span class="v1f-group">
+                                                {g.label}
+                                            </span>
+                                        )}
+                                        <ul>
+                                            {g.items.map((s) => (
+                                                <li>
+                                                    <a
+                                                        href={s.href}
+                                                        class="v1f-suba"
+                                                        aria-current={
+                                                            isCurrent(s.href)
+                                                                ? "page"
+                                                                : undefined
+                                                        }
+                                                        data-active={
+                                                            isCurrent(s.href)
+                                                                ? "true"
+                                                                : undefined
+                                                        }
+                                                    >
+                                                        <span class="t">
+                                                            {s.title}
+                                                        </span>
+                                                        {s.desc && (
+                                                            <span class="d">
+                                                                {s.desc}
+                                                            </span>
+                                                        )}
+                                                    </a>
+                                                </li>
+                                            ))}
+                                        </ul>
                                     </li>
                                 ))}
                             </ul>
@@ -131,24 +158,33 @@ const isSection = (href: string) =>
                                     />
                                 </summary>
                                 <ul class="m-sub">
-                                    {subLinks.map((s) => (
-                                        <li>
-                                            <a
-                                                href={s.href}
-                                                aria-current={
-                                                    isCurrent(s.href)
-                                                        ? "page"
-                                                        : undefined
-                                                }
-                                                data-active={
-                                                    isCurrent(s.href)
-                                                        ? "true"
-                                                        : "false"
-                                                }
-                                            >
-                                                {s.title}
-                                            </a>
-                                        </li>
+                                    {groupsOf(subLinks).map((g) => (
+                                        <Fragment>
+                                            {g.label && (
+                                                <li class="m-group">
+                                                    {g.label}
+                                                </li>
+                                            )}
+                                            {g.items.map((s) => (
+                                                <li>
+                                                    <a
+                                                        href={s.href}
+                                                        aria-current={
+                                                            isCurrent(s.href)
+                                                                ? "page"
+                                                                : undefined
+                                                        }
+                                                        data-active={
+                                                            isCurrent(s.href)
+                                                                ? "true"
+                                                                : "false"
+                                                        }
+                                                    >
+                                                        {s.title}
+                                                    </a>
+                                                </li>
+                                            ))}
+                                        </Fragment>
                                     ))}
                                 </ul>
                             </details>
