@@ -1,0 +1,49 @@
+aside.easter-egg-phare {
+    height: 5rem;
+    width: 100%;
+    position: absolute;
+    right: 0;
+    bottom: -2px;
+    left: 0;
+    z-index: 100;
+
+    img {
+        position: absolute;
+        object-fit: cover;
+        object-position: center;
+        bottom: 0;
+        width: auto;
+
+        &.phare {
+            right: 0;
+            height: 100%;
+        }
+
+        &.boat {
+            bottom: -7px;
+            left: 0;
+            height: 60%;
+            rotate: -2deg;
+            scale: -1 1;
+            translate: 0;
+
+            @media (prefers-reduced-motion: no-preference) {
+                animation:
+                    move 150s linear infinite,
+                    rock 4s linear infinite;
+            }
+        }
+    }
+}
+
+@keyframes rock {
+    50% {
+        rotate: 6deg;
+    }
+}
+
+@keyframes move {
+    50% {
+        translate: calc(95vw - 10rem) 0;
+    }
+}

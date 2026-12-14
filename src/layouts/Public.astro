@@ -1,4 +1,5 @@
 ---
+import Phare from "@/components/easter-eggs/phare.astro"
 import Footer from "@/components/footer/footer.astro"
 import Header from "@/components/header/header.astro"
 
@@ -29,6 +30,7 @@ const hasHero = Astro.slots.has("hero")
             )}
             <div class="page-layout mt-6 pb-16">
                 <slot />
+                <Phare />
             </div>
         </main>
         <Footer />

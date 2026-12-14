@@ -1,0 +1,13 @@
+---
+import { Image } from "astro:assets"
+
+import gwen from "@/assets/gwen.svg"
+import phare from "@/assets/phare.svg"
+
+import "./phare.css"
+---
+
+<aside class="easter-egg-phare">
+    <Image src={gwen} alt="Boat with an otter" loading="lazy" class="boat" />
+    <Image src={phare} alt="Phare" loading="lazy" class="phare" />
+</aside>

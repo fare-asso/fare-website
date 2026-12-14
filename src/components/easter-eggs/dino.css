@@ -1,3 +1,7 @@
+.easter-egg-phare {
+    display: none;
+}
+
 aside.dino {
     height: 2rem;
     width: auto;
@@ -6,7 +10,10 @@ aside.dino {
     left: 0;
     z-index: 100;
     overflow: hidden;
-    animation: walk 10s infinite linear;
+
+    @media (prefers-reduced-motion: no-preference) {
+        animation: walk 10s infinite linear;
+    }
 
     img {
         width: 100%;
