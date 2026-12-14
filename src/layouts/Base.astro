@@ -2,6 +2,7 @@
 import { Font, getImage } from "astro:assets"
 
 import logo from "@/assets/logo_fare.png"
+import Confetti from "@/components/easter-eggs/confetti.astro"
 
 import "@/styles/globals.css"
 
@@ -38,5 +39,6 @@ const favicon = await getImage({
     </head>
     <body>
         <slot />
+        <Confetti />
     </body>
 </html>

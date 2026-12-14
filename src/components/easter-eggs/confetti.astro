@@ -1,0 +1,14 @@
+<script>
+    import JSConfetti from "js-confetti"
+    import mousetrap from "mousetrap"
+
+    const jsConfetti = new JSConfetti()
+
+    mousetrap.bind("f a r e", () => {
+        jsConfetti.addConfetti({
+            emojis: ["💙", "💅", "👩‍🦼", "🕺", "🪢", "🏫"],
+            confettiNumber: 400,
+            emojiSize: 50
+        })
+    })
+</script>
