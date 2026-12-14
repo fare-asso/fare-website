@@ -4,6 +4,7 @@
         "taze.config.ts",
         "scripts/healthcheck.ts",
         "scripts/purge.ts",
+        "bundlewatch.config.mjs",
 
         "src/**/*.test.{ts,tsx}",
         "src/test/**",

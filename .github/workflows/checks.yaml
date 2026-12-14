@@ -63,6 +63,14 @@ jobs:
             - name: Knip project
               run: upm run knip
 
+            - name: Build
+              run: upm run build
+
+            - name: Check bundle sizes
+              run: upm exec bundlewatch
+              env:
+                  BUNDLEWATCH_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
     test:
         runs-on: ubuntu-latest
         permissions:

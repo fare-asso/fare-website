@@ -482,8 +482,9 @@ upm run build            # production build
 
 1. `quality` job (with a dummy `env:` block so arkenv validation passes): `astro sync` → `check:lint` → `check:types` → `check:format` → `knip`.
 2. `test` job: `test:node`, then install Playwright Chromium and `test:browser`.
+3. `bundlewatch` job (same dummy `env:` block, `statuses: write`): `upm run build` → `upm exec bundlewatch` — gzip `maxSize` limits on the `dist/client/_astro/*` chunks from `bundlewatch.config.mjs` (no `normalizeFilenames`: several chunks share a base name, so hashes must stay). Pushes to `main` save the baseline that PRs diff file-by-file (status name `bundlewatch`). When a size increase is intentional, raise the affected `maxSize` by hand — `update-max-sizes` can't edit `.mjs` configs.
 
-Both must be green to merge.
+All three must be green to merge.
 
 **Dependency updates:** Taze, Mondays 09:00 UTC → PR to `@finxol`.
 
@@ -497,19 +498,20 @@ Both must be green to merge.
 
 ## Useful Commands Reference
 
-| Command                              | Purpose                                           |
-| ------------------------------------ | ------------------------------------------------- |
-| `upm run dev`                        | Astro dev server                                  |
-| `upm run build`                      | Production build                                  |
-| `upm run start`                      | Run built server (`node ./dist/server/entry.mjs`) |
-| `upm exec astro sync`                | Generate `astro:*` types                          |
-| `upm run check:types`                | `tsc --noEmit --runExternalCode`                  |
-| `upm run lint`                       | Fix lint issues (oxlint)                          |
-| `upm run format`                     | Format (oxfmt)                                    |
-| `upm run knip`                       | Find unused code                                  |
-| `upm run email:dev`                  | Preview email templates                           |
-| `upm exec vitest run --changed`      | Only tests affected by changed files              |
-| `upm exec vitest run --sinceLastRun` | Changed deps since last run + previous failures   |
+| Command                              | Purpose                                             |
+| ------------------------------------ | --------------------------------------------------- |
+| `upm run dev`                        | Astro dev server                                    |
+| `upm run build`                      | Production build                                    |
+| `upm run start`                      | Run built server (`node ./dist/server/entry.mjs`)   |
+| `upm exec astro sync`                | Generate `astro:*` types                            |
+| `upm run check:types`                | `tsc --noEmit --runExternalCode`                    |
+| `upm run lint`                       | Fix lint issues (oxlint)                            |
+| `upm run format`                     | Format (oxfmt)                                      |
+| `upm run knip`                       | Find unused code                                    |
+| `upm run email:dev`                  | Preview email templates                             |
+| `upm exec bundlewatch`               | Check built asset sizes (run `upm run build` first) |
+| `upm exec vitest run --changed`      | Only tests affected by changed files                |
+| `upm exec vitest run --sinceLastRun` | Changed deps since last run + previous failures     |
 
 ---
 
