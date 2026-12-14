@@ -1,4 +1,5 @@
 ---
+import Dino from "@/components/easter-eggs/dino.astro"
 import { RemboursementForm } from "@/components/public/formulaires/remboursement"
 import Public from "@/layouts/Public.astro"
 
@@ -40,4 +41,6 @@ export const prerender = true
 
         <RemboursementForm client:load />
     </div>
+
+    <Dino />
 </Public>

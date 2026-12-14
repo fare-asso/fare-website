@@ -1,0 +1,11 @@
+---
+import { Image } from "astro:assets"
+
+import dino from "@/assets/Brachiosaurus_silhouette.svg"
+
+import "./dino.css"
+---
+
+<aside class="dino">
+    <Image src={dino} alt="Dinosaur silhouette" loading="lazy" />
+</aside>
