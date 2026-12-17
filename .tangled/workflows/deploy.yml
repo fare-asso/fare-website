@@ -1,0 +1,58 @@
+# Build and push the production container to GHCR, then trigger the
+# Dokploy deployment. Ported from .github/workflows/build.yaml.
+#
+# The image still goes to ghcr.io/fare-asso/fare-website so the Dokploy
+# compose keeps pulling the same image; only the CI host changed.
+#
+# Required secrets (Settings -> Pipelines -> Secrets):
+#   REGISTRY_USER / REGISTRY_TOKEN
+#       GHCR credentials. A GitHub personal access token with
+#       write:packages for the fare-asso org works.
+#   PUBLIC_SUPABASE_URL, PUBLIC_FRIENDLY_CAPTCHA_SITE_KEY, PUBLIC_SENTRY_DSN
+#       Build args baked into the client bundle.
+#   SUPABASE_POSTGRES_PRISMA_DIRECT_URL
+#       Build secret: the builder runs drizzle migrations with it.
+#   SENTRY_AUTH_TOKEN
+#       Build secret for sourcemap upload (empty disables it gracefully).
+#   DOKPLOY_API_KEY / DOKPLOY_PROD_COMPOSE_ID
+#       To trigger the production deployment.
+
+when:
+    - event: push
+      branch: main
+    - event: manual
+
+engine: microvm
+image: nixos
+
+dependencies:
+    - curl
+
+virtualisation:
+    docker: true
+
+steps:
+    - name: "Build and push to GHCR"
+      command: |
+          set -euo pipefail
+          image="ghcr.io/fare-asso/fare-website"
+          sha="${TANGLED_SHA:0:7}"
+          echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$REGISTRY_USER" --password-stdin
+          DOCKER_BUILDKIT=1 docker build \
+              --build-arg PUBLIC_SUPABASE_URL="$PUBLIC_SUPABASE_URL" \
+              --build-arg PUBLIC_FRIENDLY_CAPTCHA_SITE_KEY="$PUBLIC_FRIENDLY_CAPTCHA_SITE_KEY" \
+              --build-arg PUBLIC_SENTRY_DSN="$PUBLIC_SENTRY_DSN" \
+              --secret id=SUPABASE_POSTGRES_PRISMA_DIRECT_URL,env=SUPABASE_POSTGRES_PRISMA_DIRECT_URL \
+              --secret id=SENTRY_AUTH_TOKEN,env=SENTRY_AUTH_TOKEN \
+              -t "$image:latest" \
+              -t "$image:$sha" \
+              .
+          docker push "$image:latest"
+          docker push "$image:$sha"
+    - name: "Trigger deployment"
+      command: |
+          set -euo pipefail
+          curl -sfS -X POST "https://dev.fare-asso.fr/api/compose.deploy" \
+              -H "Content-Type: application/json" \
+              -H "x-api-key: $DOKPLOY_API_KEY" \
+              -d "{\"composeId\": \"$DOKPLOY_PROD_COMPOSE_ID\"}"

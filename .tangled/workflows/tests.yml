@@ -1,0 +1,73 @@
+# Test pipeline: node suite, then the browser suite on Playwright Chromium.
+# Ported from .github/workflows/checks.yaml (test job).
+#
+# The old workflow used `playwright install --with-deps chromium`, which
+# installs Chromium's system libraries through apt. That does not exist on
+# the NixOS image, so the libraries come from the `dependencies` list
+# instead. If the browser suite fails on a missing library, add it to the
+# list and check the failed run's debug shell entry.
+
+when:
+    - event: push
+      branch: main
+    - event: pull_request
+      branch: main
+    - event: manual
+
+engine: microvm
+image: nixos
+
+dependencies:
+    - nodejs_24
+    # System libraries Playwright's Chromium build links against.
+    - nss
+    - nspr
+    - atk
+    - at-spi2-atk
+    - at-spi2-core
+    - cups
+    - dbus
+    - pango
+    - cairo
+    - gdk-pixbuf
+    - expat
+    - alsa-lib
+    - mesa
+    - libdrm
+    - libxkbcommon
+    - gtk3
+    - xorg.libX11
+    - xorg.libXcomposite
+    - xorg.libXdamage
+    - xorg.libXext
+    - xorg.libXfixes
+    - xorg.libXrandr
+    - libxcb
+    - libxshmfence
+
+steps:
+    - name: "Install UPM"
+      command: |
+          set -euo pipefail
+          npm config set prefix "$HOME/.npm-global"
+          npm install --global upm@1.5.1
+    - name: "Install dependencies"
+      command: |
+          set -euo pipefail
+          UPM="$HOME/.npm-global/bin/upm"
+          "$UPM" install --frozen-lockfile
+    - name: "Node tests"
+      command: |
+          set -euo pipefail
+          UPM="$HOME/.npm-global/bin/upm"
+          "$UPM" run test:node
+    - name: "Install Playwright Chromium"
+      command: |
+          set -euo pipefail
+          UPM="$HOME/.npm-global/bin/upm"
+          "$UPM" exec playwright install chromium
+    - name: "Browser tests"
+      command: |
+          set -euo pipefail
+          UPM="$HOME/.npm-global/bin/upm"
+          "$UPM" run test:browser

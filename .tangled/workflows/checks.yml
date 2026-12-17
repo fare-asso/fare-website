@@ -1,0 +1,78 @@
+# Quality pipeline: lint, types, formatting, unused code, production build.
+# Ported from .github/workflows/checks.yaml (quality job).
+#
+# Not ported: bundlewatch — it reports sizes to GitHub pull requests and
+# stores its baseline there, so it has no meaning on Tangled. Run
+# `upm exec bundlewatch` locally after client-bundle changes instead.
+#
+# The environment block holds mock values so arkenv build-time validation
+# passes (same trick as the old GitHub workflow); real values are only
+# injected at container runtime.
+
+when:
+    - event: push
+      branch: main
+    - event: pull_request
+      branch: main
+    - event: manual
+
+engine: microvm
+image: nixos
+
+dependencies:
+    - nodejs_24
+
+environment:
+    SUPABASE_POSTGRES_PRISMA_URL: "postgresql://ci:ci@localhost:5432/ci"
+    FRIENDLY_CAPTCHA_API_KEY: "ci"
+    SUPABASE_SERVICE_ROLE_KEY: "ci"
+    SMTP_HOST: "smtp.example.com"
+    SMTP_USER: "ci"
+    SMTP_PASS: "ci"
+    SMTP_FROM_EMAIL: "ci@example.com"
+    PUBLIC_SUPABASE_URL: "http://localhost:54321"
+    SUPABASE_ANON_KEY: "ci"
+    PUBLIC_FRIENDLY_CAPTCHA_SITE_KEY: "ci"
+    PUBLIC_SENTRY_DSN: "https://ci@ci.ingest.sentry.io/0"
+
+steps:
+    - name: "Install UPM"
+      command: |
+          set -euo pipefail
+          npm config set prefix "$HOME/.npm-global"
+          npm install --global upm@1.5.1
+    - name: "Install dependencies"
+      command: |
+          set -euo pipefail
+          UPM="$HOME/.npm-global/bin/upm"
+          "$UPM" install --frozen-lockfile
+    - name: "Sync Astro types"
+      command: |
+          set -euo pipefail
+          UPM="$HOME/.npm-global/bin/upm"
+          "$UPM" exec astro sync
+    - name: "Lint"
+      command: |
+          set -euo pipefail
+          UPM="$HOME/.npm-global/bin/upm"
+          "$UPM" run check:lint
+    - name: "Types"
+      command: |
+          set -euo pipefail
+          UPM="$HOME/.npm-global/bin/upm"
+          "$UPM" run check:types
+    - name: "Formatting"
+      command: |
+          set -euo pipefail
+          UPM="$HOME/.npm-global/bin/upm"
+          "$UPM" run check:format
+    - name: "Knip"
+      command: |
+          set -euo pipefail
+          UPM="$HOME/.npm-global/bin/upm"
+          "$UPM" run knip
+    - name: "Build"
+      command: |
+          set -euo pipefail
+          UPM="$HOME/.npm-global/bin/upm"
+          "$UPM" run build

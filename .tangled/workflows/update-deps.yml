@@ -1,0 +1,100 @@
+# Weekly dependency updates. Ported from .github/workflows/update-deps.yml.
+#
+# GitHub's create-pull-request action has no Tangled equivalent, so this
+# workflow stops one step short: it updates the dependencies, validates
+# them, then pushes the deps/autoupdate branch back to this repository
+# (with a short-lived service-auth token minted by goat). Open the pull
+# request yourself from that branch — everything is already verified.
+#
+# Optional secrets (Settings -> Pipelines -> Secrets):
+#   PREVIEW_BOT_HANDLE / PREVIEW_BOT_APP_PASSWORD
+#       Handle of a repo owner/collaborator and one of its app passwords.
+#       Without them the workflow still runs taze and reports, but does
+#       not push the branch.
+
+when:
+    - event: schedule
+      schedule:
+          - cron: "0 9 * * MON"
+    - event: manual
+
+engine: microvm
+image: nixos
+
+dependencies:
+    - nodejs_24
+    - git
+    - unstable#atproto-goat
+
+environment:
+    HUSKY: "0"
+    TZ: "Europe/Paris"
+
+steps:
+    - name: "Install UPM"
+      command: |
+          set -euo pipefail
+          npm config set prefix "$HOME/.npm-global"
+          npm install --global upm@1.5.1
+    - name: "Update dependencies with taze"
+      command: |
+          set -euo pipefail
+          UPM="$HOME/.npm-global/bin/upm"
+          "$UPM" exec -p taze@latest taze
+    - name: "Install dependencies"
+      command: |
+          set -euo pipefail
+          UPM="$HOME/.npm-global/bin/upm"
+          "$UPM" install
+    - name: "Format package.json"
+      command: |
+          set -euo pipefail
+          UPM="$HOME/.npm-global/bin/upm"
+          "$UPM" run format
+    - name: "Sync Astro types"
+      command: |
+          set -euo pipefail
+          UPM="$HOME/.npm-global/bin/upm"
+          "$UPM" exec astro sync
+    - name: "Check types"
+      command: |
+          set -euo pipefail
+          UPM="$HOME/.npm-global/bin/upm"
+          "$UPM" run check:types
+    - name: "Check lint"
+      command: |
+          set -euo pipefail
+          UPM="$HOME/.npm-global/bin/upm"
+          "$UPM" run check:lint
+    - name: "Node tests"
+      command: |
+          set -euo pipefail
+          UPM="$HOME/.npm-global/bin/upm"
+          "$UPM" run test:node
+    - name: "Push branch if there are updates"
+      command: |
+          set -euo pipefail
+          UPM="$HOME/.npm-global/bin/upm"
+          if git diff --quiet; then
+              echo "No dependency updates this week."
+              exit 0
+          fi
+          if [ -z "${PREVIEW_BOT_APP_PASSWORD:-}" ] || [ -z "${PREVIEW_BOT_HANDLE:-}" ]; then
+              echo "Updates found, but the PREVIEW_BOT_HANDLE / PREVIEW_BOT_APP_PASSWORD"
+              echo "secrets are not configured, so nothing was pushed."
+              echo "Review the taze report above and update by hand."
+              exit 1
+          fi
+          git config user.name "fare-website-ci"
+          git config user.email "ci@fare-asso.fr"
+          git checkout -b deps/autoupdate
+          git add -A
+          git commit -m "chore(deps): update dependencies"
+          goat account login -u "$PREVIEW_BOT_HANDLE" -p "$PREVIEW_BOT_APP_PASSWORD"
+          token="$(goat account service-auth --aud "$TANGLED_REPO_REPO_DID" --lxm org.tangled.git.receivePack)"
+          git -c http.extraHeader="Authorization: Bearer $token" \
+              push -o skip-ci \
+              "https://$TANGLED_REPO_KNOT/$TANGLED_REPO_REPO_DID" \
+              "+HEAD:refs/heads/deps/autoupdate"
+          echo ""
+          echo "Pushed the deps/autoupdate branch — open a pull request against main."

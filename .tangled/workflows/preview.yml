@@ -1,0 +1,217 @@
+# Per-PR preview deploys. Ported from .github/workflows/preview.yaml.
+#
+# A pull request targeting main builds an image tagged pr-<rkey>, creates
+# (or updates) a Dokploy compose under the stable host
+# pr-<rkey>.dev.fare-asso.fr, deploys it, and replaces the CI's previous
+# preview comment on the pull request with a fresh one carrying the URL.
+# The rkey is the pull request ticket's record key, taken from
+# TANGLED_PR_AT_URI; it plays the role the GitHub PR number played before.
+#
+# Secrets (Settings -> Pipelines -> Secrets):
+#   REGISTRY_USER / REGISTRY_TOKEN
+#       GHCR credentials, shared with deploy.yml.
+#   DOKPLOY_API_KEY, PUBLIC_SUPABASE_URL, PUBLIC_FRIENDLY_CAPTCHA_SITE_KEY,
+#   PUBLIC_SENTRY_DSN, SENTRY_AUTH_TOKEN
+#       Shared with deploy.yml.
+#   DOKPLOY_PREVIEW_ENVIRONMENT_ID
+#       Dokploy environment that holds the preview composes.
+#   PREVIEW_SUPABASE_POSTGRES_PRISMA_DIRECT_URL
+#       Build secret: the preview builder runs drizzle migrations with it.
+#   PREVIEW_BOT_HANDLE / PREVIEW_BOT_APP_PASSWORD
+#       Account that posts the preview comment (repo owner or collaborator).
+#
+# Tangled runs fork and patch-based pull requests without repository
+# secrets (and only after approval), so those previews are skipped by the
+# guard at the top of each step.
+
+when:
+    - event: pull_request
+      branch: main
+      types: [opened, reopened, synchronize]
+
+engine: microvm
+image: nixos
+
+dependencies:
+    - curl
+    - jq
+    - unstable#atproto-goat
+
+virtualisation:
+    docker: true
+
+steps:
+    - name: "Build and push to GHCR"
+      command: |
+          set -euo pipefail
+          if [ -z "${DOKPLOY_API_KEY:-}" ]; then
+              echo "No repository secrets (untrusted or fork pull request) — skipping preview."
+              exit 0
+          fi
+          rkey="${TANGLED_PR_AT_URI##*/}"
+          tag="pr-$rkey"
+          image="ghcr.io/fare-asso/fare-website"
+          echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$REGISTRY_USER" --password-stdin
+          DOCKER_BUILDKIT=1 docker build \
+              --build-arg PUBLIC_SUPABASE_URL="$PUBLIC_SUPABASE_URL" \
+              --build-arg PUBLIC_FRIENDLY_CAPTCHA_SITE_KEY="$PUBLIC_FRIENDLY_CAPTCHA_SITE_KEY" \
+              --build-arg PUBLIC_SENTRY_DSN="$PUBLIC_SENTRY_DSN" \
+              --secret id=SUPABASE_POSTGRES_PRISMA_DIRECT_URL,env=PREVIEW_SUPABASE_POSTGRES_PRISMA_DIRECT_URL \
+              --secret id=SENTRY_AUTH_TOKEN,env=SENTRY_AUTH_TOKEN \
+              -t "$image:$tag" \
+              .
+          docker push "$image:$tag"
+    - name: "Create or update Dokploy service"
+      command: |
+          set -euo pipefail
+          if [ -z "${DOKPLOY_API_KEY:-}" ]; then
+              exit 0
+          fi
+          rkey="${TANGLED_PR_AT_URI##*/}"
+          tag="pr-$rkey"
+          app="pr-$rkey-fare-website"
+          host="pr-$rkey.dev.fare-asso.fr"
+          export DOKPLOY_API="https://dev.fare-asso.fr/api"
+          API_KEY="$DOKPLOY_API_KEY"
+          ENVIRONMENT_ID="$DOKPLOY_PREVIEW_ENVIRONMENT_ID"
+
+          api() {
+              local method=$1 endpoint=$2 body=${3:-}
+              if [ -n "$body" ]; then
+                  curl -sf -X "$method" "$DOKPLOY_API/$endpoint" \
+                      -H "Content-Type: application/json" \
+                      -H "x-api-key: $API_KEY" \
+                      -d "$body"
+              else
+                  curl -sf -X "$method" "$DOKPLOY_API/$endpoint" \
+                      -H "x-api-key: $API_KEY"
+              fi
+          }
+
+          compose_file=$(jq -Rs '.' < compose-preview.yaml)
+          preview_env=$(printf 'IMAGE_TAG=%s\nPUBLIC_SITE_URL=https://%s' "$tag" "$host")
+
+          existing_id=$(
+              curl -sf "$DOKPLOY_API/compose.search?appName=$app&environmentId=$ENVIRONMENT_ID&limit=100" \
+                  -H "x-api-key: $API_KEY" \
+                  | jq -r --arg app "$app" \
+                      '[.items[] | select(.appName == $app) | .composeId][0] // empty'
+          )
+
+          if [ -z "$existing_id" ]; then
+              compose_id=$(
+                  api POST compose.create "$(jq -n \
+                      --arg name "pr-$rkey" \
+                      --arg description "Preview for pull request $rkey" \
+                      --arg environmentId "$ENVIRONMENT_ID" \
+                      --arg appName "$app" \
+                      --argjson composeFile "$compose_file" \
+                      '{name: $name, description: $description, environmentId: $environmentId, appName: $appName, sourceType: "raw", composeType: "docker-compose", composeFile: $composeFile}')" \
+                      | jq -r '.composeId'
+              )
+
+              api POST compose.saveEnvironment "$(jq -n \
+                  --arg composeId "$compose_id" \
+                  --arg env "$preview_env" \
+                  '{composeId: $composeId, env: $env, createEnvFile: true}')"
+
+              api POST domain.create "$(jq -n \
+                  --arg host "$host" \
+                  --arg composeId "$compose_id" \
+                  '{host: $host, composeId: $composeId, serviceName: "web", https: true, certificateType: "letsencrypt"}')"
+          else
+              compose_id=$existing_id
+              api POST compose.update "$(jq -n \
+                  --arg composeId "$compose_id" \
+                  --argjson composeFile "$compose_file" \
+                  '{composeId: $composeId, composeFile: $composeFile}')"
+          fi
+
+          api POST compose.deploy "$(jq -n --arg composeId "$compose_id" '{composeId: $composeId}')"
+          echo "Preview deployed: https://$host (compose $compose_id)"
+    - name: "Wait for preview to come up"
+      command: |
+          set -euo pipefail
+          if [ -z "${DOKPLOY_API_KEY:-}" ]; then
+              exit 0
+          fi
+          host="pr-${TANGLED_PR_AT_URI##*/}.dev.fare-asso.fr"
+          live="⏳"
+          for _ in $(seq 1 12); do
+              code=$(curl -s -o /dev/null -w '%{http_code}' "https://$host" || true)
+              if [ "$code" = "200" ]; then
+                  live="✅"
+                  break
+              fi
+              sleep 5
+          done
+          printf '%s' "$live" > /tmp/preview-status
+          echo "Preview status: $live https://$host"
+    - name: "Refresh preview comment"
+      command: |
+          set -euo pipefail
+          if [ -z "${PREVIEW_BOT_APP_PASSWORD:-}" ] || [ -z "${PREVIEW_BOT_HANDLE:-}" ]; then
+              echo "PREVIEW_BOT_HANDLE / PREVIEW_BOT_APP_PASSWORD secrets not set — skipping comment."
+              exit 0
+          fi
+          rkey="${TANGLED_PR_AT_URI##*/}"
+          host="pr-$rkey.dev.fare-asso.fr"
+          live=$(cat /tmp/preview-status 2>/dev/null || printf '⏳')
+          sha="${TANGLED_SHA:0:7}"
+          marker="🔧 **Preview deployment**"
+          body="$marker — managed by CI.
+
+          Commit \`$sha\`: $live https://$host
+
+          Refreshed on every push; removed when the pull request closes or merges."
+          xrpc="https://$TANGLED_REPO_KNOT/xrpc"
+
+          goat account login -u "$PREVIEW_BOT_HANDLE" -p "$PREVIEW_BOT_APP_PASSWORD"
+          token() {
+              goat account service-auth --aud "$TANGLED_REPO_REPO_DID" --lxm "$1"
+          }
+
+          # The comment's subject is a strong reference: uri + cid of the ticket.
+          ticket_cid=$(
+              curl -fsS \
+                  "$xrpc/com.atproto.repo.getRecord?repo=$TANGLED_REPO_REPO_DID&collection=org.tangled.track.ticket&rkey=$rkey" \
+                  | jq -r .cid
+          )
+
+          # Replace the previous preview comment: find it by its marker
+          # (bobbin's comment view carries the body as a string), delete it,
+          # then post the fresh one below.
+          curl -fsS \
+              "https://api.tangled.org/xrpc/org.tangled.feed.listComments?subject=$TANGLED_PR_AT_URI&limit=100" \
+              | jq -r --arg marker "$marker" \
+                  '.items[]
+                      | select(((.body.text? // .body) | startswith($marker)))
+                      | .uri' \
+              | while read -r uri; do
+                    crkey="${uri##*/}"
+                    curl -fsS -X POST "$xrpc/com.atproto.repo.deleteRecord" \
+                        -H "Authorization: Bearer $(token com.atproto.repo.deleteRecord)" \
+                        -H "Content-Type: application/json" \
+                        -d "$(jq -n \
+                              --arg repo "$TANGLED_REPO_REPO_DID" \
+                              --arg rkey "$crkey" \
+                              '{repo: $repo, collection: "org.tangled.feed.comment", rkey: $rkey}')" || true
+                done || true
+
+          jq -n \
+              --arg repo "$TANGLED_REPO_REPO_DID" \
+              --arg uri "$TANGLED_PR_AT_URI" \
+              --arg cid "$ticket_cid" \
+              --arg body "$body" \
+              --arg now "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+              '{repo: $repo, collection: "org.tangled.feed.comment", record: {
+                  "$type": "org.tangled.feed.comment",
+                  subject: {uri: $uri, cid: $cid},
+                  body: {"$type": "org.tangled.markup.markdown", text: $body},
+                  createdAt: $now
+              }}' \
+          | curl -fsS -X POST "$xrpc/com.atproto.repo.createRecord" \
+              -H "Authorization: Bearer $(token com.atproto.repo.createRecord)" \
+              -H "Content-Type: application/json" \
+              --data-binary @-
+          echo "Preview comment refreshed on the pull request."

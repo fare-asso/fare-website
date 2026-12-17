@@ -1,0 +1,71 @@
+# Teardown for per-PR previews. Ported from .github/workflows/preview.yaml
+# (teardown job): when a pull request targeting main closes or merges, its
+# Dokploy compose is deleted (with volumes) and its pr-<rkey> image tag is
+# removed from GHCR.
+#
+# Shares its secrets with preview.yml: DOKPLOY_API_KEY,
+# DOKPLOY_PREVIEW_ENVIRONMENT_ID, REGISTRY_TOKEN.
+
+when:
+    - event: pull_request
+      branch: main
+      types: [closed, merged]
+
+engine: microvm
+image: nixos
+
+dependencies:
+    - curl
+    - jq
+
+steps:
+    - name: "Delete Dokploy service"
+      command: |
+          set -euo pipefail
+          if [ -z "${DOKPLOY_API_KEY:-}" ]; then
+              echo "No repository secrets — nothing to tear down."
+              exit 0
+          fi
+          rkey="${TANGLED_PR_AT_URI##*/}"
+          app="pr-$rkey-fare-website"
+          dokploy_api="https://dev.fare-asso.fr/api"
+          compose_id=$(
+              curl -sf "$dokploy_api/compose.search?appName=$app&environmentId=$DOKPLOY_PREVIEW_ENVIRONMENT_ID&limit=100" \
+                  -H "x-api-key: $DOKPLOY_API_KEY" \
+                  | jq -r --arg app "$app" \
+                      '[.items[] | select(.appName == $app) | .composeId][0] // empty'
+          )
+          if [ -n "$compose_id" ]; then
+              curl -sf -X POST "$dokploy_api/compose.delete" \
+                  -H "Content-Type: application/json" \
+                  -H "x-api-key: $DOKPLOY_API_KEY" \
+                  -d "$(jq -n --arg id "$compose_id" '{composeId: $id, deleteVolumes: true}')"
+              echo "Deleted Dokploy compose $compose_id"
+          else
+              echo "No Dokploy compose found for $app"
+          fi
+    - name: "Delete image tag from GHCR"
+      command: |
+          set -euo pipefail
+          if [ -z "${REGISTRY_TOKEN:-}" ]; then
+              echo "No repository secrets — skipping image cleanup."
+              exit 0
+          fi
+          rkey="${TANGLED_PR_AT_URI##*/}"
+          tag="pr-$rkey"
+          auth=(-H "Authorization: Bearer $REGISTRY_TOKEN" -H "Accept: application/vnd.github+json")
+          if curl -sf "${auth[@]}" https://api.github.com/orgs/fare-asso >/dev/null 2>&1; then
+              base="/orgs/fare-asso"
+          else
+              base="/user"
+          fi
+          ids=$(
+              curl -sf "${auth[@]}" "$base/packages/container/fare-website/versions?per_page=100" \
+                  | jq -r --arg tag "$tag" \
+                      '.[] | select((.metadata.container.tags // []) | index($tag)) | .id'
+          ) || true
+          for id in $ids; do
+              curl -sf -X DELETE "${auth[@]}" \
+                  "$base/packages/container/fare-website/versions/$id" || true
+          done
+          echo "Removed GHCR tag $tag (if it existed)."
